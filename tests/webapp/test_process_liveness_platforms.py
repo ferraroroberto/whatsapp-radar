@@ -76,6 +76,21 @@ def test_win32_reads_the_handle_and_exit_code(
     assert kernel32.closed == ([handle] if handle else [])  # an opened handle never leaks
 
 
+def test_win32_reads_an_unrepresentable_pid_as_unknown(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _RefusingKernel32(_FakeKernel32):
+        def OpenProcess(self, access: int, inherit: bool, pid: int) -> int:
+            raise ctypes.ArgumentError("argument 3: OverflowError: int too long to convert")
+
+    kernel32 = _RefusingKernel32(HANDLE, STILL_ACTIVE)
+    monkeypatch.setattr(process_liveness, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(process_liveness, "os", SimpleNamespace(kill=_never))
+    monkeypatch.setattr(ctypes, "WinDLL", lambda name, use_last_error: kernel32, raising=False)
+
+    assert pid_state(10**30) is None
+    assert process_alive(10**30) is False
+    assert kernel32.closed == []
+
+
 @pytest.mark.parametrize("platform", ["darwin", "linux"])
 @pytest.mark.parametrize(
     ("error", "state"),
@@ -84,11 +99,12 @@ def test_win32_reads_the_handle_and_exit_code(
         (ProcessLookupError(3, "No such process"), False),
         (PermissionError(1, "Operation not permitted"), True),  # alive, someone else's
         (OSError(22, "Invalid argument"), None),
+        (OverflowError("Python int too large to convert to C long"), None),
     ],
-    ids=["signalled", "ESRCH", "EPERM", "EINVAL"],
+    ids=["signalled", "ESRCH", "EPERM", "EINVAL", "unrepresentable-pid"],
 )
 def test_posix_reads_the_signal_zero_result(
-    monkeypatch: pytest.MonkeyPatch, platform: str, error: OSError | None, state: bool | None
+    monkeypatch: pytest.MonkeyPatch, platform: str, error: Exception | None, state: bool | None
 ) -> None:
     sent: list[tuple[int, int]] = []
 

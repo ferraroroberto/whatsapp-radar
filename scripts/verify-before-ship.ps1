@@ -220,6 +220,14 @@ try {
     & $python -m scripts.windows_only_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "windows only ratchet failed or was NOT CONFIRMED." }
 
+    # A declared probe with no per-platform fake, or changed against origin/main with no change to
+    # a test that imports it. A probe-touching diff prints MAC_NIGHTLY: unverified. Exit 3 (git
+    # unusable, no merge base, a file that cannot be read or parsed) fails as NOT CONFIRMED
+    # (tests/gates/test_probe_fake_ratchet_gate.py pins it).
+    Write-Host "==> probe fake ratchet (process and port probes are faked per platform)..." -ForegroundColor Cyan
+    & $python -m scripts.probe_fake_ratchet_gate
+    if ($LASTEXITCODE -ne 0) { Fail "probe fake ratchet failed or was NOT CONFIRMED." }
+
     Write-Host "==> mypy (strict, src + app)..." -ForegroundColor Cyan
     & $python -m mypy src app
     if ($LASTEXITCODE -ne 0) { Fail "mypy failed." }

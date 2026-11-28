@@ -26,7 +26,7 @@ SCRIPT = REPO_ROOT / "scripts" / "probe_fake_ratchet.py"
 
 _PASS_LABEL = "every declared probe has its per-platform fakes"
 _FAIL_LABELS = {
-    EXIT_NEW: "a probe lacks a per-platform fake or changed without one, or the baseline is missing",
+    EXIT_NEW: "a probe lacks a platform's fake or changed without one, or the baseline is missing",
     EXIT_CONFIG: "bad [probe_fake_ratchet] table, baseline or arguments",
     EXIT_NOT_CONFIRMED: (
         "NOT CONFIRMED -- git or a file could not be read, so the probes were not fully checked"

@@ -78,6 +78,7 @@ poll = { src = "app/webapp/static/_vendored/poll", sha = "f911e1c5adc679fee1522e
 windows_only_ratchet = { src = "scripts/windows_only_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/windows_only_ratchet.py" }
 request_budget_probe = { src = "tests/e2e/budget/_request_budget.py", sha = "ce2242f45e2f844d7806cd04c2a275d245f8dae5", dest = "tests/e2e/budget/_request_budget.py" }
 webkit_budget_check = { src = "scripts/tools/webkit_budget_check.py", sha = "48d235419a5f2d3c52ebc6de75a52c279acedab3", dest = "scripts/tools/webkit_budget_check.py" }
+probe_fake_ratchet = { src = "scripts/probe_fake_ratchet.py", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "scripts/probe_fake_ratchet.py" }
 
 # [ci.nightly] -- the Mac Mini nightly's settings for this repo (schema: project-scaffolding
 # docs/mac-runner.md, "The [ci.nightly] table"). The unit leg skips tests marked
@@ -341,6 +342,17 @@ enabled  = true
 baseline = ".ratchets/windows-only.json"
 exclude  = ["tests/fixtures/**"]
 
+# [probe_fake_ratchet] -- scripts/probe_fake_ratchet.py fails when a probe module below has no
+# test that fakes each platform's probe result (Windows and macOS) beyond .ratchets/probe-fake.json,
+# or when the branch's diff against origin/main changes one with no change to a test that imports
+# it. A diff that touches a probe prints `MAC_NIGHTLY: unverified`: the fakes stand in for the Mac
+# until the next night. Only this repo's own probes are listed; vendored copies are pinned by
+# project-scaffolding. Exit 3 is "not confirmed", never clean. Mechanism: project-scaffolding
+# docs/probe-fake-ratchet.md.
+[probe_fake_ratchet]
+enabled = true
+probes  = ["app/webapp/manager.py", "src/process_liveness.py"]
+
 # /design-review's e2e capture (tests/e2e/_surface.py) flips light/dark in place on an open
 # surface; this app stamps html[data-theme] at load from wa-radar.theme (else the OS
 # scheme), so the hook has to set that key too or its dark shots stay light.
@@ -488,6 +500,9 @@ path = ".ratchets/runtime-write.json"
 [[e2e.rule]]
 tier = "none"
 path = ".ratchets/usage-track.json"
+[[e2e.rule]]
+tier = "none"
+path = ".ratchets/probe-fake.json"
 [[e2e.rule]]
 tier = "none"
 path = "LICENSE"

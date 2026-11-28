@@ -32,6 +32,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
+        # Full history: the probe fake ratchet diffs the branch against its merge base
+        # with origin/main and reports NOT CONFIRMED on a shallow checkout.
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v6
         with:

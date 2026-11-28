@@ -91,6 +91,7 @@ Gate, from the repo root, with the project venv:
 .\.venv\Scripts\python.exe -m scripts.ux_surface_ratchet_gate
 .\.venv\Scripts\python.exe -m scripts.request_budget_ratchet_gate
 .\.venv\Scripts\python.exe -m scripts.windows_only_ratchet_gate
+.\.venv\Scripts\python.exe -m scripts.probe_fake_ratchet_gate
 ```
 
 The gate runs offline on sanitized fixtures. The static ratchet is the one exception: it needs Node, because the duplicate-block detector runs through `npx`.
@@ -101,6 +102,7 @@ Every ratchet is a vendored `scripts/<name>_ratchet.py` with a `.fleet.toml [<na
 - **usage track** — a new web control takes a constant `data-track` id and a `<dialog>` a `data-track-view` in the same change; a deliberate exception carries `<!-- untracked-control-exempt: <reason> -->` (`//` in JS).
 - **ux surface** — a new surface root (`<dialog>`, a dialog, menu or tabpanel role, a `popover`) takes a constant `data-surface` id and an entry in `docs/ux-surfaces.yaml`, and the page is regenerated; a surface drawn two ways keeps one id and one entry, with `<!-- duplicate-surface-exempt: <reason> -->` on each root.
 - **windows only** — a test that needs Windows (a `win32` module, `ctypes.windll`, `os.startfile`, a `subprocess` console flag, a Windows-only `os.environ[...]` read, a planted `.exe` under a fake `ProgramFiles`) carries `@pytest.mark.windows_only` so the Mac nightly's unit leg leaves it out; a finding the ratchet gets wrong carries `# windows-only-exempt: <reason>`.
+- **probe fake** — a change to a module in `.fleet.toml` `[probe_fake_ratchet] probes` ships with a change to a test that imports it and fakes each platform's probe result; report a `MAC_NIGHTLY: unverified` line as unverified, never as part of the pass. A new process, port or listener probe joins `probes`.
 - **request budget** — a browser poll goes through the vendored `app/webapp/static/_vendored/poll/` helper, never a `setInterval` that reaches the server, and runs no faster than every 2 s; a server loop under 5 s is declared in `.fleet.toml` `[[request_budget.loops]]`; a new `asyncio.to_thread` goes to a named `TimedExecutor`; a deliberate exception carries `request-budget-exempt: <reason>`.
 - **comment, docs** — comments, docstrings and docs state the present-tense why: no `#N` issue references, no history phrases.
 - **structure** — new code goes where `docs/layout.md` says (Google API code in the portable root packages, not `src/`); split rather than grow.

@@ -9,6 +9,7 @@ the sidecar launcher treats anything it cannot confirm as not running.
 
 from __future__ import annotations
 
+import ctypes
 import os
 import sys
 
@@ -19,8 +20,6 @@ _STILL_ACTIVE = 259
 
 
 def _windows_pid_state(pid: int) -> bool | None:
-    import ctypes  # local import: Windows-only
-
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     handle = kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
     if not handle:
@@ -56,7 +55,9 @@ def pid_state(pid: int) -> bool | None:
     except PermissionError:
         # The process exists but belongs to someone else.
         return True
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, OverflowError, ctypes.ArgumentError):
+        # A pid too large for the platform's C type fails argument conversion:
+        # ``ctypes.ArgumentError`` on Windows, ``OverflowError`` from ``os.kill``.
         return None
 
 

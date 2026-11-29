@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": ".github/workflows/e2e.yml", "counts": {"avoided-word": 2}},
+    {"key": "docs/layout.md", "counts": {"avoided-word": 1}},
+    {"key": "docs/manual.md", "counts": {"avoided-word": 1}},
+    {"key": "scripts/verify-before-ship.ps1", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_conventions_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_dead_code_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_doc_refs_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_instruction_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_probe_fake_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_request_budget_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_runtime_write_ratchet_gate.py", "counts": {"avoided-word": 2}},
+    {"key": "tests/gates/test_structure_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_usage_track_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_ux_surface_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/gates/test_windows_only_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/test_comment_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/test_docs_ratchet_gate.py", "counts": {"avoided-word": 2}},
+    {"key": "tests/test_gate_e2e_routing.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/test_gate_result.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/test_static_ratchet_gate.py", "counts": {"avoided-word": 2}}
+  ]
+}

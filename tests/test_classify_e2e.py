@@ -161,6 +161,9 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("app/tray/tray.py") == "full"
     assert tier("tests/e2e/conftest.py") == "full"
     assert tier("tests/e2e/test_smoke.py") == "surface"
+    # Support code outside tests/e2e/ that the suite imports or runs under.
+    assert tier("tests/helpers.py") == "full"
+    assert tier("tests/conftest.py") == "full"
 
     # Inert static assets -> static.
     assert tier("app/webapp/static/favicon.ico") == "static"
@@ -183,6 +186,8 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier(".github/workflows/e2e.yml") == "skip"
     assert tier("tests/connectors/test_gmail_connector.py") == "skip"
     assert tier("README.md") == "skip"
+    assert tier("app/webapp/static/_vendored/button/README.md") == "skip"
+    assert tier(".ignore") == "skip"
     assert tier("CLAUDE.md") == "skip"
     assert tier(".fleet.toml") == "skip"
     assert tier(".ratchets/static.json") == "skip"

@@ -390,6 +390,9 @@ timeout_s = 900
 static_pytest_target = "tests/e2e/test_smoke.py"
 static_browsers       = ["chromium"]
 full_pytest_target    = "tests/e2e"
+# Timing source for fleet-config's /e2e-audit: the gate writes this JUnit XML on
+# every full-tier browser run and copies a green one to the primary checkout.
+junit_xml             = "data/logs/e2e-junit.xml"
 # Ratchet at the current collected-node size (pytest --collect-only tests/e2e);
 # lower it as the suite trims, never raise it without deleting tests first.
 test_budget           = 14
@@ -400,12 +403,18 @@ tier       = "static"
 prefix     = "app/webapp/static/"
 extensions = ["svg", "png", "jpg", "jpeg", "gif", "ico", "webp", "woff", "woff2", "ttf", "webmanifest"]
 
+# Vendored READMEs are prose no page loads. Above the "static" rule below.
+[[e2e.rule]]
+tier       = "none"
+prefix     = "app/webapp/static/_vendored/"
+extensions = ["md"]
+
 # Vendored HTML fragments are pure markup; their .css/.js siblings are NOT
 # covered here and fall through to "full" below (real nav/icon behaviour).
 [[e2e.rule]]
 tier       = "static"
 prefix     = "app/webapp/static/_vendored/"
-extensions = ["html", "md"]
+extensions = ["html"]
 
 # The e2e suite itself, and its shared conftest/helpers -- a harness change
 # must be exercised by running the harness.
@@ -458,7 +467,16 @@ prefix = "assets/"
 tier   = "none"
 prefix = ".github/"
 
-# Non-e2e tests (tests/e2e/ already matched full above).
+# The e2e suite imports tests/helpers.py and runs under tests/conftest.py. Both
+# sit above the "tests/" rule.
+[[e2e.rule]]
+tier = "full"
+path = "tests/helpers.py"
+[[e2e.rule]]
+tier = "full"
+path = "tests/conftest.py"
+
+# Every other non-e2e test (tests/e2e/ already matched full above).
 [[e2e.rule]]
 tier       = "none"
 prefix     = "tests/"
@@ -472,6 +490,10 @@ path = ".fleet.toml"
 [[e2e.rule]]
 tier = "none"
 path = ".gitignore"
+# Agent-search hygiene: which paths a code search skips.
+[[e2e.rule]]
+tier = "none"
+path = ".ignore"
 [[e2e.rule]]
 tier = "none"
 path = ".ratchets/static.json"

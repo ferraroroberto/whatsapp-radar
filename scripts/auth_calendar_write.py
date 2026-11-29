@@ -1,4 +1,4 @@
-"""Interactive one-time OAuth bootstrap for the write-scope Calendar events grant.
+r"""Interactive one-time OAuth bootstrap for the write-scope Calendar events grant.
 
 Thin WhatsApp Radar wrapper around ``calendar_write.oauth`` using the paths from
 ``load_config().calendar`` (so a ``WR_CALENDAR_*`` env or ``local.json`` override

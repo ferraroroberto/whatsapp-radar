@@ -57,6 +57,32 @@ trap {
 }
 # gate-verdict:end
 
+# e2e-timing:begin
+# Timing source for the e2e audit (.fleet.toml [e2e] junit_xml): the JUnit XML
+# of the last full-tier browser run. A linked worktree is removed after its PR,
+# so a green run is also copied to the primary checkout, written aside and moved
+# into place so a reader never sees half a file. E2E_JUNIT_PUBLISH=0 keeps it
+# local. A copy that fails warns and never fails the gate: it checks nothing.
+$e2eJunit = "data/logs/e2e-junit.xml"
+
+function Publish-E2eJunit([string]$Report) {
+    if ($env:E2E_JUNIT_PUBLISH -eq "0") { return }
+    try {
+        $common = git rev-parse --path-format=absolute --git-common-dir
+        if ($LASTEXITCODE -ne 0 -or -not $common) { throw "git could not name the primary checkout" }
+        $source = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path $Report))
+        $target = [IO.Path]::GetFullPath((Join-Path (Split-Path $common -Parent) $Report))
+        if ($source -eq $target) { return }
+        New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null
+        Copy-Item -LiteralPath $source -Destination "$target.$PID.tmp" -Force
+        Move-Item -LiteralPath "$target.$PID.tmp" -Destination $target -Force
+        Write-Host "e2e timing copied to $target" -ForegroundColor DarkGray
+    } catch {
+        Write-Host "[WARN] e2e timing not copied to the primary checkout: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+# e2e-timing:end
+
 function Fail($message) {
     Write-Host ""
     Write-Host "[X] $message" -ForegroundColor Red
@@ -261,6 +287,8 @@ try {
         foreach ($b in ($e2e.Browsers -split ',' | Where-Object { $_ })) {
             $e2eArgs += @("--browser", $b)
         }
+        # A slice would overwrite the whole suite's timing with a few modules'.
+        if ($e2e.Tier -eq "full") { $e2eArgs += "--junitxml=$e2eJunit" }
         Write-Host "==> pytest e2e ($($e2e.Tier): $($e2e.Target), $($e2e.Browsers); auto-booted)..." -ForegroundColor Cyan
         $env:WR_E2E_AUTOBOOT = "1"
         try {
@@ -272,6 +300,8 @@ try {
         }
     }
     if ($e2eExit -ne 0) { Fail "Playwright e2e suite failed." }
+    # Reached only when the suite passed: a red run's durations stay local.
+    if ($e2e.Tier -eq "full") { Publish-E2eJunit $e2eJunit }
 
     if ($e2e.Tier -eq "skip") {
         Write-Host "[SKIP] request budget on webkit - no e2e surface touched" -ForegroundColor DarkGray

@@ -228,6 +228,10 @@ try {
     & $python -m scripts.probe_fake_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "probe fake ratchet failed or was NOT CONFIRMED." }
 
+    Write-Host "==> glossary ratchet (no new use of an avoided word)..." -ForegroundColor Cyan
+    & $python "scripts/glossary_ratchet.py"
+    if ($LASTEXITCODE -ne 0) { Fail "glossary ratchet failed or was NOT CONFIRMED." }
+
     Write-Host "==> mypy (strict, src + app)..." -ForegroundColor Cyan
     & $python -m mypy src app
     if ($LASTEXITCODE -ne 0) { Fail "mypy failed." }

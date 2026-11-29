@@ -1,4 +1,4 @@
-"""The repository-root anchor, shared by every surface.
+r"""The repository-root anchor, shared by every surface.
 
 ``PROJECT_ROOT`` lives here rather than in :mod:`app.webapp.routers._helpers`,
 which imports FastAPI: the CLI reuses the webapp's run-record helpers, and

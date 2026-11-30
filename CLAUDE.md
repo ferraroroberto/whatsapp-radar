@@ -92,11 +92,10 @@ Gate, from the repo root, with the project venv:
 .\.venv\Scripts\python.exe -m scripts.request_budget_ratchet_gate
 .\.venv\Scripts\python.exe -m scripts.windows_only_ratchet_gate
 .\.venv\Scripts\python.exe -m scripts.probe_fake_ratchet_gate
+.\.venv\Scripts\python.exe -m scripts.personal_data_ratchet_gate
 ```
 
-The gate runs offline on sanitized fixtures. The static ratchet is the one exception: it needs Node, because the duplicate-block detector runs through `npx`.
-
-Every ratchet is a vendored `scripts/<name>_ratchet.py` with a `.fleet.toml [<name>_ratchet]` table and a `.<name>-ratchet-baseline.json`, called by `verify-before-ship.ps1` only through its `scripts.<name>_ratchet_gate`. A gate that exits 3 means a detector could not run: NOT CONFIRMED, never a pass. Baselines stay at zero: reword or fix the flagged line, never raise a baseline to get past it. Re-vendor a script only from project-scaffolding. Detail per ratchet: [`docs/verification.md`](docs/verification.md). The ones that bite while editing:
+The gate runs offline on sanitized fixtures. The static ratchet is the one exception: it needs Node, because the duplicate-block detector runs through `npx`. Every ratchet is a vendored `scripts/<name>_ratchet.py` with a `.fleet.toml [<name>_ratchet]` table and a `.<name>-ratchet-baseline.json`, called by `verify-before-ship.ps1` only through its `scripts.<name>_ratchet_gate`. A gate that exits 3 means a detector could not run: NOT CONFIRMED, never a pass. Baselines stay at zero: reword or fix the flagged line, never raise a baseline to get past it. Re-vendor a script only from project-scaffolding. Detail per ratchet: [`docs/verification.md`](docs/verification.md). The ones that bite while editing:
 
 - **runtime write** (`code_folders = ["src", "app", "scripts"]`) — runtime output goes under `data/` or the runtime root (`src/runtime_data.py`). A caller-named path goes through `src/runtime_files.py`, which raises when the path lands in a code folder. A `# runtime-write-exempt: <reason>` marker is for a path fixed from outside, with that reason stated.
 - **usage track** — a new web control takes a constant `data-track` id and a `<dialog>` a `data-track-view` in the same change; a deliberate exception carries `<!-- untracked-control-exempt: <reason> -->` (`//` in JS).
@@ -107,6 +106,7 @@ Every ratchet is a vendored `scripts/<name>_ratchet.py` with a `.fleet.toml [<na
 - **comment, docs** — comments, docstrings and docs state the present-tense why: no `#N` issue references, no history phrases.
 - **structure** — new code goes where `docs/layout.md` says (Google API code in the vendored `src/google_oauth/`); split rather than grow.
 - **conventions** — `no-window`, `logging-not-print`, `no-drive-path`, `subprocess-timeout`, and `must-use` for `requests`, `sqlite3.connect` and `os.replace` (their helpers are named in `.fleet.toml`). Mark a deliberate exception `# <rule>-exempt: <reason>`.
+- **personal data** — add no absolute local path, personal email, owner handle or listed term; its `.ratchets/personal-data.json` is the one baseline not at zero and only shrinks. It needs the machine-local term list (NOT CONFIRMED without it); never print or commit that list's words.
 
 ## CI expectations
 

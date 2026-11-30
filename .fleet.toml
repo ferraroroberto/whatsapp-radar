@@ -395,7 +395,9 @@ full_pytest_target    = "tests/e2e"
 junit_xml             = "data/logs/e2e-junit.xml"
 # Ratchet at the current collected-node size (pytest --collect-only tests/e2e);
 # lower it as the suite trims, never raise it without deleting tests first.
-test_budget           = 14
+# 16 sits above the fleet's under-15 target by owner decision: the suite holds no
+# redundant test, so a lower limit would give up real coverage.
+test_budget           = 16
 
 # Inert image/font/manifest assets under the static tree -> smoke is enough.
 [[e2e.rule]]

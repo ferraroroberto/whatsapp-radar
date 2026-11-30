@@ -69,7 +69,6 @@ from src.analysis.source_funnel import (
 from src.analysis.trace import write_trace
 from src.analysis.transcription import run_transcription_phase
 from src.analysis.tripwire import TripwireScan, scan_tripwire
-from src.calendar_write import CalendarWriteClient
 from src.config import Config
 from src.connector.base import ConnectorStatus, MessageConnector
 from src.connector.factory import ConnectorBinding, build_connectors
@@ -85,6 +84,7 @@ from src.db.delivery_status import (
 from src.db.sync import sync_sources
 from src.delivery.alert import send_alert
 from src.delivery.digest import deliver_digest
+from src.google_access import EventsCalendar
 from src.models import StoredMessage
 from src.progress import Progress, emit
 from src.report.digest import Digest, DigestItem, build_digest, render_item
@@ -362,9 +362,9 @@ def _resolve_stage2(
     *,
     mode: Mode,
     classifier: TracedClassifier | None,
-    calendar_client: CalendarWriteClient | None,
+    calendar_client: EventsCalendar | None,
     progress: Progress | None,
-) -> tuple[TracedClassifier, CalendarWriteClient | None]:
+) -> tuple[TracedClassifier, EventsCalendar | None]:
     """Resolve the Stage-2 classifier and the reminder client."""
     stage2 = classifier if classifier is not None else build_stage2_classifier(
         config.classifier, config.hub, config.children
@@ -504,7 +504,7 @@ def _contract_failure(co: ClassificationOutcome, exc: ContractError) -> tuple[st
 def _create_reminder_if_eligible(
     conn: sqlite3.Connection,
     config: Config,
-    calendar_client: CalendarWriteClient | None,
+    calendar_client: EventsCalendar | None,
     chat: sqlite3.Row,
     *,
     mode: Mode,
@@ -568,7 +568,7 @@ def _analyze_chat(
     conn: sqlite3.Connection,
     config: Config,
     stage2: TracedClassifier,
-    calendar_client: CalendarWriteClient | None,
+    calendar_client: EventsCalendar | None,
     outcome: ScanOutcome,
     chat: sqlite3.Row,
     delta: list[StoredMessage],
@@ -735,7 +735,7 @@ def scan(
     connector: MessageConnector | None = None,
     connectors: list[ConnectorBinding] | None = None,
     classifier: TracedClassifier | None = None,
-    calendar_client: CalendarWriteClient | None = None,
+    calendar_client: EventsCalendar | None = None,
     deliver: bool = True,
     progress: Progress | None = None,
 ) -> ScanOutcome:
@@ -798,7 +798,7 @@ def _run_scan(
     connector: MessageConnector | None,
     connectors: list[ConnectorBinding] | None,
     classifier: TracedClassifier | None,
-    calendar_client: CalendarWriteClient | None,
+    calendar_client: EventsCalendar | None,
     deliver: bool,
     progress: Progress | None,
 ) -> ScanOutcome:

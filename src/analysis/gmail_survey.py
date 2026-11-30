@@ -16,7 +16,7 @@ from pathlib import Path
 from src.analysis.keywords import load_keyword_rules, normalize, roots_file_path
 from src.config import Config
 from src.connector.gmail import build_gmail_read_client
-from src.gmail_readonly import (
+from src.google_oauth import (
     GmailLabel,
     GmailMailbox,
     GmailSender,

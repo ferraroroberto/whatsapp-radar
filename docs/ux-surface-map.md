@@ -49,7 +49,7 @@ Walked 2026-11-18 against build `ee83c2c`, at widths 390, 1280, themes light, da
 | [Activity](#activity) | 11 |
 | [Inbox](#inbox) | 8 |
 | [Family](#family) | 14 |
-| [Settings](#settings) | 15 |
+| [Settings](#settings) | 17 |
 | [Keys](#keys) | 2 |
 
 ## Chrome
@@ -126,12 +126,12 @@ flowchart LR
   s5(["Activity · Activity"])
   s9(["Run sheet · Activity"])
   s38(["Settings · Settings"])
-  s52(["Passkeys · Settings"])
+  s54(["Passkeys · Settings"])
   s0 -->|"Home tab"| s4
   s4 -->|"a source row, a Latest runs row, All activity or the status line"| s5
   s4 -->|"a run named by the status line"| s9
   s4 -->|"the gear"| s38
-  s4 -->|"the status line while the enrolment window is open"| s52
+  s4 -->|"the status line while the enrolment window is open"| s54
 ```
 
 ### `home.pane` Home
@@ -724,39 +724,43 @@ flowchart LR
   s39["Large text"]
   s40["Settings sheet"]
   s41["Source sheet"]
-  s42["Reconnect WhatsApp"]
-  s43["Classifier"]
-  s44["Keyword rules for WhatsApp"]
-  s45["Keyword rules for Gmail"]
-  s46["Gmail survey taxonomy"]
-  s47["Instructions to the model"]
-  s48["Delivery"]
-  s49["Task-OS"]
-  s50["Model hub"]
-  s51["Rebuild cache"]
-  s52["Passkeys"]
+  s42["Google connection"]
+  s43["Google connection sheet"]
+  s44["Reconnect WhatsApp"]
+  s45["Classifier"]
+  s46["Keyword rules for WhatsApp"]
+  s47["Keyword rules for Gmail"]
+  s48["Gmail survey taxonomy"]
+  s49["Instructions to the model"]
+  s50["Delivery"]
+  s51["Task-OS"]
+  s52["Model hub"]
+  s53["Rebuild cache"]
+  s54["Passkeys"]
   s4(["Home · Home"])
   s5(["Activity · Activity"])
   s16(["Inbox · Inbox"])
   s24(["Family · Family"])
   s4 -->|"the gear"| s38
-  s4 -->|"the status line while the enrolment window is open"| s52
+  s4 -->|"the status line while the enrolment window is open"| s54
   s5 -->|"the gear"| s38
   s16 -->|"the gear"| s38
   s24 -->|"the gear"| s38
   s38 -->|"Text size, Large"| s39
   s38 -->|"WhatsApp, Gmail or Calendar"| s41
-  s38 -->|"Classifier"| s43
-  s38 -->|"Keyword rules, WhatsApp"| s44
-  s38 -->|"Keyword rules, Gmail"| s45
-  s38 -->|"Gmail survey taxonomy"| s46
-  s38 -->|"Instructions to the model"| s47
-  s38 -->|"Delivery"| s48
-  s38 -->|"Task-OS"| s49
-  s38 -->|"Model hub"| s50
-  s38 -->|"Rebuild message cache"| s51
-  s38 -->|"Passkeys"| s52
-  s41 -->|"Reconnect"| s42
+  s38 -->|"the Google group"| s42
+  s38 -->|"Classifier"| s45
+  s38 -->|"Keyword rules, WhatsApp"| s46
+  s38 -->|"Keyword rules, Gmail"| s47
+  s38 -->|"Gmail survey taxonomy"| s48
+  s38 -->|"Instructions to the model"| s49
+  s38 -->|"Delivery"| s50
+  s38 -->|"Task-OS"| s51
+  s38 -->|"Model hub"| s52
+  s38 -->|"Rebuild message cache"| s53
+  s38 -->|"Passkeys"| s54
+  s41 -->|"Reconnect"| s44
+  s42 -->|"a Google row"| s43
 ```
 
 ### `settings.page` Settings
@@ -766,6 +770,7 @@ flowchart LR
 - **Holds:**
   - Display, with a Text size switch, Small, Default and Large
   - Sources, with WhatsApp, Gmail and Calendar
+  - Google, with one row per grant, Gmail, Calendar and Calendar events
   - How messages are judged, with Classifier, the two Keyword rules rows, Gmail survey taxonomy and Instructions to the model
   - Alerts, with Delivery, Task-OS and Model hub
   - Maintenance, with Rebuild message cache
@@ -781,6 +786,7 @@ flowchart LR
 - **Leads to:**
   - [Large text](#settingstext-size-large-large-text) (Text size, Large)
   - [Source sheet](#settingssource-sheet-source-sheet) (WhatsApp, Gmail or Calendar)
+  - [Google connection](#settingsgoogle-google-connection) (the Google group)
   - [Classifier](#settingsclassifier-classifier) (Classifier)
   - [Keyword rules for WhatsApp](#settingsrules-whatsapp-keyword-rules-for-whatsapp) (Keyword rules, WhatsApp)
   - [Keyword rules for Gmail](#settingsrules-gmail-keyword-rules-for-gmail) (Keyword rules, Gmail)
@@ -828,6 +834,32 @@ flowchart LR
   - no syncs yet reads No syncs yet, run Sync to pull new messages
 - **Why:** read-only by design, so the sheet states that messages are ingested and judged, never sent
 - **Leads to:** [Reconnect WhatsApp](#settingsreconnect-reconnect-whatsapp) (Reconnect)
+
+### `settings.google` Google connection
+
+- **Root:** `data-surface`
+- **Reach:** the Google group in Settings
+- **Holds:** one row per grant, Gmail, Calendar and Calendar events, each with its state
+- **Does:**
+  - opening Settings asks Google about each grant once
+  - a row opens its connection sheet
+- **States:**
+  - Checking while the answer is awaited, and the row opens nothing
+  - Connected is a plain value, while Missing, Expired and Unknown wear a chip
+  - an answer that could not be read is Unknown, never Connected
+- **Why:** a grant that stopped working shows where the person can act on it
+- **Leads to:** [Google connection sheet](#settingsgoogle-detail-google-connection-sheet) (a Google row)
+
+### `settings.google-detail` Google connection sheet
+
+- **Root:** `data-surface`
+- **Reach:** a row in the Google group
+- **Holds:**
+  - the grant's name, Status, Account, Permissions, Last used and the Done button
+  - when it is not connected, why, and the command that renews the consent
+- **Does:** the close button, Done and Esc close it
+- **States:** a value that could not be read reads Not known
+- **Why:** the consent is a browser sign-in on the computer, so the sheet names the command and offers no button
 
 ### `settings.reconnect` Reconnect WhatsApp
 
@@ -929,8 +961,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s53["Closing a sheet"]
-  s54["Nav keys"]
+  s55["Closing a sheet"]
+  s56["Nav keys"]
 ```
 
 ### `keys.dialogs` Closing a sheet
@@ -996,6 +1028,7 @@ flowchart LR
 | [Travel blocks](#familytravel-travel-blocks) | a sweep, which runs as a calendar sync | [Activity](#activitypane-activity) |
 | [Settings](#settingspage-settings) | Text size, Large | [Large text](#settingstext-size-large-large-text) |
 | [Settings](#settingspage-settings) | WhatsApp, Gmail or Calendar | [Source sheet](#settingssource-sheet-source-sheet) |
+| [Settings](#settingspage-settings) | the Google group | [Google connection](#settingsgoogle-google-connection) |
 | [Settings](#settingspage-settings) | Classifier | [Classifier](#settingsclassifier-classifier) |
 | [Settings](#settingspage-settings) | Keyword rules, WhatsApp | [Keyword rules for WhatsApp](#settingsrules-whatsapp-keyword-rules-for-whatsapp) |
 | [Settings](#settingspage-settings) | Keyword rules, Gmail | [Keyword rules for Gmail](#settingsrules-gmail-keyword-rules-for-gmail) |
@@ -1007,3 +1040,4 @@ flowchart LR
 | [Settings](#settingspage-settings) | Rebuild message cache | [Rebuild cache](#settingsrebuild-rebuild-cache) |
 | [Settings](#settingspage-settings) | Passkeys | [Passkeys](#settingspasskeys-passkeys) |
 | [Source sheet](#settingssource-sheet-source-sheet) | Reconnect | [Reconnect WhatsApp](#settingsreconnect-reconnect-whatsapp) |
+| [Google connection](#settingsgoogle-google-connection) | a Google row | [Google connection sheet](#settingsgoogle-detail-google-connection-sheet) |

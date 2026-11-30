@@ -25,6 +25,7 @@ from src.family.travel_blocks_write import (
     TravelBlockWriter,
     apply_travel_blocks,
 )
+from src.google_oauth import MissingTokenError
 from tests.fakes.travel_block_doubles import (
     CALENDAR_B,
     CALENDAR_ID,
@@ -409,10 +410,10 @@ def test_the_horizon_never_outruns_the_events_the_scan_fetched(
     assert (end - start).days == 3 == travel_blocks.scan_window_days(wide)
 
     monkeypatch.setattr(
-        calendar_source, "build_google_calendar_client", lambda _p: FakeReadClient()
+        calendar_source, "build_read_calendar", lambda _c: FakeReadClient()
     )
     monkeypatch.setattr(
-        travel_blocks_write, "build_google_calendar_write_client", lambda _p: FakeWriteClient()
+        travel_blocks_write, "build_events_calendar", lambda _c, **_k: FakeWriteClient()
     )
     with caplog.at_level(logging.WARNING, logger="src.family.travel_blocks_write"):
         travel_blocks_write.run_travel_blocks(
@@ -436,11 +437,11 @@ def test_a_dry_run_performs_no_insert_no_delete_and_no_backup(
         built += 1
         raise AssertionError("a dry run must never build a calendar write client")
 
-    monkeypatch.setattr(travel_blocks_write, "build_google_calendar_write_client", refuse)
+    monkeypatch.setattr(travel_blocks_write, "build_events_calendar", refuse)
     monkeypatch.setattr(
-        calendar_source, "build_google_calendar_client", lambda _p: FakeReadClient()
+        calendar_source, "build_read_calendar", lambda _c: FakeReadClient()
     )
-    from src.calendar_readonly.core import normalize_event
+    from src.google_oauth import normalize_event
 
     payload = travel_blocks_write.run_travel_blocks(
         make_config(dry_run=True),
@@ -468,7 +469,7 @@ def test_a_disabled_feature_reads_no_calendar_at_all(
     def refuse(_path: Path) -> Any:
         raise AssertionError("a disabled feature must not read the calendar")
 
-    monkeypatch.setattr(calendar_source, "build_google_calendar_client", refuse)
+    monkeypatch.setattr(calendar_source, "build_read_calendar", refuse)
     payload = travel_blocks_write.run_travel_blocks(
         make_config(enabled=False), {}, now=NOW, route_fn=StubRoutes(), backup_root=tmp_path
     )
@@ -482,7 +483,7 @@ def test_a_missing_write_token_degrades_to_a_status(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     payload, _, write = run_sweep(
-        monkeypatch, tmp_path, write_client_error=FileNotFoundError("write token missing")
+        monkeypatch, tmp_path, write_client_error=MissingTokenError("write token missing")
     )
     assert write.inserted == []
     assert payload["apply"]["status"] == travel_blocks_write.APPLY_NO_WRITE_TOKEN
@@ -498,14 +499,14 @@ def test_a_failed_insert_degrades_that_block_alone(
         CalendarAccount(calendar_id=CALENDAR_ID, person=PERSON),
         CalendarAccount(calendar_id=CALENDAR_B, person=PERSON_B),
     )
-    from src.calendar_readonly.core import normalize_event
+    from src.google_oauth import normalize_event
 
     read_client = FakeReadClient()
     write_client = FakeWriteClient(insert_fails=[CALENDAR_B])
     write_client.backup_root = tmp_path
-    monkeypatch.setattr(calendar_source, "build_google_calendar_client", lambda _p: read_client)
+    monkeypatch.setattr(calendar_source, "build_read_calendar", lambda _c: read_client)
     monkeypatch.setattr(
-        travel_blocks_write, "build_google_calendar_write_client", lambda _p: write_client
+        travel_blocks_write, "build_events_calendar", lambda _c, **_k: write_client
     )
     payload = travel_blocks_write.run_travel_blocks(
         make_config(accounts=accounts),
@@ -541,7 +542,8 @@ def test_a_failed_delete_holds_back_its_replacement_insert(tmp_path: Path) -> No
     )
     client = FakeWriteClient(delete_fails=["blk-1"])
     client.backup_root = tmp_path
-    writer = TravelBlockWriter(client, backup_root=tmp_path, now=NOW)
+    client.holds(dict(stale.resource))
+    writer = TravelBlockWriter(client)
 
     result = apply_travel_blocks(
         plan,
@@ -581,7 +583,7 @@ def test_the_marker_guard_degrades_the_run_instead_of_ending_it(tmp_path: Path) 
     client = FakeWriteClient()
     result = apply_travel_blocks(
         plan,
-        writer=TravelBlockWriter(client, backup_root=tmp_path, now=NOW),
+        writer=TravelBlockWriter(client),
         capability={CALENDAR_ID: travel_blocks_write.WRITABLE},
         title_template=TITLE,
     )
@@ -614,11 +616,11 @@ def test_a_calendar_read_that_fails_entirely_reports_unknown_not_empty(
         raise RuntimeError("read token revoked")
 
     write_client = FakeWriteClient()
-    monkeypatch.setattr(calendar_source, "build_google_calendar_client", explode)
+    monkeypatch.setattr(calendar_source, "build_read_calendar", explode)
     monkeypatch.setattr(
-        travel_blocks_write, "build_google_calendar_write_client", lambda _p: write_client
+        travel_blocks_write, "build_events_calendar", lambda _c, **_k: write_client
     )
-    from src.calendar_readonly.core import normalize_event
+    from src.google_oauth import normalize_event
 
     payload = travel_blocks_write.run_travel_blocks(
         make_config(),
@@ -649,7 +651,7 @@ def test_the_scan_never_raises_when_the_write_side_fails(
 
     stub_scan(monkeypatch)
     monkeypatch.setattr(
-        travel_blocks_write, "build_google_calendar_write_client", explode_write
+        travel_blocks_write, "build_events_calendar", explode_write
     )
 
     # A *live* scan: only that reaches the write side at all now that

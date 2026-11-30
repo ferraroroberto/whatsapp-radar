@@ -14,7 +14,7 @@ A retention pass on each successful Gmail sync prunes messages from **unmonitore
 
 Gmail uses its own editable Stage-1 taxonomy and roots, while Stage 2 explicitly receives `Source: Gmail` and the neutral channel name. Run `wr gmail-survey` to count a bounded 60-day whitelist window, show its aggregate date scope, and use one local-llm-hub pass to replace the generic Gmail assets after privacy validation.
 
-OAuth credentials and the refresh token live under the ignored `auth/gmail/`. The OAuth, whitelist, paginated search, metadata/count, bounded retrieval, and MIME-normalization implementation is a framework-neutral root package consumed through a thin adapter; [`gmail-reuse.md`](gmail-reuse.md) documents the files, dependencies, standalone command, examples, tests, and byte-for-byte adoption path for other applications.
+OAuth credentials and the refresh token live under the ignored `auth/gmail/`. The OAuth, whitelist, paginated search, metadata/count, bounded retrieval, and MIME-normalization implementation is the vendored `src/google_oauth/` package, consumed through a thin adapter; [`google-access.md`](google-access.md) covers the shared client and the consent.
 
 ## Household child registry
 
@@ -22,7 +22,7 @@ An optional `children` list in `config/local.json` (`[{"name": ..., "aliases": [
 
 ## Routine-prep calendar reminders
 
-When a live scan resolves a Gmail-school item as `action_required`, `prep_complexity: "routine"`, with a registered `child` and a `deadline_date`, it also creates one morning-of-deadline calendar event through the `calendar_write` adapter ([`calendar-bootstrap.md`](calendar-bootstrap.md)) — alongside, never instead of, the Telegram alert.
+When a live scan resolves a Gmail-school item as `action_required`, `prep_complexity: "routine"`, with a registered `child` and a `deadline_date`, it also creates one morning-of-deadline calendar event on the `calendar.events` grant ([`calendar-bootstrap.md`](calendar-bootstrap.md)) — alongside, never instead of, the Telegram alert.
 
 It is opt-in: set `family.reminder_calendar_id` (the target calendar id) in `config/local.json`. An empty value (the default) keeps the pipeline exactly as before, and a not-yet-minted write token (`auth/calendar/write_token.json`) degrades the same way — no event, no error, Telegram unaffected. `family.reminder_time` (default `07:30`) is the local `HH:MM` slot each event is created at. Creation is live-mode only (a dry run never mints one) and idempotent per item: the same underlying evidence messages, even reclassified in a later run, reuse the first run's event id rather than duplicating it. The created event id is visible on the item's row (`analysis_items.calendar_event_id`).
 

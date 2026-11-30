@@ -56,7 +56,7 @@ export const WITHHELD = '⟨withheld⟩';
  * `detail` is the one whitelisted key carrying **free-form text from an
  * exception**, and it is renderable only because it is sanitised at source:
  * `src/family/travel_blocks_write.py` builds it through
- * `calendar_readonly.safe_error_detail`, as the read path does, never from raw
+ * `google_oauth.safe_error_detail`, as the read path does, never from raw
  * `str(exc)` — `MarkerGuardError` prints two calendar ids verbatim and a
  * propagated googleapiclient `HttpError` prints the request URI with the
  * URL-encoded id. The raw text still reaches the log, so nothing is lost

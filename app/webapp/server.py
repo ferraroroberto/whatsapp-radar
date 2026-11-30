@@ -59,6 +59,8 @@ from src.build_info import build_identity
 from src.compression import StreamSafeGZipMiddleware
 from src.config import load_config
 from src.db import store
+from src.google_access import google_connections
+from src.google_connection_routes import google_connection_router
 from src.health_routes import health_router
 from src.logging_setup import configure_file_logging
 from src.request_timing import RequestTimingMiddleware, default_executor
@@ -233,6 +235,11 @@ def create_app() -> FastAPI:
         status_dir=runtime_data_dir("whatsapp-radar") / "restart",
         guard=require_authenticated,
     ))
+
+    # The state of each Google grant for Settings: no token or path leaves the process.
+    app.include_router(
+        google_connection_router(google_connections(_cfg), guard=require_authenticated)
+    )
 
     # Every /api request gets a Server-Timing header and a log line when it is slow.
     app.add_middleware(RequestTimingMiddleware)

@@ -20,10 +20,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from src.calendar_readonly.core import CalendarEvent, normalize_event, safe_error_detail
-from src.calendar_readonly.google_client import build_google_calendar_client
 from src.config import CalendarConfig
 from src.family.travel_blocks import is_travel_block
+from src.google_access import build_read_calendar
+from src.google_oauth import CalendarEvent, normalize_event, safe_error_detail
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ def fetch_events_by_person(
     out: ``find_conflicts`` reasons about who is *available*, so a silently
     absent person would read as "not in the household".
     """
-    client = build_google_calendar_client(calendar.token_path)
+    client = build_read_calendar(calendar)
     try:
         by_person: dict[str, list[CalendarEvent]] = {}
         for account in calendar.accounts:
@@ -104,7 +104,7 @@ def fetch_marked_events(
     reconcile does not need a second client (or a write-then-delete round trip)
     to learn whether it may write.
     """
-    client = build_google_calendar_client(calendar.token_path)
+    client = build_read_calendar(calendar)
     marked: dict[str, list[dict[str, Any]]] = {}
     unreadable: dict[str, str] = {}
     access_roles: dict[str, str | None] = {}
@@ -120,7 +120,7 @@ def fetch_marked_events(
                     private_extended_property=private_extended_property,
                 )
             except Exception as exc:  # noqa: BLE001 — one calendar's failure is not the run's
-                detail = safe_error_detail(exc)
+                detail = safe_error_detail(exc, "Calendar")
                 unreadable[calendar_id] = detail
                 logger.warning(
                     "⚠️ could not list marked events on %s: %s — the calendar's current "
@@ -136,7 +136,7 @@ def fetch_marked_events(
                     "⚠️ could not read the access role for %s: %s — write capability "
                     "stays unknown",
                     calendar_id,
-                    safe_error_detail(exc),
+                    safe_error_detail(exc, "Calendar"),
                 )
     finally:
         client.close()

@@ -10,9 +10,8 @@ from email.utils import parseaddr, parsedate_to_datetime
 from html.parser import HTMLParser
 from typing import Any, Protocol
 
-from ..google_oauth_common.errors import safe_http_error_detail
+from .errors import safe_error
 
-GMAIL_READONLY_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 _SELECTED_HEADERS = (
     "message-id",
     "in-reply-to",
@@ -108,10 +107,6 @@ class NormalizedEmail:
         return value or None
 
 
-class GmailReadError(RuntimeError):
-    """A privacy-safe Gmail failure suitable for logs and status surfaces."""
-
-
 class GmailReadClient(Protocol):
     """Minimal Gmail read surface; implementations must expose no writes."""
 
@@ -152,7 +147,7 @@ class GmailMailbox:
                 threads_total=_optional_int(raw.get("threadsTotal")),
             )
         except Exception as exc:
-            raise GmailReadError(_safe_error_detail(exc)) from exc
+            raise safe_error(exc, "Gmail") from None
 
     def resolve_sources(
         self,
@@ -182,7 +177,7 @@ class GmailMailbox:
                 if label.get("name") and label.get("id")
             }
         except Exception as exc:
-            raise GmailReadError(_safe_error_detail(exc)) from exc
+            raise safe_error(exc, "Gmail") from None
         missing = [name for name in label_names if name not in available]
         if missing:
             raise ValueError(f"{len(missing)} configured Gmail label(s) were not found")
@@ -249,10 +244,8 @@ class GmailMailbox:
                 normalize_message(raw)
                 for raw in self._get_many(list(message_ids), metadata_only=False)
             ]
-        except GmailReadError:
-            raise
         except Exception as exc:
-            raise GmailReadError(_safe_error_detail(exc)) from exc
+            raise safe_error(exc, "Gmail") from None
         messages.sort(key=lambda message: (message.timestamp, message.message_id))
         return messages
 
@@ -267,7 +260,7 @@ class GmailMailbox:
                 label_ids=list(search.label_ids) or None,
             )
         except Exception as exc:
-            raise GmailReadError(_safe_error_detail(exc)) from exc
+            raise safe_error(exc, "Gmail") from None
 
     def _retrieve(
         self,
@@ -286,10 +279,8 @@ class GmailMailbox:
                 normalize_message(raw)
                 for raw in self._get_many(message_ids, metadata_only=metadata_only)
             ]
-        except GmailReadError:
-            raise
         except Exception as exc:
-            raise GmailReadError(_safe_error_detail(exc)) from exc
+            raise safe_error(exc, "Gmail") from None
         messages.sort(key=lambda message: (message.timestamp, message.message_id))
         return messages
 
@@ -346,10 +337,6 @@ def masked_email_address(address: str) -> str:
         return "***"
     visible = local[:1]
     return f"{visible}***@{domain}" if domain else "***"
-
-
-def _safe_error_detail(exc: Exception) -> str:
-    return safe_http_error_detail(exc, "Gmail")
 
 
 def _optional_int(value: Any) -> int | None:

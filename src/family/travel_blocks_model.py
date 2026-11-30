@@ -6,7 +6,7 @@ the bottom layer of :mod:`src.family.travel_blocks` — the reconcile
 (:mod:`src.family.travel_blocks_pricing`) build on it, and
 :mod:`src.family.travel_blocks` re-exports every name here.
 
-``calendar_readonly`` stays product-neutral and only transports the
+``src.google_oauth`` stays product-neutral and only transports the
 ``extendedProperties.private`` map; knowing that ``wr_travel_block`` means "we
 wrote this" belongs here.
 """
@@ -17,7 +17,7 @@ import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 
-from src.calendar_readonly.core import CalendarEvent
+from src.google_oauth import CalendarEvent
 
 #: ``extendedProperties.private`` keys stamped on every block we write, and the
 #: `privateExtendedProperty` filter the reconcile step queries with.
@@ -31,7 +31,7 @@ HASH_KEY = "wr_hash"
 #: The ``privateExtendedProperty`` filter the reconcile lists with. Server-side,
 #: so a human's event is never even fetched — the first line of defence for a
 #: feature that can delete, and the reason it belongs at the query rather than
-#: in a post-filter. ``calendar_readonly`` transports it without knowing it.
+#: in a post-filter. ``src.google_oauth`` transports it without knowing it.
 MARKER_FILTER = f"{MARKER_KEY}={MARKER_VALUE}"
 
 #: Bumped when the block *shape* changes in a way that must force a rewrite of

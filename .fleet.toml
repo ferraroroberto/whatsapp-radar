@@ -79,6 +79,10 @@ windows_only_ratchet = { src = "scripts/windows_only_ratchet.py", sha = "48db213
 request_budget_probe = { src = "tests/e2e/budget/_request_budget.py", sha = "ce2242f45e2f844d7806cd04c2a275d245f8dae5", dest = "tests/e2e/budget/_request_budget.py" }
 webkit_budget_check = { src = "scripts/tools/webkit_budget_check.py", sha = "48d235419a5f2d3c52ebc6de75a52c279acedab3", dest = "scripts/tools/webkit_budget_check.py" }
 probe_fake_ratchet = { src = "scripts/probe_fake_ratchet.py", sha = "d650fd33d779c20a27a13456156b87924b6c097c", dest = "scripts/probe_fake_ratchet.py" }
+fleet_root = { src = "src/fleet_root.py", sha = "e2858c49c1a9894f7dcd1ce3c441933e225f6dd0", dest = "src/fleet_root.py" }
+google_oauth = { src = "src/google_oauth", sha = "e2858c49c1a9894f7dcd1ce3c441933e225f6dd0", dest = "src/google_oauth" }
+google_connection_routes = { src = "src/google_connection_routes.py", sha = "e2858c49c1a9894f7dcd1ce3c441933e225f6dd0", dest = "src/google_connection_routes.py" }
+google-connection = { src = "app/webapp/static/_vendored/google-connection", sha = "e2858c49c1a9894f7dcd1ce3c441933e225f6dd0", dest = "app/webapp/static/_vendored/google-connection" }
 
 # [ci.nightly] -- the Mac Mini nightly's settings for this repo (schema: project-scaffolding
 # docs/mac-runner.md, "The [ci.nightly] table"). The unit leg skips tests marked

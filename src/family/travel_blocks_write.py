@@ -12,11 +12,12 @@ choices, not three conventions, keep that from mattering:
 1. The reconcile only ever *sees* our own blocks — the listing filters
    server-side on ``privateExtendedProperty=wr_travel_block=1``, so a human's
    event is never fetched, let alone considered.
-2. :class:`TravelBlockWriter` owns the raw ``CalendarWriteClient`` privately and
-   exposes exactly two operations. :func:`apply_travel_blocks` is handed the
-   *writer*, never the client, so ``delete_event`` has no reachable spelling
-   other than :meth:`TravelBlockWriter.delete_block` — which cannot run without
-   re-verifying the marker on the fetched resource and completing a backup.
+2. :class:`TravelBlockWriter` owns the Calendar client privately and exposes
+   exactly two operations. :func:`apply_travel_blocks` is handed the *writer*,
+   never the client, so the delete has no reachable spelling other than
+   :meth:`TravelBlockWriter.delete_block` — which verifies this app's marker on
+   the fetched resource and then goes through the shared client's guarded delete,
+   which re-reads the event and cannot send the delete without a backup on disk.
 3. :meth:`TravelBlockWriter.delete_block` takes an :class:`~src.family.
    travel_blocks.ExistingBlock` (which carries the whole fetched resource), not
    an event id. An id would leave nothing to verify; the resource is what makes
@@ -33,9 +34,7 @@ failed delete each degrade to a recorded status, following the
 
 from __future__ import annotations
 
-import json
 import logging
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -44,8 +43,6 @@ from typing import Any
 
 import requests
 
-from src.calendar_readonly.core import CalendarEvent, safe_error_detail
-from src.calendar_write import CalendarWriteClient, build_google_calendar_write_client
 from src.config import Config
 from src.family.calendar_source import MarkedEvents, fetch_marked_events
 from src.family.travel_blocks import (
@@ -75,7 +72,14 @@ from src.family.travel_blocks_model import (
     WRITABLE,
     WRITE_CAPABILITY_UNKNOWN,
 )
-from src.runtime_files import make_dirs, save_text
+from src.google_access import EventsCalendar, build_events_calendar
+from src.google_oauth import (
+    BackupFailedError,
+    CalendarEvent,
+    MarkerGuardError,
+    safe_error_detail,
+)
+from src.google_oauth import carries_marker as carries_fleet_marker
 from src.traffic import compute_route
 
 logger = logging.getLogger(__name__)
@@ -112,95 +116,23 @@ def classify_access_role(role: str | None) -> str:
     return WRITE_CAPABILITY_UNKNOWN
 
 
-# --------------------------------------------------------------- backups
-
-#: Anything outside this set is replaced in a backup filename. Calendar ids are
-#: email addresses and event ids are opaque Google strings; neither may be
-#: trusted to be path-safe on Windows.
-_UNSAFE_FILENAME = re.compile(r"[^A-Za-z0-9._-]+")
-
-
-def default_backup_root() -> Path:
-    """``data/calendar_backups`` — under the already-gitignored ``data/`` tree.
-
-    Mirrors :func:`src.family.dedup.default_path`. Backups hold real calendar
-    content (titles, addresses), so the path must stay inside ``data/``; do not
-    move it, and do not add a second ``.gitignore`` entry for it.
-    """
-    from src.config import project_root
-
-    return project_root() / "data" / "calendar_backups"
-
-
-def _safe_component(value: str) -> str:
-    cleaned = _UNSAFE_FILENAME.sub("_", value).strip("._")
-    return cleaned[:80] or "unknown"
-
-
-def backup_path(root: Path, *, calendar_id: str, event_id: str, now: datetime) -> Path:
-    """``<root>/<YYYY-MM-DD>/<calendar>-<event_id>.json`` — one day per directory."""
-    return root / now.strftime("%Y-%m-%d") / (
-        f"{_safe_component(calendar_id)}-{_safe_component(event_id)}.json"
-    )
-
-
-def write_backup(
-    resource: Mapping[str, Any], *, root: Path, calendar_id: str, event_id: str, now: datetime
-) -> Path:
-    """Persist the full fetched event resource, returning where it landed.
-
-    Raises on any filesystem failure so the caller *cannot* proceed to the
-    delete: an unbacked delete is worse than a stale block, and the only way to
-    guarantee that ordering is to make the backup a precondition that throws.
-    """
-    path = backup_path(root, calendar_id=calendar_id, event_id=event_id, now=now)
-    make_dirs(path.parent)
-    save_text(path, json.dumps(resource, ensure_ascii=False, indent=2, sort_keys=True))
-    return path
-
-
 # --------------------------------------------------------------- the guarded writer
-
-
-class MarkerGuardError(RuntimeError):
-    """A delete was attempted on an event this app did not write.
-
-    Raised, never swallowed at the point of detection: a quiet skip here would
-    mean the guard had *stopped* something without anyone finding out it had
-    been asked to. Reaching this state is a defect in the reconcile, not a
-    Google API failure, and :func:`apply_travel_blocks` logs it at ERROR before
-    degrading — the run still completes, but the event is unmistakable.
-    """
-
-
-class BackupFailedError(RuntimeError):
-    """The pre-delete backup could not be written, so the delete did not happen.
-
-    Its own type, not a bare ``OSError``, for two reasons. It has to be
-    distinguishable from a *delete* that failed — the calendar is in a different
-    state in each case — and a raw ``OSError`` cannot be: Google's transport
-    errors are ``OSError`` subclasses too, so catching that would misattribute a
-    network failure to the disk.
-    """
 
 
 class TravelBlockWriter:
     """The feature's entire calendar-write surface: insert, and guarded delete.
 
-    Holds the ``CalendarWriteClient`` privately and never hands it out. Callers
-    receive one of these — never the client — so the only reachable path to
-    ``delete_event`` runs through :meth:`delete_block`, and therefore through the
-    marker check and the backup. That is what makes deleting someone else's
-    event structurally impossible rather than merely discouraged.
+    Holds the Calendar client privately and never hands it out. Callers receive
+    one of these — never the client — so the only reachable path to a delete
+    runs through :meth:`delete_block`, and therefore through this app's marker
+    check and then the shared client's own guard and backup. That is what makes
+    deleting someone else's event structurally impossible rather than merely
+    discouraged.
     """
 
-    def __init__(
-        self, client: CalendarWriteClient, *, backup_root: Path, now: datetime
-    ) -> None:
+    def __init__(self, client: EventsCalendar) -> None:
         self._client = client
-        self._backup_root = backup_root
-        self._now = now
-        #: Every backup written this run, in order — the count the payload reports.
+        #: The backup of every event deleted this run, in order — the count the payload reports.
         self.backups: list[Path] = []
 
     def insert_block(self, *, calendar_id: str, event: Mapping[str, Any]) -> str:
@@ -211,51 +143,62 @@ class TravelBlockWriter:
     def delete_block(self, block: ExistingBlock, *, reason: str) -> Path:
         """Back up and then delete one of *our* blocks. Refuses anything else.
 
-        Order is the contract: verify the marker on the resource we actually
-        fetched, write the backup, log what is about to go and why, and only
-        then call the API. The log line precedes the call deliberately, so a
-        crash mid-delete still leaves a record naming the event and its backup.
+        Order is the contract: verify this app's marker on the resource we
+        actually fetched, log what is about to go and why, and only then hand
+        the resource to the shared client, which refuses an event without the
+        fleet marker, reads Google's own copy, saves it and deletes. The log
+        line precedes the call deliberately, so a crash mid-delete still leaves
+        a record naming the event.
 
-        The guard is handed the whole ``block``, not just its resource, because
+        This check is handed the whole ``block``, not just its resource, because
         the resource is what gets *verified* while ``event_id`` / ``calendar_id``
         are what get *addressed* — checking one and calling the other would be a
         guard on a different object from the delete.
         """
         _require_marker(block)
-        try:
-            path = write_backup(
-                block.resource,
-                root=self._backup_root,
-                calendar_id=block.calendar_id,
-                event_id=block.event_id,
-                now=self._now,
-            )
-        except OSError as exc:
-            raise BackupFailedError(
-                f"no backup written for calendar event {block.event_id!r}, so it was not "
-                f"deleted: {exc}"
-            ) from exc
-        self.backups.append(path)
+        resource: Mapping[str, Any] = block.resource
+        if not carries_fleet_marker(resource):
+            resource = self._adopt(block)
         logger.info(
-            "🗑️ deleting travel block %s on %s (%s: %s leg of source event %s, starts %s) — "
-            "backup written to %s",
+            "🗑️ deleting travel block %s on %s (%s: %s leg of source event %s, starts %s)",
             block.event_id,
             block.calendar_id,
             reason,
             block.leg or "?",
             block.source_event_id or "?",
             block.start or "?",
-            path,
         )
-        self._client.delete_event(calendar_id=block.calendar_id, event_id=block.event_id)
-        return path
+        result = self._client.delete_event(resource, calendar_id=block.calendar_id, reason=reason)
+        self.backups.append(result.backup)
+        return result.backup
+
+    def _adopt(self, block: ExistingBlock) -> Mapping[str, Any]:
+        """Add the fleet marker to a block that carries only this app's own.
+
+        Such a block is this app's, but the shared delete refuses it. Google's
+        current copy must pass the same check as the listed one before anything
+        is written to it.
+        """
+        live = self._client.get_event(calendar_id=block.calendar_id, event_id=block.event_id)
+        _require_resource_is_ours(live, block)
+        logger.info(
+            "🏷️ travel block %s on %s has no fleet marker yet — adding it before the delete",
+            block.event_id,
+            block.calendar_id,
+        )
+        return self._client.add_fleet_marker(calendar_id=block.calendar_id, event=live)
 
     def close(self) -> None:
         self._client.close()
 
 
 def _require_marker(block: ExistingBlock) -> None:
-    """Raise unless ``block`` is one of ours *and* addresses the resource it verified.
+    """:func:`_require_resource_is_ours` on the resource the reconcile listed."""
+    _require_resource_is_ours(block.resource, block)
+
+
+def _require_resource_is_ours(resource: Mapping[str, Any], block: ExistingBlock) -> None:
+    """Raise unless ``resource`` is one of ours *and* is the event ``block`` addresses.
 
     Two checks, because a guard that validates one object while the caller
     deletes another guards nothing:
@@ -272,7 +215,6 @@ def _require_marker(block: ExistingBlock) -> None:
     would otherwise delete that unrelated event. Do not relax it back to a bare
     resource check.
     """
-    resource = block.resource
     if not carries_marker(resource):
         raise MarkerGuardError(
             f"refusing to delete calendar event {resource.get('id')!r}: it carries no "
@@ -354,6 +296,11 @@ class ApplyResult:
         return payload
 
 
+def _error_detail(exc: BaseException) -> str:
+    """The persisted text for a failure: never the exception's own, which can name a calendar."""
+    return safe_error_detail(exc, "Calendar")
+
+
 def _apply_deletes(
     plan: TravelBlockPlan,
     *,
@@ -386,7 +333,7 @@ def _apply_deletes(
             skipped += 1
             blocked_keys.add(block.key)
             failures.append(
-                _delete_failure(pending, FAILED_MARKER_GUARD, detail=safe_error_detail(exc))
+                _delete_failure(pending, FAILED_MARKER_GUARD, detail=_error_detail(exc))
             )
         except BackupFailedError as exc:
             # An unbacked delete is worse than a stale block, so nothing was
@@ -394,7 +341,7 @@ def _apply_deletes(
             logger.warning("⚠️ travel block delete aborted — %s", exc)
             skipped += 1
             blocked_keys.add(block.key)
-            failures.append(_delete_failure(pending, FAILED_BACKUP, detail=safe_error_detail(exc)))
+            failures.append(_delete_failure(pending, FAILED_BACKUP, detail=_error_detail(exc)))
         except Exception as exc:  # noqa: BLE001 — one bad delete must not end the sweep
             logger.warning(
                 "⚠️ travel block delete failed for %s on %s: %s",
@@ -404,7 +351,7 @@ def _apply_deletes(
             )
             skipped += 1
             blocked_keys.add(block.key)
-            failures.append(_delete_failure(pending, FAILED_DELETE, detail=safe_error_detail(exc)))
+            failures.append(_delete_failure(pending, FAILED_DELETE, detail=_error_detail(exc)))
         else:
             deleted += 1
     return deleted, skipped, blocked_keys
@@ -446,7 +393,7 @@ def _apply_inserts(
                 exc,
             )
             skipped += 1
-            failures.append(_add_failure(leg, FAILED_INSERT, detail=safe_error_detail(exc)))
+            failures.append(_add_failure(leg, FAILED_INSERT, detail=_error_detail(exc)))
         else:
             inserted += 1
             logger.info(
@@ -610,7 +557,7 @@ def run_travel_blocks(
         calendar_id: classify_access_role(role) for calendar_id, role in marked.access_roles.items()
     }
     result = _apply(
-        config, plan, capability=capability, now=now, backup_root=backup_root, dry_run=dry_run
+        config, plan, capability=capability, backup_root=backup_root, dry_run=dry_run
     )
     _log_apply(result)
 
@@ -681,7 +628,6 @@ def _apply(
     plan: TravelBlockPlan,
     *,
     capability: Mapping[str, str],
-    now: datetime,
     backup_root: Path | None,
     dry_run: bool,
 ) -> ApplyResult:
@@ -704,7 +650,7 @@ def _apply(
             write_capability=dict(capability),
         )
     try:
-        client = build_google_calendar_write_client(config.calendar.write_token_path)
+        client = build_events_calendar(config.calendar, backup_root=backup_root)
     except Exception as exc:  # noqa: BLE001 — a missing/revoked token is a status, not a crash
         logger.warning("⚠️ travel blocks: no usable calendar write token — nothing written: %s", exc)
         return ApplyResult(
@@ -712,9 +658,9 @@ def _apply(
             kept=len(plan.keeps),
             skipped=planned,
             write_capability=dict(capability),
-            detail=safe_error_detail(exc),
+            detail=_error_detail(exc),
         )
-    writer = TravelBlockWriter(client, backup_root=backup_root or default_backup_root(), now=now)
+    writer = TravelBlockWriter(client)
     try:
         return apply_travel_blocks(
             plan,

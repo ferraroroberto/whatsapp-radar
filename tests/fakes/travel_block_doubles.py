@@ -6,7 +6,8 @@ in-memory fakes, so nothing here can reach a real calendar.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import tempfile
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,7 @@ from src.family.travel_blocks import (
     ExistingBlock,
     PlannedLeg,
 )
+from src.google_access import EventsCalendarClient
 from src.traffic import RouteResult, TrafficReadError
 
 HOME = "1 Example Street, Sample Town"
@@ -181,6 +183,11 @@ class FakeReadClient:
             if within_window(event, time_min=time_min, time_max=time_max)
         ]
 
+    def event(self, calendar_id: str, event_id: str) -> dict[str, Any] | None:
+        return next(
+            (item for item in self._marked.get(calendar_id, []) if item["id"] == event_id), None
+        )
+
     def calendar_access_role(self, calendar_id: str) -> str | None:
         if calendar_id in self._role_fails:
             raise RuntimeError("calendarList unavailable")
@@ -190,38 +197,124 @@ class FakeReadClient:
         self.closed = True
 
 
-class FakeWriteClient:
-    """Records inserts and deletes; never talks to Google."""
+class _Request:
+    """One Calendar request: nothing happens until ``execute``, as with Google's client."""
+
+    def __init__(self, run: Callable[[], Any]) -> None:
+        self._run = run
+
+    def execute(self, **_kwargs: object) -> Any:
+        return self._run()
+
+
+class FakeEventsService:
+    """An in-memory events collection behind the discovery client's call shape."""
+
+    def __init__(self, client: FakeWriteClient) -> None:
+        self._client = client
+
+    def events(self) -> FakeEventsService:
+        return self
+
+    def insert(self, *, calendarId: str, body: dict[str, Any]) -> _Request:
+        def run() -> dict[str, Any]:
+            client = self._client
+            if calendarId in client.insert_fails:
+                raise RuntimeError("insert rejected")
+            client.inserted.append((calendarId, body))
+            created = {"id": f"new-{len(client.inserted)}", **body}
+            client.holds(created, calendar_id=calendarId)
+            return created
+
+        return _Request(run)
+
+    def get(self, *, calendarId: str, eventId: str) -> _Request:
+        def run() -> dict[str, Any]:
+            self._client.calls.append("get")
+            return dict(self._client.event(calendarId, eventId))
+
+        return _Request(run)
+
+    def patch(self, *, calendarId: str, eventId: str, body: dict[str, Any]) -> _Request:
+        def run() -> dict[str, Any]:
+            client = self._client
+            client.calls.append("patch")
+            if eventId in client.patch_fails:
+                raise RuntimeError("patch rejected")
+            patched = {**client.event(calendarId, eventId), **body}
+            client.holds(patched, calendar_id=calendarId)
+            return dict(patched)
+
+        return _Request(run)
+
+    def delete(self, *, calendarId: str, eventId: str) -> _Request:
+        def run() -> None:
+            client = self._client
+            client.calls.append("delete")
+            client.backup_present_at_delete.append(
+                any(eventId in path.name for path in client.backup_root.rglob("*.json"))
+            )
+            if eventId in client.delete_fails:
+                raise RuntimeError("delete rejected")
+            client.deleted.append((calendarId, eventId))
+
+        return _Request(run)
+
+
+class FakeWriteClient(EventsCalendarClient):
+    """The app's real events client over :class:`FakeEventsService`.
+
+    The fleet marker guard, the backup and their order are the vendored code's
+    own; only Google is faked. ``holds`` says which events the calendar has.
+    """
 
     def __init__(
-        self, *, insert_fails: Sequence[str] = (), delete_fails: Sequence[str] = ()
+        self,
+        *,
+        insert_fails: Sequence[str] = (),
+        delete_fails: Sequence[str] = (),
+        patch_fails: Sequence[str] = (),
     ) -> None:
         self.inserted: list[tuple[str, dict[str, Any]]] = []
         self.deleted: list[tuple[str, str]] = []
+        #: ``get`` / ``patch`` / ``delete``, in the order Google was asked.
+        self.calls: list[str] = []
         #: Whether a backup for the event already existed at delete time — the
         #: only honest way to assert the *ordering* of backup and API call.
         self.backup_present_at_delete: list[bool] = []
-        self.backup_root: Path | None = None
         self.closed = False
-        self._insert_fails = set(insert_fails)
-        self._delete_fails = set(delete_fails)
+        self.insert_fails = set(insert_fails)
+        self.delete_fails = set(delete_fails)
+        self.patch_fails = set(patch_fails)
+        self._events: dict[tuple[str, str], dict[str, Any]] = {}
+        self._reader: FakeReadClient | None = None
+        super().__init__(
+            FakeEventsService(self),
+            backup_root=Path(tempfile.gettempdir()) / "wr-unset-backup-root",
+        )
 
-    def insert_event(self, *, calendar_id: str, event: dict[str, Any]) -> dict[str, Any]:
-        if calendar_id in self._insert_fails:
-            raise RuntimeError("insert rejected")
-        self.inserted.append((calendar_id, event))
-        return {"id": f"new-{len(self.inserted)}"}
+    @property
+    def backup_root(self) -> Path:
+        return self._backup_root
 
-    def delete_event(self, *, calendar_id: str, event_id: str) -> None:
-        if self.backup_root is not None:
-            self.backup_present_at_delete.append(
-                travel_blocks_write.backup_path(
-                    self.backup_root, calendar_id=calendar_id, event_id=event_id, now=NOW
-                ).is_file()
-            )
-        if event_id in self._delete_fails:
-            raise RuntimeError("delete rejected")
-        self.deleted.append((calendar_id, event_id))
+    @backup_root.setter
+    def backup_root(self, root: Path) -> None:
+        self._backup_root = root
+
+    def holds(self, resource: dict[str, Any], *, calendar_id: str = CALENDAR_ID) -> None:
+        self._events[(calendar_id, str(resource["id"]))] = dict(resource)
+
+    def sees(self, reader: FakeReadClient) -> None:
+        """Also answer for whatever ``reader`` lists: both clients read one calendar."""
+        self._reader = reader
+
+    def event(self, calendar_id: str, event_id: str) -> dict[str, Any]:
+        held = self._events.get((calendar_id, event_id))
+        if held is None and self._reader is not None:
+            held = self._reader.event(calendar_id, event_id)
+        if held is None:
+            raise RuntimeError("no such event")
+        return held
 
     def close(self) -> None:
         self.closed = True
@@ -305,19 +398,20 @@ def run_sweep(
     **config_kwargs: Any,
 ) -> tuple[dict[str, Any], FakeReadClient, FakeWriteClient]:
     """Drive `run_travel_blocks` end to end with both clients faked."""
-    from src.calendar_readonly.core import normalize_event
+    from src.google_oauth import normalize_event
 
     read_client = read or FakeReadClient()
     write_client = write or FakeWriteClient()
     write_client.backup_root = tmp_path
+    write_client.sees(read_client)
 
-    def build_write(_path: Path) -> FakeWriteClient:
+    def build_write(_calendar: CalendarConfig, **_kwargs: object) -> FakeWriteClient:
         if write_client_error is not None:
             raise write_client_error
         return write_client
 
-    monkeypatch.setattr(calendar_source, "build_google_calendar_client", lambda _p: read_client)
-    monkeypatch.setattr(travel_blocks_write, "build_google_calendar_write_client", build_write)
+    monkeypatch.setattr(calendar_source, "build_read_calendar", lambda _c: read_client)
+    monkeypatch.setattr(travel_blocks_write, "build_events_calendar", build_write)
 
     raw = events if events is not None else {PERSON: [make_raw_event("e1")]}
     normalized = {
@@ -338,8 +432,6 @@ def stub_scan(monkeypatch: pytest.MonkeyPatch) -> None:
     """Wire `run_calendar_scan` for offline use: fake read client, no events, no alert."""
     from src.family import calendar_scan
 
-    monkeypatch.setattr(
-        calendar_source, "build_google_calendar_client", lambda _p: FakeReadClient()
-    )
+    monkeypatch.setattr(calendar_source, "build_read_calendar", lambda _c: FakeReadClient())
     monkeypatch.setattr(calendar_scan, "fetch_events_by_person", lambda *_a, **_k: {PERSON: []})
     monkeypatch.setattr(calendar_scan, "send_alert", lambda *_a, **_k: ("sent", None))

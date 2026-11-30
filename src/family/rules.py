@@ -1,6 +1,6 @@
 """Deterministic decision logic for the family checks.
 
-Pure functions over :class:`src.calendar_readonly.core.CalendarEvent` and the typed
+Pure functions over :class:`src.google_oauth.CalendarEvent` and the typed
 config — no I/O, no network, no LLM. This is the evidence-backed core: the
 OpenClaw postmortem traced its failures to LLM-narrated, non-deterministic
 decisions, so classification, origin resolution, dedup, quiet hours, and
@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from zoneinfo import ZoneInfo
 
-from src.calendar_readonly.core import CalendarEvent
 from src.config import FamilyConfig
+from src.google_oauth import CalendarEvent
 
 _EN_CASA = "(en casa)"
 _VIDEO_HINTS = ("meet.google.com", "zoom.us", "teams.microsoft.com", "teams.live.com")

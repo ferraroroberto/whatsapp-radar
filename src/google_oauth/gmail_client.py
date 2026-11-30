@@ -1,24 +1,18 @@
-"""Official Google API adapter for the portable read-only Gmail core."""
+"""The read-only Gmail client behind ``GmailMailbox``."""
 
 from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
-from ..google_oauth_common.credentials import load_or_refresh_credentials
-from ..google_oauth_common.token_store import write_token_atomically as write_token_atomically
-from ..google_oauth_common.transport import (
-    DEFAULT_REQUEST_TIMEOUT_S,
-    build_service,
-    close_service,
-)
-from .core import GMAIL_READONLY_SCOPE, GmailReadClient
-
-CredentialLoader = Callable[[str, list[str]], Any]
-RequestFactory = Callable[[], Any]
-ServiceBuilder = Callable[..., Any]
+from .credentials import CredentialLoader, RequestFactory, load_credentials
+from .errors import guarded_call, http_status
+from .scopes import GMAIL_READONLY
+from .token_store import UseRecorder
+from .transport import DEFAULT_REQUEST_TIMEOUT_S, ServiceBuilder, build_service, close_service
 
 # Gmail's batch endpoint accepts up to 100 calls; Google recommends staying ≤50.
 _BATCH_SIZE = 50
@@ -32,18 +26,22 @@ _RETRY_ATTEMPTS = 3
 _RETRYABLE_STATUSES = frozenset({429, 500, 503})
 
 
-class GoogleGmailReadClient:
+class GoogleGmailClient:
     """Narrow adapter over the official Gmail discovery client."""
 
-    def __init__(self, service: Any) -> None:
+    def __init__(self, service: Any, *, on_success: Callable[[], None] = lambda: None) -> None:
         self._service = service
+        self._on_success = on_success
+
+    def _call(self, call: Callable[[], Any]) -> Any:
+        return guarded_call("Gmail", call, self._on_success)
 
     def get_profile(self) -> dict[str, Any]:
-        response: dict[str, Any] = self._service.users().getProfile(userId="me").execute()
+        response: dict[str, Any] = self._call(self._service.users().getProfile(userId="me").execute)
         return response
 
     def list_labels(self) -> list[dict[str, Any]]:
-        response = self._service.users().labels().list(userId="me").execute()
+        response = self._call(self._service.users().labels().list(userId="me").execute)
         return list(response.get("labels") or [])
 
     def list_message_ids(
@@ -65,7 +63,7 @@ class GoogleGmailReadClient:
                 kwargs["labelIds"] = label_ids
             if page_token:
                 kwargs["pageToken"] = page_token
-            response = self._service.users().messages().list(**kwargs).execute()
+            response = self._call(self._service.users().messages().list(**kwargs).execute)
             message_ids.extend(
                 str(message["id"])
                 for message in response.get("messages") or []
@@ -81,7 +79,7 @@ class GoogleGmailReadClient:
         *,
         metadata_only: bool = False,
     ) -> dict[str, Any]:
-        response: dict[str, Any] = self._get_request(message_id, metadata_only).execute()
+        response: dict[str, Any] = self._call(self._get_request(message_id, metadata_only).execute)
         return response
 
     def get_messages(
@@ -103,9 +101,8 @@ class GoogleGmailReadClient:
         for start in range(0, len(message_ids), _BATCH_SIZE):
             if start:
                 time.sleep(_BATCH_PAUSE_S)
-            self._execute_batch(
-                message_ids[start : start + _BATCH_SIZE], metadata_only, collected
-            )
+            chunk = message_ids[start : start + _BATCH_SIZE]
+            self._call(partial(self._execute_batch, chunk, metadata_only, collected))
         return [collected[mid] for mid in message_ids if mid in collected]
 
     def _execute_batch(
@@ -170,25 +167,18 @@ class GoogleGmailReadClient:
         close_service(self._service)
 
 
-def build_google_read_client(
+def build_gmail_client(
     token_path: Path,
     *,
     credential_loader: CredentialLoader | None = None,
     request_factory: RequestFactory | None = None,
     service_builder: ServiceBuilder | None = None,
     request_timeout_s: int = DEFAULT_REQUEST_TIMEOUT_S,
-) -> GmailReadClient:
-    """Load/refresh an OAuth token and build the official read-only client."""
-    credentials = load_or_refresh_credentials(
-        token_path,
-        GMAIL_READONLY_SCOPE,
-        missing_token_message="Gmail OAuth token missing; run the OAuth bootstrap interactively",
-        invalid_token_message="Gmail OAuth token is invalid or has been revoked",
-        token_writer=write_token_atomically,
-        credential_loader=credential_loader,
-        request_factory=request_factory,
+) -> GoogleGmailClient:
+    """Load/refresh an OAuth token and build the read-only client."""
+    credentials = load_credentials(
+        token_path, (GMAIL_READONLY,), credential_loader=credential_loader, request_factory=request_factory
     )
-
     service = build_service(
         "gmail",
         "v1",
@@ -196,9 +186,8 @@ def build_google_read_client(
         service_builder=service_builder,
         request_timeout_s=request_timeout_s,
     )
-    return GoogleGmailReadClient(service)
+    return GoogleGmailClient(service, on_success=UseRecorder(token_path))
 
 
 def _is_retryable(exc: Exception) -> bool:
-    status = getattr(getattr(exc, "resp", None), "status", None)
-    return status in _RETRYABLE_STATUSES or isinstance(exc, TimeoutError)
+    return http_status(exc) in _RETRYABLE_STATUSES or isinstance(exc, TimeoutError)

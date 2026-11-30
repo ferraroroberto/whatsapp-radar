@@ -9,9 +9,9 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from src.calendar_readonly.core import CalendarEvent
 from src.config import ChildcareWindow, FamilyConfig
 from src.family import rules
+from src.google_oauth import CalendarEvent
 
 HOME = "Carrer Example 30, Sant Cugat"
 WORK = "Avenida Diagonal 621, Barcelona"

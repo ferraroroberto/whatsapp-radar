@@ -165,7 +165,7 @@ class FamilyConfig:
     ask_missing_locations: bool = True
     # Routine-prep calendar reminders. An empty
     # `reminder_calendar_id` means the feature is off: the pipeline never builds
-    # a calendar_write client and no event is ever created. `reminder_time` is
+    # a Calendar events client and no event is ever created. `reminder_time` is
     # the local "HH:MM" morning slot each reminder event is created at.
     reminder_calendar_id: str = ""
     reminder_time: str = "07:30"

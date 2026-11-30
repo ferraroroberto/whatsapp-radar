@@ -18,6 +18,7 @@ import {
   fetchSettingsHealth, rebuildCache, renderSourceRows, renderSyncs,
 } from './execution.js';
 import { bindTextSize } from './_vendored/text-size/text-size.js';
+import { initGoogleConnection } from './_vendored/google-connection/google-connection.js';
 import {
   buildSelect, el, fieldRow, setRowValue, sheetHost, switchRow, textInput, valueRow,
 } from './edit-sheet.js';
@@ -323,15 +324,24 @@ export function openPasskeys() {
 }
 
 // ------------------------------------------------------------ settings view
+// Built by wireSettings(); asked only when Settings opens, because each answer
+// is a live call to Google.
+let google = null;
+
 // The gear opens this dialog on every pane.
 function openSettings() {
   if (!els.settingsDialog.open) els.settingsDialog.showModal();
   if (!state.config) fetchConfig().catch(function () {});
   renderInstallRows();
   fetchSettingsHealth();
+  google.refresh();
 }
 
 export function wireSettings() {
+  google = initGoogleConnection(document.getElementById('googleConnection'), {
+    fetchJson: jsonApi,
+    glyphs: { gmail: 'mail', calendar: 'calendar-days', 'calendar-write': 'pencil' },
+  });
   els.settingsButtons.forEach(function (btn) { btn.addEventListener('click', openSettings); });
   bindTextSize(els.textSizeControl, APP_PREFIX);
   els.settingsClose.addEventListener('click', function () { els.settingsDialog.close(); });

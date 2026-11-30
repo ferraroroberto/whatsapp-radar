@@ -1,9 +1,9 @@
 # Calendar + traffic bootstrap
 
-This runbook provisions the Google credentials the family checks and school-radar calendar reminders need:
+This runbook provisions the Google access the family checks and school-radar calendar reminders need. The shared OAuth client, the tokens and the consent are described in [`google-access.md`](google-access.md):
 
 1. A read-only **Google Calendar** installed-app OAuth refresh token (`calendar.readonly` only), mirroring [`gmail-bootstrap.md`](gmail-bootstrap.md).
-2. A separate **write-scope** Calendar token (`calendar.events` only) for reminder-event creation — its own grant, since scopes can't be upgraded in place on an existing token. Commute travel blocks reuse this same token; they additionally need each shared calendar re-shared at **"Make changes to events"** (see [step 8](#sharing-level-what-make-changes-to-events-buys-you)).
+2. A separate **write-scope** Calendar token (`calendar.events` only) for reminder-event creation — its own grant, since scopes can't be upgraded in place on an existing token. Commute travel blocks reuse this same token; they additionally need each shared calendar re-shared at **"Make changes to events"** (see [step 6](#sharing-level-what-make-changes-to-events-buys-you)).
 3. A **Google Routes API** key for the traffic-jam check (API-key auth, a separate credential path from OAuth).
 
 All stay under ignored local paths. Never commit `auth/calendar/`, the Maps API key, real addresses, calendar ids, or token output.
@@ -23,29 +23,20 @@ In the [Google Cloud Console](https://console.cloud.google.com/) project, open *
 - **Google Calendar API** (for the calendar read).
 - **Routes API** (for the traffic check). This is the newer API; do not use the legacy Directions API.
 
-## 3. Add the Calendar scope to the consent screen
+## 3. Add the Calendar scopes to the consent screen
 
-Open **Google Auth Platform → Data Access** and add exactly:
+In the fleet's Google Cloud project, **Google Auth Platform → Data Access** lists exactly:
 
 ```text
 https://www.googleapis.com/auth/calendar.readonly
+https://www.googleapis.com/auth/calendar.events
 ```
 
-Do not add a broader read/write calendar scope — the checks never write. If the app is **External** and in **Testing**, add the Google account that owns the calendars under **Audience → Test users**.
+Do not add the broader `calendar` scope — `calendar.events` is the narrowest scope that permits event insert/delete without also granting calendar-list or ACL changes. If the app is **External** and in **Testing**, add the Google account that owns the calendars under **Audience → Test users**.
 
-> **7-day token note (same as Gmail):** an External/Testing app issues refresh tokens that expire after **7 days** — fine for validation, but move the OAuth app to **In production** before relying on the scheduled jobs, or the tokens will silently stop refreshing.
+> **7-day token note (same as Gmail):** an External/Testing app issues refresh tokens that expire after **7 days** — move the OAuth app to **In production** before relying on the scheduled jobs, or the tokens will silently stop refreshing.
 
-## 4. Desktop OAuth client
-
-Reuse the **Desktop app** OAuth client already downloaded to `auth/calendar/credentials.json` (a Desktop client is not API-specific; the `installed` type is required for the loopback consent flow). Confirm it is ignored:
-
-```powershell
-git check-ignore auth\calendar\credentials.json
-```
-
-The expected output is the same path. Stop if it is not ignored.
-
-## 5. Reading two calendars with one token
+## 4. Reading two calendars with one token
 
 The token is authorized as **one** Google account and can read that account's own calendars plus any calendar **shared with it**. To cover both household calendars with a single token, the second person shares their calendar with the bootstrapping account at **"See all event details"** (Google Calendar → the calendar's *Settings and sharing → Share with specific people*). The shared calendar is then addressable by its id (the owner's email address).
 
@@ -53,81 +44,34 @@ If sharing is not possible, run the bootstrap a second time signed in as the oth
 
 "See all event details" is a read grant and is all the conflict scan and the traffic check ever need. Commute travel blocks write to the shared calendar, so they need the next level up — see [step 8's sharing note](#sharing-level-what-make-changes-to-events-buys-you).
 
-## 6. Mint the refresh token (interactive)
+## 5. Mint the refresh tokens (interactive)
 
-Run once, interactively, from the repository root:
+Calendar uses two grants: a read-only one for the checks, and a separate `calendar.events` one for reminders and travel blocks. Run once, interactively, from the repository root:
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.auth_calendar
+.\.venv\Scripts\python.exe -m scripts.google_consent calendar calendar-write
 ```
 
-It opens the system browser on a loopback callback. Sign in as the calendar owner, confirm the request is **read-only Calendar**, and approve. Google redirects back to localhost and the script writes:
+It opens one browser consent per grant. Sign in as the calendar owner, confirm the first request is **read-only Calendar** and the second **Calendar events** (not full Calendar access), and approve. The script writes:
 
 ```text
 auth/calendar/token.json
-```
-
-Confirm the token is ignored without displaying its contents:
-
-```powershell
-git check-ignore auth\calendar\token.json
-Test-Path auth\calendar\token.json
-```
-
-Never paste the token into config, docs, logs, or chat. The scheduled checks refresh access tokens from this file automatically and never launch a browser.
-
-## 7. Validate the calendar read (non-interactive)
-
-```powershell
-.\.venv\Scripts\python.exe -m src.calendar_readonly.smoke --calendar you@example.com --days 3
-```
-
-Repeat `--calendar` for each household calendar id. The smoke prints only privacy-safe aggregates (a masked summary + event count + soonest date), never full titles.
-
-## 8. Write-scope token — event creation (reused by travel blocks)
-
-Reminder events and commute travel blocks need a **separate** OAuth grant: Google Calendar scopes cannot be upgraded in place on an existing token, so the read-only token from step 6 above can never gain write access. This mints a second, independent token.
-
-Open **Google Auth Platform → Data Access** again and add, alongside `calendar.readonly`:
-
-```text
-https://www.googleapis.com/auth/calendar.events
-```
-
-Do not add the broader `calendar` scope — `calendar.events` is the narrowest scope that permits event insert/update/delete without also granting calendar-list or ACL changes. It can reuse the same Desktop OAuth client (`auth/calendar/credentials.json`) and the same Cloud project.
-
-Run once, interactively, from the repository root:
-
-```powershell
-.\.venv\Scripts\python.exe -m scripts.auth_calendar_write
-```
-
-It opens the system browser on a loopback callback, separate from step 6's consent. Confirm the request is scoped to **Calendar events** (not full Calendar access) and approve. Google redirects back to localhost and the script writes:
-
-```text
 auth/calendar/write_token.json
 ```
 
-Confirm the token is ignored without displaying its contents:
+Confirm the tokens are ignored without displaying their contents:
 
 ```powershell
-git check-ignore auth\calendar\write_token.json
-Test-Path auth\calendar\write_token.json
+git check-ignore auth\calendar\token.json auth\calendar\write_token.json
 ```
 
-Never paste the token into config, docs, logs, or chat — same discipline as the read-only token, and never reuse or overwrite `auth/calendar/token.json` with it.
+Never paste a token into config, docs, logs, or chat. The scheduled checks refresh access tokens from these files and never launch a browser. Then open **Settings**: the Google group should read `Connected` for both Calendar rows.
 
-### Validate the write path (non-interactive)
-
-Creates one throwaway test event a few minutes out, confirms it round-trips with an id, then deletes it again — nothing is left behind:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.calendar_write.smoke --calendar you@example.com
-```
+## 6. Sharing level for writing
 
 ### Sharing level: what "Make changes to events" buys you
 
-The write-scope token is authorized as **one** Google account, exactly like the read token in step 5 — so it can create and delete events on that account's own calendars, and on any calendar shared with it **at a level that permits writing**. Step 5's *"See all event details"* is a **read** grant: it is enough for the conflict scan and the traffic check, and not enough for commute travel blocks.
+The write-scope token is authorized as **one** Google account, exactly like the read token in step 4 — so it can create and delete events on that account's own calendars, and on any calendar shared with it **at a level that permits writing**. Step 4's *"See all event details"* is a **read** grant: it is enough for the conflict scan and the traffic check, and not enough for commute travel blocks.
 
 For a second household member's calendar to be maintained, they re-share it with the bootstrapping account at **"Make changes to events"** (Google Calendar → the calendar's *Settings and sharing → Share with specific people → permission dropdown*). Nothing else changes: same token, same client, same consent.
 
@@ -145,7 +89,7 @@ The role is the *read* token's view, so it is a strong proxy rather than a proof
 
 This step is step 2 of the travel-blocks rollout sequence; the rest of it — enabling, rehearsing, going live, and both undo paths — is the runbook in [`family-checks.md`](family-checks.md#rollout-runbook).
 
-## 9. Routes API key (traffic check)
+## 7. Routes API key (traffic check)
 
 Open **APIs & Services → Credentials → Create credentials → API key**. Restrict the key to the **Routes API** (Application restrictions may stay "None" for a server-side local job). Provide it to the checks via the ignored `config/local.json` (a `traffic` section) or the `GOOGLE_MAPS_API_KEY` environment variable. Validate live:
 
@@ -158,8 +102,8 @@ Expected output is one line: normal vs. traffic minutes, the delay, and a `NORMA
 
 ## Rotation / recovery
 
-1. Remove the app grant from [Google Account third-party access](https://myaccount.google.com/connections) — this revokes **both** the read-only and write-scope tokens at once, since they share the same OAuth client/consent.
+1. Remove the app grant from [Google Account third-party access](https://myaccount.google.com/connections). Every fleet app shares one OAuth client, so this can revoke the other apps' grants for it too.
 2. Delete `auth/calendar/token.json` and/or `auth/calendar/write_token.json` (never `data/`) — whichever grant is being rotated.
-3. Re-run `python -m scripts.auth_calendar` (read-only) and/or `python -m scripts.auth_calendar_write` (write-scope) as needed.
+3. Re-run `python -m scripts.google_consent` for the grants removed.
 
 Rotate the Routes API key from the Cloud Console Credentials page; update `config/local.json` / the env var.

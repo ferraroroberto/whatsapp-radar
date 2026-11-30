@@ -1,7 +1,7 @@
 # Pre-ship verification gate.
 #
 # Runs the full validation pipeline locally before a change is declared "done":
-# byte-compile, ruff, the static, docs, comment, structure, instruction, doc-refs, dead-code, conventions and runtime-write ratchets, mypy (strict), the offline
+# byte-compile, ruff, the static, docs, comment, structure, instruction, doc-refs, dead-code, conventions, runtime-write and personal-data ratchets, mypy (strict), the offline
 # pytest suite, then the Playwright e2e suite (Chromium + WebKit/iPhone) against a
 # disposable webapp the script boots itself on a free port. The e2e stage is routed by
 # scripts/classify_e2e.py against the [e2e] table in .fleet.toml: nothing for a
@@ -257,6 +257,14 @@ try {
     Write-Host "==> glossary ratchet (no new use of an avoided word)..." -ForegroundColor Cyan
     & $python "scripts/glossary_ratchet.py"
     if ($LASTEXITCODE -ne 0) { Fail "glossary ratchet failed or was NOT CONFIRMED." }
+
+    # Whole tree too: any tracked file can carry a local path, a personal email, the owner's
+    # handle or a listed term. A finding is file, line and rule, never the text. Exit 3 (no
+    # term list, git unusable, a file that cannot be read) fails as NOT CONFIRMED
+    # (tests/gates/test_personal_data_ratchet_gate.py pins it).
+    Write-Host "==> personal data ratchet (no new personal data in tracked files)..." -ForegroundColor Cyan
+    & $python -m scripts.personal_data_ratchet_gate
+    if ($LASTEXITCODE -ne 0) { Fail "personal data ratchet failed or was NOT CONFIRMED." }
 
     Write-Host "==> mypy (strict, src + app)..." -ForegroundColor Cyan
     & $python -m mypy src app

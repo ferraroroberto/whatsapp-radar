@@ -7,18 +7,19 @@ import logging
 from src.config import GmailConfig
 from src.connector.base import ConnectorStatus
 from src.connector.preflight import ConnectorOffline
-from src.gmail_readonly import (
+from src.google_oauth import (
     GmailLabel,
     GmailMailbox,
     GmailProfile,
     GmailReadClient,
-    GmailReadError,
     GmailSearch,
     GmailSender,
     GmailSource,
     NormalizedEmail,
-    build_google_read_client,
+    build_gmail_client,
+    safe_error_detail,
 )
+from src.google_oauth.errors import OWN_ERRORS
 from src.models import ChatRecord, MessageRecord
 
 logger = logging.getLogger(__name__)
@@ -28,7 +29,7 @@ _SENDER_PREFIX = "sender:"
 
 def build_gmail_read_client(config: GmailConfig) -> GmailReadClient:
     """Build the portable Google client from WhatsApp Radar's local config."""
-    return build_google_read_client(config.token_path)
+    return build_gmail_client(config.token_path)
 
 
 class GmailConnector:
@@ -77,10 +78,10 @@ class GmailConnector:
                 f"{len(self._sources)} whitelisted chat(s) + "
                 f"{self._config.discovery_days}d sender discovery",
             )
-        except (GmailReadError, ValueError) as exc:
+        except ValueError as exc:
             self._status = ConnectorStatus("gmail", False, str(exc))
         except Exception as exc:
-            self._status = ConnectorStatus("gmail", False, _safe_error_detail(exc))
+            self._status = ConnectorStatus("gmail", False, safe_error_detail(exc, "Gmail"))
         return self._status
 
     def status(self) -> ConnectorStatus:
@@ -119,7 +120,7 @@ class GmailConnector:
                 GmailSearch(lookback_days=self._config.discovery_days),
                 limit=self._config.discovery_max_messages,
             )
-        except GmailReadError as exc:
+        except OWN_ERRORS as exc:
             logger.warning("⚠️ Gmail sender discovery failed (%s); using whitelist only", exc)
             window = []
         self._window = {}
@@ -188,7 +189,7 @@ class GmailConnector:
                 raise ValueError("Gmail source chat is not whitelisted")
             new_ids = [mid for mid in candidate_ids if mid not in known_ids]
             emails = mailbox.messages_by_ids(new_ids) if new_ids else []
-        except GmailReadError as exc:
+        except OWN_ERRORS as exc:
             self._status = ConnectorStatus("gmail", False, str(exc))
             raise ConnectorOffline(self._status) from exc
         return [self._record(email) for email in emails]
@@ -231,9 +232,3 @@ class GmailConnector:
 def _escape_query(value: str) -> str:
     """Escape a discovered address for safe inclusion in a Gmail ``from:`` query."""
     return value.replace("\\", "\\\\").replace('"', '\\"')
-
-
-def _safe_error_detail(exc: Exception) -> str:
-    if isinstance(exc, FileNotFoundError):
-        return str(exc)
-    return f"Gmail API request failed ({type(exc).__name__})"

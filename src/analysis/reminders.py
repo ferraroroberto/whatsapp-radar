@@ -3,7 +3,7 @@
 Additive side effect alongside the Telegram digest: once a Stage-2
 item resolves as action-required, routine-complexity, with a known child and
 deadline date, this creates one morning-of-deadline calendar event via the
-write adapter (``calendar_write``) and returns the created event id to
+events grant (``src.google_access``) and returns the created event id to
 persist on the item's ``analysis_items`` row. Never raises — a missing/invalid
 write token, an unconfigured reminder calendar, or a Google API failure all
 degrade to "no calendar event created"; the Telegram digest path is untouched.
@@ -17,9 +17,9 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from src.analysis.contract import AnalysisResult
-from src.calendar_write import CalendarWriteClient, build_google_calendar_write_client
 from src.config import CalendarConfig, FamilyConfig
 from src.db import store
+from src.google_access import EventsCalendar, build_events_calendar
 
 logger = logging.getLogger(__name__)
 
@@ -42,14 +42,13 @@ def is_eligible(result: AnalysisResult) -> bool:
     )
 
 
-def build_client(calendar: CalendarConfig) -> CalendarWriteClient:
-    """Build the real write-scope client.
+def build_client(calendar: CalendarConfig) -> EventsCalendar:
+    """Build the client on the events grant.
 
-    Raises ``FileNotFoundError``/``RuntimeError`` (token not yet minted, or
-    invalid/revoked) for the caller to catch and degrade gracefully — see
-    ``scripts/auth_calendar_write.py``.
+    Raises a ``RuntimeError`` (no consent yet, or Google refused the token) for
+    the caller to catch and degrade gracefully — see ``scripts/google_consent.py``.
     """
-    return build_google_calendar_write_client(calendar.write_token_path)
+    return build_events_calendar(calendar)
 
 
 def build_reminder_event(
@@ -78,7 +77,7 @@ def build_reminder_event(
 
 def create_reminder_event(
     conn: sqlite3.Connection,
-    client: CalendarWriteClient,
+    client: EventsCalendar,
     *,
     calendar_id: str,
     family: FamilyConfig,

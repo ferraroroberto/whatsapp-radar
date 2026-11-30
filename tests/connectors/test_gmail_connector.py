@@ -26,7 +26,7 @@ from src.connector.gmail import (
 from src.connector.preflight import ConnectorOffline
 from src.db import store
 from src.db.sync import sync_sources
-from src.gmail_readonly import GoogleGmailReadClient
+from src.google_oauth import GoogleGmailClient, MissingTokenError
 
 
 def _encoded(value: str) -> str:
@@ -47,7 +47,6 @@ def _epoch_ms(days_ago: float) -> str:
 
 def _gmail_config(tmp_path: Path) -> GmailConfig:
     return GmailConfig(
-        credentials_path=tmp_path / "credentials.json",
         token_path=tmp_path / "token.json",
         senders=(GmailSender("school@example.com", "School notices"),),
         labels=(
@@ -297,8 +296,8 @@ def test_missing_token_degrades_without_starting_oauth(tmp_path: Path) -> None:
     status = connector.connect()
 
     assert status.connected is False
-    assert "OAuth token missing" in status.detail
-    with pytest.raises(FileNotFoundError):
+    assert "no Google token yet" in status.detail
+    with pytest.raises(MissingTokenError):
         build_gmail_read_client(config)
 
 
@@ -350,7 +349,7 @@ def test_public_read_surfaces_expose_no_write_operations() -> None:
         "label",
     }
     assert forbidden.isdisjoint(set(dir(GmailConnector)))
-    assert forbidden.isdisjoint(set(dir(GoogleGmailReadClient)))
+    assert forbidden.isdisjoint(set(dir(GoogleGmailClient)))
 
 
 def test_factory_registers_gmail_source(tmp_path: Path) -> None:

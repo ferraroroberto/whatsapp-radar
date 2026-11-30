@@ -6,6 +6,7 @@ Doubles live in :mod:`tests.fakes.travel_block_doubles`.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ import pytest
 
 from src.config.calendar import parse as parse_calendar_accounts
 from src.family import calendar_source, travel_blocks, travel_blocks_write
+from src.google_oauth import DeleteResult
 from tests.fakes.travel_block_doubles import (
     CALENDAR_ID,
     DAY,
@@ -51,7 +53,7 @@ def test_scan_dry_run_forces_the_sweep_dry_even_when_configured_live(
     stub_scan(monkeypatch)
     write_client = FakeWriteClient()
     monkeypatch.setattr(
-        travel_blocks_write, "build_google_calendar_write_client", lambda _p: write_client
+        travel_blocks_write, "build_events_calendar", lambda _c, **_k: write_client
     )
 
     live_config = make_config(dry_run=False)
@@ -73,10 +75,10 @@ def test_force_dry_run_cannot_loosen_a_dry_run_install(
     """``force_dry_run=False`` is "no opinion", never "go live"."""
     write_client = FakeWriteClient()
     monkeypatch.setattr(
-        calendar_source, "build_google_calendar_client", lambda _p: FakeReadClient()
+        calendar_source, "build_read_calendar", lambda _c: FakeReadClient()
     )
     monkeypatch.setattr(
-        travel_blocks_write, "build_google_calendar_write_client", lambda _p: write_client
+        travel_blocks_write, "build_events_calendar", lambda _c, **_k: write_client
     )
     payload = travel_blocks_write.run_travel_blocks(
         make_config(dry_run=True),
@@ -145,7 +147,7 @@ def test_duplicate_calendar_id_across_accounts_stops_churning(
 
     def _fetch() -> dict[str, list[Any]]:
         client = FakeReadClient({CALENDAR_ID: [make_raw_event("e1")]})
-        monkeypatch.setattr(calendar_source, "build_google_calendar_client", lambda _p: client)
+        monkeypatch.setattr(calendar_source, "build_read_calendar", lambda _c: client)
         return calendar_source.fetch_events_by_person(
             calendar_cfg, time_min=DAY, time_max=DAY + timedelta(days=2)
         )
@@ -156,9 +158,10 @@ def test_duplicate_calendar_id_across_accounts_stops_churning(
         read_client = FakeReadClient(marked)
         write_client = FakeWriteClient()
         write_client.backup_root = tmp_path
-        monkeypatch.setattr(calendar_source, "build_google_calendar_client", lambda _p: read_client)
+        write_client.sees(read_client)
+        monkeypatch.setattr(calendar_source, "build_read_calendar", lambda _c: read_client)
         monkeypatch.setattr(
-            travel_blocks_write, "build_google_calendar_write_client", lambda _p: write_client
+            travel_blocks_write, "build_events_calendar", lambda _c, **_k: write_client
         )
         payload = travel_blocks_write.run_travel_blocks(
             make_config(accounts=calendar_cfg.accounts),
@@ -285,15 +288,22 @@ class _LeakyWriteClient(FakeWriteClient):
     stringifies to the request URI, which contains the URL-encoded id.
     """
 
-    def insert_event(self, *, calendar_id: str, event: dict[str, Any]) -> dict[str, Any]:
+    def insert_event(self, *, calendar_id: str, event: Mapping[str, Any]) -> dict[str, Any]:
         raise RuntimeError(
             f"<HttpError 403 when requesting https://www.googleapis.com/calendar/v3/"
             f"calendars/{LEAKY_ID}/events?alt=json returned \"Forbidden\">"
         )
 
-    def delete_event(self, *, calendar_id: str, event_id: str) -> None:
+    def delete_event(
+        self,
+        event: Mapping[str, Any],
+        *,
+        calendar_id: str,
+        reason: str,
+        dry_run: bool = False,
+    ) -> DeleteResult:
         raise RuntimeError(
-            f"refusing to delete calendar event {event_id!r} on {LEAKY_ID!r}: "
+            f"refusing to delete calendar event {event['id']!r} on {LEAKY_ID!r}: "
             f"the marked resource belongs to calendar {LEAKY_ID!r}"
         )
 
@@ -336,7 +346,7 @@ def test_no_write_failure_detail_is_built_from_a_raw_exception(tmp_path: Path) -
     root = Path(__file__).resolve().parents[2]
     source = (root / "src/family/travel_blocks_write.py").read_text(encoding="utf-8")
     assert "str(exc)" not in source, (
-        "a persisted `detail` must go through calendar_readonly.safe_error_detail — "
+        "a persisted `detail` must go through google_oauth.safe_error_detail — "
         "see #285; the raw text still goes to the log"
     )
     assert "safe_error_detail" in source

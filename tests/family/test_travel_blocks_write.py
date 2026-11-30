@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -27,11 +28,12 @@ from src.family.travel_blocks_write import (
     apply_travel_blocks,
     classify_access_role,
 )
+from src.google_access import APP_NAME
+from src.google_oauth.calendar import with_marker
 from tests.fakes.travel_block_doubles import (
     CALENDAR_B,
     CALENDAR_ID,
     CLINIC,
-    NOW,
     PLAN_END,
     TITLE,
     FakeReadClient,
@@ -224,7 +226,8 @@ def test_the_written_block_is_private_busy_and_silent() -> None:
 def test_deleting_an_unmarked_resource_raises_loudly(tmp_path: Path) -> None:
     """Refusal is an exception, never a quiet skip — and never reaches the API."""
     client = FakeWriteClient()
-    writer = TravelBlockWriter(client, backup_root=tmp_path, now=NOW)
+    client.backup_root = tmp_path
+    writer = TravelBlockWriter(client)
     impostor = ExistingBlock(
         calendar_id=CALENDAR_ID,
         event_id="human-event",
@@ -254,7 +257,7 @@ def test_a_wrong_marker_value_is_refused_too(tmp_path: Path) -> None:
         stored_hash="h",
         resource=raw,
     )
-    writer = TravelBlockWriter(FakeWriteClient(), backup_root=tmp_path, now=NOW)
+    writer = TravelBlockWriter(FakeWriteClient())
     with pytest.raises(MarkerGuardError):
         writer.delete_block(block, reason="orphaned")
 
@@ -270,7 +273,8 @@ def test_a_block_addressing_a_different_event_than_it_verifies_is_refused(
     otherwise sail through the marker check and delete that other event.
     """
     client = FakeWriteClient()
-    writer = TravelBlockWriter(client, backup_root=tmp_path, now=NOW)
+    client.backup_root = tmp_path
+    writer = TravelBlockWriter(client)
     marked = make_block(make_leg(), event_id="blk-1")
     mismatched = ExistingBlock(
         calendar_id=marked.calendar_id,
@@ -295,7 +299,8 @@ def test_a_block_addressing_a_different_calendar_than_it_verifies_is_refused(
 ) -> None:
     """Same rule for the calendar id, when the fetched resource names one."""
     client = FakeWriteClient()
-    writer = TravelBlockWriter(client, backup_root=tmp_path, now=NOW)
+    client.backup_root = tmp_path
+    writer = TravelBlockWriter(client)
     marked = make_block(make_leg())
     resource = {**marked.resource, "calendarId": CALENDAR_B}
     mismatched = ExistingBlock(
@@ -313,52 +318,8 @@ def test_a_block_addressing_a_different_calendar_than_it_verifies_is_refused(
     assert client.deleted == []
 
 
-def test_the_backup_is_on_disk_before_the_delete_call(tmp_path: Path) -> None:
-    """Ordering, asserted from inside the API call itself."""
-    client = FakeWriteClient()
-    client.backup_root = tmp_path
-    writer = TravelBlockWriter(client, backup_root=tmp_path, now=NOW)
-    block = make_block(make_leg())
-
-    path = writer.delete_block(block, reason=travel_blocks.DELETE_REASON_ORPHANED)
-
-    assert client.backup_present_at_delete == [True]
-    assert client.deleted == [(CALENDAR_ID, "blk-1")]
-    assert path.parent.name == "2026-07-20"
-    assert json.loads(path.read_text(encoding="utf-8")) == block.resource
-    assert writer.backups == [path]
-
-
-def test_the_backup_filename_is_sanitised(tmp_path: Path) -> None:
-    """Calendar ids are email addresses; event ids are opaque. Neither is path-safe."""
-    path = travel_blocks_write.backup_path(
-        tmp_path, calendar_id="a/b:c@example.test", event_id="../evil id", now=NOW
-    )
-    assert path.parent.parent == tmp_path
-    for forbidden in ("/", "\\", ":", "..", " "):
-        assert forbidden not in path.name
-
-
-def test_a_failed_backup_aborts_the_delete(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """An unbacked delete is worse than a stale block, so the backup throws."""
-    client = FakeWriteClient()
-    writer = TravelBlockWriter(client, backup_root=tmp_path, now=NOW)
-
-    def explode(*_args: object, **_kwargs: object) -> Path:
-        raise OSError("disk full")
-
-    monkeypatch.setattr(travel_blocks_write, "write_backup", explode)
-    block = make_block(make_leg())
-    with pytest.raises(travel_blocks_write.BackupFailedError, match="disk full"):
-        writer.delete_block(block, reason="orphaned")
-    assert client.deleted == []
-    assert writer.backups == []
-
-    # ...and `apply` records it under its own reason, distinct from a delete
-    # that was actually attempted and rejected by Google.
-    plan = travel_blocks.TravelBlockPlan(
+def _delete_plan(block: ExistingBlock) -> travel_blocks.TravelBlockPlan:
+    return travel_blocks.TravelBlockPlan(
         status=travel_blocks.STATUS_OK,
         dry_run=False,
         legs=[],
@@ -367,6 +328,97 @@ def test_a_failed_backup_aborts_the_delete(
         failures=[],
         routes_calls=0,
     )
+
+
+def _fleet_marked(resource: dict[str, Any]) -> dict[str, Any]:
+    """``resource`` as the shared client writes it: carrying the fleet marker too."""
+    return with_marker(resource, app=APP_NAME)
+
+
+def _writer_over(
+    tmp_path: Path, resource: dict[str, Any], **fails: list[str]
+) -> tuple[FakeWriteClient, TravelBlockWriter]:
+    client = FakeWriteClient(**fails)
+    client.backup_root = tmp_path
+    client.holds(resource)
+    return client, TravelBlockWriter(client)
+
+
+def test_the_backup_is_on_disk_before_the_delete_call(tmp_path: Path) -> None:
+    """Ordering, asserted from inside the API call itself."""
+    resource = _fleet_marked(make_raw_block(make_leg()))
+    client, writer = _writer_over(tmp_path, resource)
+    block = travel_blocks.parse_existing_block(resource, calendar_id=CALENDAR_ID)
+    assert block is not None
+
+    path = writer.delete_block(block, reason=travel_blocks.DELETE_REASON_ORPHANED)
+
+    assert client.backup_present_at_delete == [True]
+    assert client.deleted == [(CALENDAR_ID, "blk-1")]
+    assert path.is_relative_to(tmp_path)
+    assert json.loads(path.read_text(encoding="utf-8")) == resource
+    assert writer.backups == [path]
+    assert "patch" not in client.calls  # already fleet-marked: nothing to add
+
+
+def test_a_block_without_the_fleet_marker_is_given_it_then_deleted(tmp_path: Path) -> None:
+    """A block carrying only `wr_travel_block` still goes through the guarded delete."""
+    block = make_block(make_leg())
+    client, writer = _writer_over(tmp_path, dict(block.resource))
+
+    path = writer.delete_block(block, reason=travel_blocks.DELETE_REASON_ORPHANED)
+
+    # read ours, mark it, the shared delete reads it again, then deletes
+    assert client.calls == ["get", "patch", "get", "delete"]
+    assert client.backup_present_at_delete == [True]
+    saved = json.loads(path.read_text(encoding="utf-8"))["extendedProperties"]["private"]
+    assert saved["fleet_event"] == "1" and saved["fleet_app"] == APP_NAME
+    # this app's own marker and bookkeeping survive the patch
+    assert saved == {**block.resource["extendedProperties"]["private"], **saved}
+
+
+def test_the_marker_is_never_added_to_an_event_google_says_is_not_ours(tmp_path: Path) -> None:
+    """The listed resource is not proof: Google's current copy is checked before the patch."""
+    block = make_block(make_leg())
+    client, writer = _writer_over(tmp_path, make_raw_event("blk-1"))  # no wr marker any more
+
+    with pytest.raises(MarkerGuardError):
+        writer.delete_block(block, reason=travel_blocks.DELETE_REASON_ORPHANED)
+
+    assert client.calls == ["get"]
+    assert client.deleted == [] and list(tmp_path.rglob("*.json")) == []
+
+
+def test_a_failed_marker_patch_leaves_the_block_in_place(tmp_path: Path) -> None:
+    block = make_block(make_leg())
+    client, writer = _writer_over(tmp_path, dict(block.resource), patch_fails=["blk-1"])
+
+    result = apply_travel_blocks(
+        _delete_plan(block),
+        writer=writer,
+        capability={CALENDAR_ID: travel_blocks_write.WRITABLE},
+        title_template=TITLE,
+    )
+
+    assert client.deleted == [] and result.deleted == 0
+    assert [f["reason"] for f in result.failures] == [travel_blocks_write.FAILED_DELETE]
+
+
+def test_a_failed_backup_aborts_the_delete(tmp_path: Path) -> None:
+    """An unbacked delete is worse than a stale block, so the backup throws."""
+    block = make_block(make_leg())
+    blocked_root = tmp_path / "not-a-folder"
+    blocked_root.write_text("a file where the backup folder should be", encoding="utf-8")
+    client, writer = _writer_over(blocked_root, dict(block.resource))
+
+    with pytest.raises(travel_blocks_write.BackupFailedError, match="no backup written"):
+        writer.delete_block(block, reason="orphaned")
+    assert client.deleted == []
+    assert writer.backups == []
+
+    # ...and `apply` records it under its own reason, distinct from a delete
+    # that was actually attempted and rejected by Google.
+    plan = _delete_plan(block)
     result = apply_travel_blocks(
         plan,
         writer=writer,
@@ -379,33 +431,13 @@ def test_a_failed_backup_aborts_the_delete(
     assert travel_blocks_write.FAILED_BACKUP != travel_blocks_write.FAILED_DELETE
 
 
-def test_the_portable_calendar_packages_stay_product_neutral() -> None:
-    """`calendar_readonly` / `calendar_write` must remain liftable into any repo.
-
-    They transport the ``privateExtendedProperty`` filter without knowing what a
-    marker *is* — the ``wr_*`` vocabulary, the block title and the backup path all
-    live in ``src/family``. Nothing here may reach back into this application.
-    """
-    root = Path(__file__).resolve().parents[2]
-    product_specific = ("wr_travel_block", "wr_source_event_id", "Trayecto", "calendar_backups")
-    for package in ("calendar_readonly", "calendar_write"):
-        for path in (root / "src" / package).glob("*.py"):
-            source = path.read_text(encoding="utf-8")
-            for forbidden in ("from src", "import src", "from app", "import app", "from scripts"):
-                assert forbidden not in source, f"{path.name} must not import {forbidden}"
-            for line in source.splitlines():
-                if line.lstrip().startswith("from .."):
-                    assert line.lstrip().startswith("from ..google_oauth_common"), path.name
-            for term in product_specific:
-                assert term not in source, f"{path.name} must not name {term}"
-
-
 def test_delete_event_is_reachable_only_through_the_guarded_writer() -> None:
     """Structural, not behavioural: no stub can prove the absence of a code path.
 
-    Exactly one call site in the whole feature, inside `delete_block`, and the
-    marker check and the backup both precede it there. Reordering them, or
-    adding a second call site, fails this test rather than a code review.
+    Exactly one call site in the whole feature, inside `delete_block`, after this
+    app's marker check; the backup is the shared client's own precondition.
+    Reordering them, or adding a second call site, fails this test rather than a
+    code review. No app code sends a raw Calendar delete.
     """
     root = Path(__file__).resolve().parents[2]
     family = root / "src" / "family"
@@ -419,9 +451,9 @@ def test_delete_event_is_reachable_only_through_the_guarded_writer() -> None:
     source = (family / "travel_blocks_write.py").read_text(encoding="utf-8")
     body = source.split("def delete_block(", 1)[1].split("\n    def ", 1)[0]
     guard = body.index("_require_marker(")
-    backup = body.index("write_backup(")
     call = body.index("self._client.delete_event(")
-    assert guard < backup < call, "the guard and the backup must both precede the API call"
+    assert guard < call, "the marker check must precede the delete"
+    assert "events().delete" not in (root / "src" / "google_access.py").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------- write capability

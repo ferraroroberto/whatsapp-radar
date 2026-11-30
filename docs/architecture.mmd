@@ -89,7 +89,7 @@ flowchart TB
   TRAYPY -->|keep-alive supervise| SIDECARPY
   LINKED --> SIDECARPY
 
-  subgraph gmailcore["src/gmail_readonly/ — reusable framework-neutral component"]
+  subgraph gmailcore["src/google_oauth/ — vendored: shared client, one token per grant"]
     GMAILCORE["OAuth + token refresh\nwhitelist + paginated search\nsender discovery (last N days)\nmetadata/count + MIME normalization"]
   end
   GMAIL --> GMAILCORE
@@ -129,16 +129,16 @@ flowchart TB
   RUNS --> FTRAFFIC
   RUNS --> FCAL
 
-  subgraph calcore["src/calendar_readonly/ + src/traffic/ — Google read clients (#160)"]
-    CALCLIENT["calendar_readonly — OAuth + Calendar v3 read"]
+  subgraph calcore["Google read clients: src/google_oauth/ + src/traffic/"]
+    CALCLIENT["google_access.build_read_calendar\ncalendar.readonly, vendored CalendarClient"]
     ROUTESCLIENT["src/traffic — Routes API v2 computeRoutes"]
   end
   FSOURCE --> CALCLIENT
   FTRAFFIC --> ROUTESCLIENT
   FBLOCKS -->|one departure-time call per deduped leg| ROUTESCLIENT
 
-  subgraph calwrite["src/calendar_write/ — Google write client (#217)"]
-    CALWRITECLIENT["calendar_write — separate OAuth (calendar.events)\n+ Calendar v3 insert/delete"]
+  subgraph calwrite["src/google_access.py — the events grant"]
+    CALWRITECLIENT["EventsCalendarClient (calendar.events)\nvendored insert + marker-guarded delete\n+ fleet marker patch for legacy blocks"]
   end
   REMINDERS --> CALWRITECLIENT
   FBLOCKW --> CALWRITECLIENT

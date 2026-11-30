@@ -38,7 +38,6 @@ class GmailConfig:
     WhatsApp data is never touched.
     """
 
-    credentials_path: Path = Path("auth/gmail/credentials.json")
     token_path: Path = Path("auth/gmail/token.json")
     senders: tuple[GmailSender, ...] = ()
     labels: tuple[GmailLabel, ...] = ()
@@ -54,12 +53,8 @@ class GmailConfig:
 
 def parse(raw: dict[str, Any], root: Path) -> GmailConfig:
     defaults = GmailConfig()
-    credentials = rooted_path(
-        "WR_GMAIL_CREDENTIALS_PATH", raw, "credentials_path", defaults.credentials_path, root
-    )
     token = rooted_path("WR_GMAIL_TOKEN_PATH", raw, "token_path", defaults.token_path, root)
     return GmailConfig(
-        credentials_path=credentials,
         token_path=token,
         discovery_days=int(
             os.environ.get(

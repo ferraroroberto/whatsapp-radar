@@ -61,7 +61,7 @@ def _config_with_reminders(tmp_path: Path) -> Config:
 
 
 class _FakeWriteClient:
-    """A fake calendar_write client (#218) — records insert calls, never touches Google."""
+    """A fake Calendar events client — records insert calls, never touches Google."""
 
     def __init__(self) -> None:
         self.insert_calls: list[dict[str, Any]] = []

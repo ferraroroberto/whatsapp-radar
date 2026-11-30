@@ -25,7 +25,7 @@ Update `docs/architecture.mmd` in the same PR as any material structural change 
 ## Layout & Imports
 
 - `src/` is the logic package; `app/` holds UI surfaces. Import with absolute paths — `from src.config import load_config`, `from src.db import store`. Do **not** reintroduce an installable package or a `whatsapp_radar.` namespace.
-- `src/calendar_readonly/`, `src/calendar_write/`, `src/gmail_readonly/` and their shared `src/google_oauth_common/` bootstrap (installed-app OAuth, plus the token load/refresh and atomic-write steps all three wrap) are portable packages, liftable into another repo unchanged: inside them every import is relative (`from .core`, `from ..google_oauth_common.x`), never `from src.…`, and they import nothing from `src`/`app`/`scripts`. Callers import them as `from src.<package>…`; lifting a client means copying `google_oauth_common/` alongside it under the same parent (`docs/gmail-reuse.md`).
+- `src/google_oauth/` is vendored from project-scaffolding and never edited here; this app's grants, token paths and client builders are in `src/google_access.py` (`docs/google-access.md`).
 - Subpackage `__init__.py` files may re-export their own submodules with relative `from .x` imports; everything else (cross-subpackage and `app/` → `src/`) uses `from src.…`.
 - Bundled assets (`db/schema.sql`, `analysis/prompts/*`, `tests/fixtures/*.json`) resolve by path relative to `__file__`, never via `importlib.resources` package-data.
 - Out-of-tree script importing `src.*`/`app.*` → the global PYTHONPATH gotcha; prefer `-m <module>` from the repo root.
@@ -105,7 +105,7 @@ Every ratchet is a vendored `scripts/<name>_ratchet.py` with a `.fleet.toml [<na
 - **probe fake** — a change to a module in `.fleet.toml` `[probe_fake_ratchet] probes` ships with a change to a test that imports it and fakes each platform's probe result; report a `MAC_NIGHTLY: unverified` line as unverified, never as part of the pass. A new process, port or listener probe joins `probes`.
 - **request budget** — a browser poll goes through the vendored `app/webapp/static/_vendored/poll/` helper, never a `setInterval` that reaches the server, and runs no faster than every 2 s; a server loop under 5 s is declared in `.fleet.toml` `[[request_budget.loops]]`; a new `asyncio.to_thread` goes to a named `TimedExecutor`; a deliberate exception carries `request-budget-exempt: <reason>`.
 - **comment, docs** — comments, docstrings and docs state the present-tense why: no `#N` issue references, no history phrases.
-- **structure** — new code goes where `docs/layout.md` says (Google API code in the portable root packages, not `src/`); split rather than grow.
+- **structure** — new code goes where `docs/layout.md` says (Google API code in the vendored `src/google_oauth/`); split rather than grow.
 - **conventions** — `no-window`, `logging-not-print`, `no-drive-path`, `subprocess-timeout`, and `must-use` for `requests`, `sqlite3.connect` and `os.replace` (their helpers are named in `.fleet.toml`). Mark a deliberate exception `# <rule>-exempt: <reason>`.
 
 ## CI expectations

@@ -334,6 +334,11 @@ def disposable_env(db_dir: Path) -> dict[str, str]:
     # Never read the developer's real WhatsApp buffer: point the sidecar status /
     # QR routes at an empty throwaway dir (renders as a 'stopped' connection).
     env["WR_LINKED_DEVICE_DIR"] = str(db_dir / "linked_device")
+    # Opening Settings probes each Google grant with a live call: point every
+    # token at a file that does not exist, so each reads `missing` offline.
+    for name in ("GMAIL", "CALENDAR", "CALENDAR_WRITE"):
+        variable = f"WR_{name}_TOKEN_PATH"
+        env[variable] = str(db_dir / f"{variable.lower()}.json")
     _seed_e2e_db(db_path)
     return env
 

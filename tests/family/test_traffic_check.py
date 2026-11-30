@@ -17,7 +17,6 @@ from typing import Any
 
 import pytest
 
-from src.calendar_readonly.core import CalendarEvent
 from src.config import (
     Config,
     FamilyConfig,
@@ -27,6 +26,7 @@ from src.config import (
     TrafficConfig,
 )
 from src.family import traffic_check
+from src.google_oauth import CalendarEvent
 from src.presence import PresenceLocation, PresenceUnavailable
 from src.traffic import RouteResult
 

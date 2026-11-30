@@ -17,7 +17,6 @@ from typing import Any
 
 import pytest
 
-from src.calendar_readonly.core import CalendarEvent, normalize_event
 from src.config import (
     CalendarAccount,
     CalendarConfig,
@@ -40,6 +39,7 @@ from src.family.travel_blocks import (
     desired_legs,
     is_travel_block,
 )
+from src.google_oauth import CalendarEvent, normalize_event
 from src.traffic import RouteResult, TrafficReadError
 
 HOME = "1 Example Street, Sample Town"
@@ -199,7 +199,7 @@ def _raw_block(leg: PlannedLeg) -> dict[str, Any]:
 
 def _fetch(monkeypatch: pytest.MonkeyPatch, raw: list[dict[str, Any]]) -> dict[str, list[Any]]:
     client = _FakeCalendarClient({CALENDAR_ID: raw})
-    monkeypatch.setattr(calendar_source, "build_google_calendar_client", lambda _p: client)
+    monkeypatch.setattr(calendar_source, "build_read_calendar", lambda _c: client)
     return calendar_source.fetch_events_by_person(
         CalendarConfig(accounts=(CalendarAccount(calendar_id=CALENDAR_ID, person=PERSON),)),
         time_min=HORIZON_START,
@@ -825,7 +825,7 @@ def test_the_planner_module_still_contains_no_calendar_writes() -> None:
         "src/family/calendar_scan.py",
     ):
         source = (root / relative).read_text(encoding="utf-8")
-        for forbidden in ("insert_event", "delete_event", "calendar_write"):
+        for forbidden in ("insert_event", "delete_event", "google_access"):
             assert forbidden not in source, f"{relative} must not write to a calendar"
 
 

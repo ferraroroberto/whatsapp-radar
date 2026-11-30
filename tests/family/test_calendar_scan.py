@@ -16,7 +16,6 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from src.calendar_readonly.core import CalendarEvent, normalize_event
 from src.config import (
     ChildcareWindow,
     Config,
@@ -26,6 +25,7 @@ from src.config import (
     TrafficConfig,
 )
 from src.family import calendar_scan, rules, travel_blocks
+from src.google_oauth import CalendarEvent, normalize_event
 
 HOME = "Carrer Example 30, Sant Cugat"
 WORK = "Avenida Diagonal 621, Barcelona"

@@ -1,4 +1,4 @@
-"""Read-only Google Calendar credentials + the household calendars."""
+"""Google Calendar token paths + the household calendars."""
 
 from __future__ import annotations
 
@@ -31,15 +31,14 @@ class CalendarAccount:
 
 @dataclass(frozen=True)
 class CalendarConfig:
-    """Read-only Google Calendar credentials + the household calendars.
+    """This app's Google Calendar token files + the household calendars.
 
-    ``write_token_path`` is a separate credential for the write-scope
-    adapter (``calendar_write``) — Google Calendar OAuth scopes cannot be
-    upgraded in place on an existing token, so event creation needs its own
-    grant and its own token file, distinct from ``token_path`` above.
+    ``write_token_path`` is the events grant (``calendar.events``), kept apart
+    from the read-only ``token_path`` so a read never holds a token that can
+    create or delete. The OAuth client is the fleet's shared one, outside this
+    repo, so no client file is configured here.
     """
 
-    credentials_path: Path = Path("auth/calendar/credentials.json")
     token_path: Path = Path("auth/calendar/token.json")
     write_token_path: Path = Path("auth/calendar/write_token.json")
     accounts: tuple[CalendarAccount, ...] = ()
@@ -52,9 +51,6 @@ class CalendarConfig:
 
 def parse(raw: dict[str, Any], root: Path) -> CalendarConfig:
     defaults = CalendarConfig()
-    creds = rooted_path(
-        "WR_CALENDAR_CREDENTIALS_PATH", raw, "credentials_path", defaults.credentials_path, root
-    )
     token = rooted_path("WR_CALENDAR_TOKEN_PATH", raw, "token_path", defaults.token_path, root)
     write_token = rooted_path(
         "WR_CALENDAR_WRITE_TOKEN_PATH", raw, "write_token_path", defaults.write_token_path, root
@@ -70,7 +66,6 @@ def parse(raw: dict[str, Any], root: Path) -> CalendarConfig:
     ]
     accounts, collapsed = _collapse_duplicate_calendar_ids(raw_accounts)
     return CalendarConfig(
-        credentials_path=creds,
         token_path=token,
         write_token_path=write_token,
         accounts=accounts,

@@ -25,7 +25,7 @@ This repository is intentionally public-safe. It must not contain real WhatsApp 
 
 WhatsApp Radar is a standalone local service, integrated with the home-automation fleet:
 
-- A WhatsApp linked-device connector (read-only Node/Baileys sidecar + Python reader) owns pairing, chat discovery, message ingestion, and reconnect handling. An optional Gmail OAuth client and the `calendar_readonly` / `calendar_write` clients own the other two Google sources.
+- A WhatsApp linked-device connector (read-only Node/Baileys sidecar + Python reader) owns pairing, chat discovery, message ingestion, and reconnect handling. The vendored `src/google_oauth/` clients own the other Google sources: optional Gmail reading, Calendar reading, and the app's own events.
 - A local SQLite store owns chat/sender metadata, messages, review cursors, analysis results, run traces, and notification history.
 - A processing pipeline analyzes only message/mail deltas and calls the local LLM Hub rather than duplicating model/subprocess orchestration.
 - The admin PWA (four tabs — Home, Activity, Inbox, Family) with a header gear opening Settings (display, sources, how messages are judged, alerts, maintenance, this install), handles connection status, discovered chats/senders, monitor/ignore decisions, classifier configuration, and the family-check rules.
@@ -45,7 +45,7 @@ The connector path for personal and group chats is a WhatsApp Web linked-device 
 | [`docs/manual.md`](docs/manual.md) | day-to-day operation, CLI surface, troubleshooting |
 | [`docs/linked-device.md`](docs/linked-device.md) | the WhatsApp connector's design, buffer contract, and unofficial-library risk |
 | [`docs/gmail-bootstrap.md`](docs/gmail-bootstrap.md) | provisioning the read-only Gmail source |
-| [`docs/gmail-reuse.md`](docs/gmail-reuse.md) | lifting the portable Gmail client into another repo |
+| [`docs/google-access.md`](docs/google-access.md) | the shared Google client, this app's three grants and their consent |
 | [`docs/calendar-bootstrap.md`](docs/calendar-bootstrap.md) | Calendar OAuth (read + write) and the Google Routes API key |
 | [`docs/scan-and-classification.md`](docs/scan-and-classification.md) | `scan`, multi-source sync, preflight, the settled-buffer gate, the classifier and alert memory |
 | [`docs/gmail-source.md`](docs/gmail-source.md) | Gmail source behaviour — whitelist, sender monitoring, child registry, calendar reminders |

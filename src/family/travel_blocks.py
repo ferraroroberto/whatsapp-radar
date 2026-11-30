@@ -41,7 +41,7 @@ the whole write side â€” the insert, the marker-guarded delete and its backup â€
 so a delete can never be issued from the module that also decides the plan.
 
 The product-specific marker vocabulary lives in
-:mod:`src.family.travel_blocks_model`. ``calendar_readonly`` stays
+:mod:`src.family.travel_blocks_model`. ``src.google_oauth`` stays
 product-neutral and only transports the ``extendedProperties.private`` map;
 knowing that ``wr_travel_block`` means "we wrote this" belongs to this feature.
 """
@@ -56,7 +56,6 @@ from typing import Any
 
 import requests
 
-from src.calendar_readonly.core import CalendarEvent
 from src.config import Config
 from src.family import rules
 from src.family.travel_blocks_model import (
@@ -109,6 +108,7 @@ from src.family.travel_blocks_reconcile import (
     reconcile,
 )
 from src.family.travel_blocks_report import plan_lines
+from src.google_oauth import CalendarEvent
 from src.traffic import compute_route
 
 logger = logging.getLogger(__name__)

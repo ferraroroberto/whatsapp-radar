@@ -50,7 +50,7 @@ def _every_pane_has_theme_toggle_and_settings_gear(
     expect(page.locator("nav.tabs [data-tab=settings]")).to_have_count(0)
 
 
-_GROUPS = ["Display", "Sources", "How messages are judged", "Alerts", "Maintenance",
+_GROUPS = ["Display", "Sources", "Google", "How messages are judged", "Alerts", "Maintenance",
            "This install"]
 
 
@@ -65,10 +65,21 @@ def _gear_opens_settings_with_its_groups(
     expect(dialog).to_be_visible()
     # The full Settings page: its own title and close in the page head.
     expect(dialog.locator("#settingsTitle")).to_have_text("Settings")
-    # The six groups (#377), and no file path or stage number in any label.
+    # The groups, and no file path or stage number in any label.
     expect(dialog.locator(".settings-group-label")).to_have_text(_GROUPS)
     labels = dialog.locator(".settings-row-label").all_inner_texts()
     assert labels and not [x for x in labels if "/" in x or re.search(r"stage", x, re.I)], labels
+    # One row per Google grant; the disposable app holds no token, so each reads Missing.
+    google = dialog.locator("#googleConnection .settings-row")
+    names = ["Gmail", "Calendar", "Calendar events"]
+    expect(google.locator(".settings-row-label")).to_have_text(names)
+    expect(google).to_have_text([re.compile("Missing")] * 3, timeout=scaled(10_000))
+    google.nth(2).click()
+    connection = page.locator(".google-connection-sheet")
+    command = connection.locator(".google-connection-command")
+    expect(command).to_contain_text("scripts.google_consent calendar-write")
+    connection.locator(".google-connection-done").click()
+    expect(connection).to_be_hidden()
     assert dialog.locator("#settingsClose").evaluate_all(_UNPAINTED) == [_CLEAR]
     surface(page, "settings.dialog")
     # Counts (#374), health and recent syncs (#373) live in each source's sheet.

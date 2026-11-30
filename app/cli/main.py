@@ -46,7 +46,6 @@ from src.delivery.alert import send_alert
 from src.family import calendar_scan, traffic_check
 from src.family.leg_status import count_legs
 from src.family.travel_blocks_report import format_travel_blocks_progress
-from src.gmail_readonly import GmailReadError
 from src.logging_setup import configure_file_logging
 from src.report.digest import Digest, build_digest
 from src.runresult import format_result
@@ -539,7 +538,7 @@ def _run_command(args: argparse.Namespace) -> int:
                 max_messages=args.max_messages,
                 progress=_progress,
             )
-        except (FileNotFoundError, GmailReadError, RuntimeError, ValueError) as exc:
+        except (FileNotFoundError, RuntimeError, ValueError) as exc:
             print(f"Gmail survey failed: {exc}", file=sys.stderr)
             return 1
         return 0

@@ -8,7 +8,7 @@ Where code goes. The shape is `webapp-tray`, declared in `.fleet.toml`; the stru
 |---|---|
 | `app/` | UI surfaces: the argparse CLI, the FastAPI admin PWA, the tray. Imports `src/`, never the reverse. |
 | `src/` | The logic: connector, store, classifier, notifiers, family checks. Imported as `from src.…`. |
-| `tests/` | The offline pytest suite (fixture connector only), the Playwright e2e suite in `tests/e2e/` and the sanitized sample chats the fixture connector reads, `tests/fixtures/sample_chats.json`. `tests/` stays under the 40-module directory limit: a new test module goes in a domain subfolder (`tests/delivery/`, `tests/family/`, `tests/webapp/`, `tests/connectors/`, `tests/gates/` for the ratchet gate tests, `tests/fakes/` for the shared offline fakes, `tests/e2e_harness/` for the e2e harness's own checks), and only the portable-package contract tests (`test_gmail_readonly.py`, `test_google_oauth_common.py`, `test_calendar_readonly.py`, `test_calendar_write.py`) stay at the top because consumers copy them by path. |
+| `tests/` | The offline pytest suite (fixture connector only), the Playwright e2e suite in `tests/e2e/` and the sanitized sample chats the fixture connector reads, `tests/fixtures/sample_chats.json`. `tests/` stays under the 40-module directory limit: a new test module goes in a domain subfolder (`tests/delivery/`, `tests/family/`, `tests/webapp/`, `tests/connectors/`, `tests/gates/` for the ratchet gate tests, `tests/fakes/` for the shared offline fakes, `tests/e2e_harness/` for the e2e harness's own checks), and the tests of this app's Google grants sit in `tests/connectors/`. |
 | `docs/` | Durable reference, this file included. |
 | `scripts/` | Helper CLIs, the verification gate, `wr.bat` (the `scripts\launcher.py` wrapper) and the vendored ratchets with their gate wrappers. |
 | `config/` | Committed defaults (`default.json`) and `*.sample` templates. Machine-local overrides next to them are gitignored. |
@@ -37,12 +37,11 @@ Where code goes. The shape is `webapp-tray`, declared in `.fleet.toml`; the stru
 | `src/report/` | The digest. |
 | `src/family/` | Calendar scan, rules, traffic check and travel blocks (planner in `travel_blocks.py` over `travel_blocks_model.py`, `travel_blocks_reconcile.py` and `travel_blocks_pricing.py`). `travel_blocks_write.py` is the only path that deletes from calendars; `src/analysis/reminders.py` is the only other writer and is insert-only (routine-prep reminders created by `scan`). |
 | `src/presence/`, `src/traffic/`, `src/task_os/` | Clients for the presence, traffic and Task OS integrations. |
-| `src/calendar_readonly/`, `src/calendar_write/`, `src/gmail_readonly/` | Portable Google API clients shared with sibling repos, liftable unchanged. Every import inside them is relative, and they import nothing from the rest of `src/`, `app/` or `scripts/`. |
-| `src/google_oauth_common/` | The installed-app OAuth bootstrap, token store and transport the three clients wrap. Lifted alongside any of them, as a sibling under the same parent package. |
+| `src/google_oauth/` | The vendored Google package from project-scaffolding (one shared OAuth client, consent, token load and refresh, Gmail and Calendar clients, guarded delete, connection status): copied verbatim, never edited here. |
 | `src/sidecar/` | The read-only Node/Baileys connector: `index.js`, its own `package.json`, and a gitignored `node_modules/` from `npm ci`. A separate process, not Python; `src/connector/sidecar.py` launches it, and it finds `auth/` and `data/linked_device/` two levels up at the repo root. |
 | `src/*.py` | Shared leaf modules: models, paths, logging, atomic file writes (`atomic_write.py`, the one `os.replace` caller), pid liveness (`process_liveness.py`, shared by the sidecar launcher and the run store), runtime data, vendored `runtime_data.py`, `usage_log.py` and `compression.py`. |
 
-**Google API code goes in the portable client packages.** The rest of `src/` consumes them through their public functions (`from src.calendar_readonly import …`); a new Google call extends the matching client, and a new Google surface gets its own sibling package under `src/` that follows the same relative-imports, no-`src`/`app` contract (`docs/gmail-reuse.md`).
+**Google API code goes in the vendored `src/google_oauth/`.** The rest of `src/` consumes it through its public functions and `src/google_access.py` (this app's grants, token paths and client builders). A new Google call is added to the package in project-scaffolding and re-vendored; the one exception is stated in [`google-access.md`](google-access.md).
 
 Prefer a domain subpackage over a new module at `src/` itself; the module count of a directory is what the ratchet watches.
 

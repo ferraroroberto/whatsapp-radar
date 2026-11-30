@@ -783,6 +783,7 @@ surfaces:
     holds:
       - Display, with a Text size switch, Small, Default and Large
       - Sources, with WhatsApp, Gmail and Calendar
+      - Google, with one row per grant, Gmail, Calendar and Calendar events
       - How messages are judged, with Classifier, the two Keyword rules rows, Gmail survey taxonomy and Instructions to the model
       - Alerts, with Delivery, Task-OS and Model hub
       - Maintenance, with Rebuild message cache
@@ -801,6 +802,8 @@ surfaces:
         via: Text size, Large
       - to: settings.source-sheet
         via: WhatsApp, Gmail or Calendar
+      - to: settings.google
+        via: the Google group
       - to: settings.classifier
         via: Classifier
       - to: settings.rules-whatsapp
@@ -869,6 +872,41 @@ surfaces:
     links:
       - to: settings.reconnect
         via: Reconnect
+
+  - id: settings.google
+    area: settings
+    title: Google connection
+    root: data-surface
+    reach:
+      - the Google group in Settings
+    holds:
+      - one row per grant, Gmail, Calendar and Calendar events, each with its state
+    does:
+      - opening Settings asks Google about each grant once
+      - a row opens its connection sheet
+    states:
+      - Checking while the answer is awaited, and the row opens nothing
+      - Connected is a plain value, while Missing, Expired and Unknown wear a chip
+      - an answer that could not be read is Unknown, never Connected
+    why: a grant that stopped working shows where the person can act on it
+    links:
+      - to: settings.google-detail
+        via: a Google row
+
+  - id: settings.google-detail
+    area: settings
+    title: Google connection sheet
+    root: data-surface
+    reach:
+      - a row in the Google group
+    holds:
+      - the grant's name, Status, Account, Permissions, Last used and the Done button
+      - when it is not connected, why, and the command that renews the consent
+    does:
+      - the close button, Done and Esc close it
+    states:
+      - a value that could not be read reads Not known
+    why: the consent is a browser sign-in on the computer, so the sheet names the command and offers no button
 
   - id: settings.reconnect
     area: settings

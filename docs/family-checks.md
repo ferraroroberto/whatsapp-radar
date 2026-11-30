@@ -234,7 +234,7 @@ Turning travel blocks on, and undoing it. Steps 1–2 are interactive Google ste
 From the repo root, once, interactively — it opens the system browser and asks for `calendar.events` only, never the broader `calendar` scope:
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.auth_calendar_write
+.\.venv\Scripts\python.exe -m scripts.google_consent calendar-write
 ```
 
 It writes `auth/calendar/write_token.json`. Confirm it is ignored without printing it:
@@ -243,11 +243,7 @@ It writes `auth/calendar/write_token.json`. Confirm it is ignored without printi
 git check-ignore auth\calendar\write_token.json
 ```
 
-Then verify the write path end-to-end. This creates one throwaway event a few minutes out, confirms it round-trips, and deletes it again, leaving nothing behind:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.calendar_write.smoke --calendar <your-calendar-id>
-```
+Then open **Settings** and confirm the Google group reads `Connected` for **Calendar events**.
 
 Full detail in [`calendar-bootstrap.md`](calendar-bootstrap.md).
 

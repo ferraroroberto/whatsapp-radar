@@ -12,7 +12,7 @@ A `full`-tier run writes its JUnit XML to `data/logs/e2e-junit.xml` (`[e2e] juni
 
 The offline suite needs no browsers; the e2e smoke tests self-boot the webapp on a free port and require `playwright install chromium webkit` once.
 
-The e2e suite stays under the fleet budget (`[e2e] test_budget` in `.fleet.toml`, lowered as the suite trims): one test per user-visible flow, route-mocked wherever the flow needs a payload the seeded database cannot produce. A test that needs several payloads runs one phase per visit, calling `reset_page` (`tests/e2e/_audit_runs.py`) between phases so routes and stored UI state never leak forward; a new check on an existing flow joins that flow's test rather than adding a node.
+The e2e suite stays within its budget (`[e2e] test_budget` in `.fleet.toml`, lowered as the suite trims). The budget is 16 collected tests, above the fleet's under-15 target by owner decision: the suite holds no redundant test, so a lower limit would give up real coverage. The shape that keeps it there is one test per user-visible flow, route-mocked wherever the flow needs a payload the seeded database cannot produce. A test that needs several payloads runs one phase per visit, calling `reset_page` (`tests/e2e/_audit_runs.py`) between phases so routes and stored UI state never leak forward; a new check on an existing flow joins that flow's test rather than adding a node.
 
 ### Keeping the e2e run off the loopback port pool
 

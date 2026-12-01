@@ -28,7 +28,7 @@ WhatsApp Radar is a standalone local service, integrated with the home-automatio
 - A WhatsApp linked-device connector (read-only Node/Baileys sidecar + Python reader) owns pairing, chat discovery, message ingestion, and reconnect handling. The vendored `src/google_oauth/` clients own the other Google sources: optional Gmail reading, Calendar reading, and the app's own events.
 - A local SQLite store owns chat/sender metadata, messages, review cursors, analysis results, run traces, and notification history.
 - A processing pipeline analyzes only message/mail deltas and calls the local LLM Hub rather than duplicating model/subprocess orchestration.
-- The admin PWA (four tabs — Home, Activity, Inbox, Family) with a header gear opening Settings (display, sources, how messages are judged, alerts, maintenance, this install), handles connection status, discovered chats/senders, monitor/ignore decisions, classifier configuration, and the family-check rules.
+- The admin PWA (four tabs — Home, Activity, Inbox, Family) with a header gear opening Settings (display, sources, how messages are judged, alerts, maintenance, data structure, this install), handles connection status, discovered chats/senders, monitor/ignore decisions, classifier configuration, and the family-check rules.
 - App Launcher schedules the three jobs (`family-radar-scan`, `family-radar-calendar-sync`, `family-radar-traffic-check`) through its Jobs tab and opens the admin UI through its Apps tab.
 
 The internal module map is [`docs/architecture.mmd`](docs/architecture.mmd); where new code goes is [`docs/layout.md`](docs/layout.md).

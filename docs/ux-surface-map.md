@@ -49,7 +49,7 @@ Walked 2026-11-18 against build `ee83c2c`, at widths 390, 1280, themes light, da
 | [Activity](#activity) | 11 |
 | [Inbox](#inbox) | 8 |
 | [Family](#family) | 14 |
-| [Settings](#settings) | 17 |
+| [Settings](#settings) | 19 |
 | [Keys](#keys) | 2 |
 
 ## Chrome
@@ -126,12 +126,12 @@ flowchart LR
   s5(["Activity · Activity"])
   s9(["Run sheet · Activity"])
   s38(["Settings · Settings"])
-  s54(["Passkeys · Settings"])
+  s56(["Passkeys · Settings"])
   s0 -->|"Home tab"| s4
   s4 -->|"a source row, a Latest runs row, All activity or the status line"| s5
   s4 -->|"a run named by the status line"| s9
   s4 -->|"the gear"| s38
-  s4 -->|"the status line while the enrolment window is open"| s54
+  s4 -->|"the status line while the enrolment window is open"| s56
 ```
 
 ### `home.pane` Home
@@ -726,41 +726,45 @@ flowchart LR
   s41["Source sheet"]
   s42["Google connection"]
   s43["Google connection sheet"]
-  s44["Reconnect WhatsApp"]
-  s45["Classifier"]
-  s46["Keyword rules for WhatsApp"]
-  s47["Keyword rules for Gmail"]
-  s48["Gmail survey taxonomy"]
-  s49["Instructions to the model"]
-  s50["Delivery"]
-  s51["Task-OS"]
-  s52["Model hub"]
-  s53["Rebuild cache"]
-  s54["Passkeys"]
+  s44["Data structure group"]
+  s45["Data structure sheet"]
+  s46["Reconnect WhatsApp"]
+  s47["Classifier"]
+  s48["Keyword rules for WhatsApp"]
+  s49["Keyword rules for Gmail"]
+  s50["Gmail survey taxonomy"]
+  s51["Instructions to the model"]
+  s52["Delivery"]
+  s53["Task-OS"]
+  s54["Model hub"]
+  s55["Rebuild cache"]
+  s56["Passkeys"]
   s4(["Home · Home"])
   s5(["Activity · Activity"])
   s16(["Inbox · Inbox"])
   s24(["Family · Family"])
   s4 -->|"the gear"| s38
-  s4 -->|"the status line while the enrolment window is open"| s54
+  s4 -->|"the status line while the enrolment window is open"| s56
   s5 -->|"the gear"| s38
   s16 -->|"the gear"| s38
   s24 -->|"the gear"| s38
   s38 -->|"Text size, Large"| s39
   s38 -->|"WhatsApp, Gmail or Calendar"| s41
   s38 -->|"the Google group"| s42
-  s38 -->|"Classifier"| s45
-  s38 -->|"Keyword rules, WhatsApp"| s46
-  s38 -->|"Keyword rules, Gmail"| s47
-  s38 -->|"Gmail survey taxonomy"| s48
-  s38 -->|"Instructions to the model"| s49
-  s38 -->|"Delivery"| s50
-  s38 -->|"Task-OS"| s51
-  s38 -->|"Model hub"| s52
-  s38 -->|"Rebuild message cache"| s53
-  s38 -->|"Passkeys"| s54
-  s41 -->|"Reconnect"| s44
+  s38 -->|"Classifier"| s47
+  s38 -->|"Keyword rules, WhatsApp"| s48
+  s38 -->|"Keyword rules, Gmail"| s49
+  s38 -->|"Gmail survey taxonomy"| s50
+  s38 -->|"Instructions to the model"| s51
+  s38 -->|"Delivery"| s52
+  s38 -->|"Task-OS"| s53
+  s38 -->|"Model hub"| s54
+  s38 -->|"Rebuild message cache"| s55
+  s38 -->|"the Data structure group"| s44
+  s38 -->|"Passkeys"| s56
+  s41 -->|"Reconnect"| s46
   s42 -->|"a Google row"| s43
+  s44 -->|"a database row"| s45
 ```
 
 ### `settings.page` Settings
@@ -774,6 +778,7 @@ flowchart LR
   - How messages are judged, with Classifier, the two Keyword rules rows, Gmail survey taxonomy and Instructions to the model
   - Alerts, with Delivery, Task-OS and Model hub
   - Maintenance, with Rebuild message cache
+  - Data structure, with Messages and Usage log
   - This install, with Passkeys and Build
 - **Does:**
   - a row shows its current value and opens its sheet
@@ -796,6 +801,7 @@ flowchart LR
   - [Task-OS](#settingstask-os-task-os) (Task-OS)
   - [Model hub](#settingshub-model-hub) (Model hub)
   - [Rebuild cache](#settingsrebuild-rebuild-cache) (Rebuild message cache)
+  - [Data structure group](#settingsdata-structure-data-structure-group) (the Data structure group)
   - [Passkeys](#settingspasskeys-passkeys) (Passkeys)
 
 ### `settings.text-size-large` Large text
@@ -860,6 +866,35 @@ flowchart LR
 - **Does:** the close button, Done and Esc close it
 - **States:** a value that could not be read reads Not known
 - **Why:** the consent is a browser sign-in on the computer, so the sheet names the command and offers no button
+
+### `settings.data-structure` Data structure group
+
+- **Root:** `data-surface`
+- **Reach:** the Data structure group in Settings
+- **Holds:** one row per database, Messages and Usage log, with how many tables it has or Unknown
+- **Does:**
+  - a row opens that database's sheet
+  - the files are read each time Settings opens, never on a poll
+- **States:**
+  - Checking while the answer is awaited, and the row opens nothing
+  - Unknown when the database could not be read, never an empty one
+- **Leads to:** [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) (a database row)
+
+### `settings.data-structure-sheet` Data structure sheet
+
+- **Root:** `data-surface`
+- **Reach:** a row in the Data structure group
+- **Holds:**
+  - the tables as a list or a diagram of their links
+  - one table with its neighbours, columns, links and indexes
+  - Copy Mermaid, and Try again when the database could not be read
+- **Does:**
+  - a table opens with the tables it links to, and the back arrow returns to all tables
+  - the close button, Done and Esc close it
+- **States:**
+  - a declared link is solid, and one inferred from a column name is dashed and says so
+  - a database that could not be read says why
+- **Why:** it shows how the data is built, never a row of it
 
 ### `settings.reconnect` Reconnect WhatsApp
 
@@ -961,8 +996,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s55["Closing a sheet"]
-  s56["Nav keys"]
+  s57["Closing a sheet"]
+  s58["Nav keys"]
 ```
 
 ### `keys.dialogs` Closing a sheet
@@ -1038,6 +1073,8 @@ flowchart LR
 | [Settings](#settingspage-settings) | Task-OS | [Task-OS](#settingstask-os-task-os) |
 | [Settings](#settingspage-settings) | Model hub | [Model hub](#settingshub-model-hub) |
 | [Settings](#settingspage-settings) | Rebuild message cache | [Rebuild cache](#settingsrebuild-rebuild-cache) |
+| [Settings](#settingspage-settings) | the Data structure group | [Data structure group](#settingsdata-structure-data-structure-group) |
 | [Settings](#settingspage-settings) | Passkeys | [Passkeys](#settingspasskeys-passkeys) |
 | [Source sheet](#settingssource-sheet-source-sheet) | Reconnect | [Reconnect WhatsApp](#settingsreconnect-reconnect-whatsapp) |
 | [Google connection](#settingsgoogle-google-connection) | a Google row | [Google connection sheet](#settingsgoogle-detail-google-connection-sheet) |
+| [Data structure group](#settingsdata-structure-data-structure-group) | a database row | [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) |

@@ -9,6 +9,7 @@ Routes (split across ``app/webapp/routers/``, one module per area):
     POST /api/login                 → swap password for token        (auth)
     /api/webauthn/*                 → passkey ceremonies             (webauthn)
     GET  /api/dashboard             → read-only metrics              (dashboard)
+    GET  /api/schema                → the databases' structure     (data_structure)
     /api/chats[...]                 → list / history / status / alias / link (chats)
     /api/messages/{id}/...          → audio, summarize, task-export  (chats)
     /api/tts/*                      → TTS health + speak             (chats)
@@ -47,6 +48,7 @@ from app.webapp.routers import (
     auth,
     chats,
     dashboard,
+    data_structure,
     execution,
     family,
     misc,
@@ -189,6 +191,10 @@ def create_app() -> FastAPI:
     app.state.db_path = _cfg.db_path
     # The sidecar router reads the buffer dir from here (tests override it).
     app.state.linked_device_dir = _cfg.linked_device_dir
+    # The usage log writes this file and Settings > Data structure reads its structure.
+    app.state.usage_db_path = runtime_db_path(
+        "whatsapp-radar", "usage.sqlite3", env_var="WR_USAGE_DB_PATH", create=True
+    )
 
     asset_hashes = compute_asset_hashes(STATIC_DIR)
     app.state.asset_hashes = asset_hashes
@@ -217,6 +223,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(webauthn.router)
     app.include_router(dashboard.router)
+    app.include_router(data_structure.router)
     app.include_router(chats.router)
     app.include_router(config_router.router)
     app.include_router(execution.router)
@@ -225,9 +232,7 @@ def create_app() -> FastAPI:
     app.include_router(sidecar.router)
     # Local-only view/tap log. No `dependencies`: BearerTokenMiddleware above
     # already gates every /api path, loopback bypass included.
-    app.include_router(usage_router(
-        runtime_db_path("whatsapp-radar", "usage.sqlite3", env_var="WR_USAGE_DB_PATH", create=True),
-    ))
+    app.include_router(usage_router(app.state.usage_db_path))
     # The build readout's restart sheet runs this repo's own `tray.bat --restart`,
     # behind the same bearer gate as every other /api write.
     app.include_router(restart_router(

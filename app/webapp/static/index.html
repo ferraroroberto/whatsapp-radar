@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="/static/_vendored/button/button.css">
   <link rel="stylesheet" href="/static/_vendored/icon-button/icon-button.css">
   <link rel="stylesheet" href="/static/_vendored/modal/modal.css">
+  <link rel="stylesheet" href="/static/_vendored/data-structure/data-structure.css">
   <link rel="stylesheet" href="/static/_vendored/sign-in/sign-in.css">
   <link rel="stylesheet" href="/static/_vendored/empty-state/empty-state.css">
   <link rel="stylesheet" href="/static/_vendored/toast/toast.css">
@@ -542,6 +543,10 @@
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
       </section>
+
+      <!-- The vendored data-structure builds one row per database and its sheet. -->
+      <h3 class="settings-group-label" id="settingsDataStructureTitle">Data structure</h3>
+      <section class="card settings-group" id="dataStructure" aria-labelledby="settingsDataStructureTitle" data-surface="settings.data-structure"></section>
 
       <h3 class="settings-group-label" id="settingsInstallTitle">This install</h3>
       <section class="card settings-group" aria-labelledby="settingsInstallTitle">

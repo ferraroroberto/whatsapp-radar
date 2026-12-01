@@ -39,7 +39,7 @@ Where code goes. The shape is `webapp-tray`, declared in `.fleet.toml`; the stru
 | `src/presence/`, `src/traffic/`, `src/task_os/` | Clients for the presence, traffic and Task OS integrations. |
 | `src/google_oauth/` | The vendored Google package from project-scaffolding (one shared OAuth client, consent, token load and refresh, Gmail and Calendar clients, guarded delete, connection status): copied verbatim, never edited here. |
 | `src/sidecar/` | The read-only Node/Baileys connector: `index.js`, its own `package.json`, and a gitignored `node_modules/` from `npm ci`. A separate process, not Python; `src/connector/sidecar.py` launches it, and it finds `auth/` and `data/linked_device/` two levels up at the repo root. |
-| `src/*.py` | Shared leaf modules: models, paths, logging, atomic file writes (`atomic_write.py`, the one `os.replace` caller), pid liveness (`process_liveness.py`, shared by the sidecar launcher and the run store), runtime data, vendored `runtime_data.py`, `usage_log.py` and `compression.py`. |
+| `src/*.py` | Shared leaf modules: models, paths, logging, atomic file writes (`atomic_write.py`, the one `os.replace` caller), pid liveness (`process_liveness.py`, shared by the sidecar launcher and the run store), runtime data, vendored `runtime_data.py`, `usage_log.py`, `compression.py` and `schema_routes.py`. |
 
 **Google API code goes in the vendored `src/google_oauth/`.** The rest of `src/` consumes it through its public functions and `src/google_access.py` (this app's grants, token paths and client builders). A new Google call is added to the package in project-scaffolding and re-vendored; the one exception is stated in [`google-access.md`](google-access.md).
 

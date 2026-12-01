@@ -196,6 +196,7 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier(".ratchets/doc-refs.json") == "skip"
     assert tier(".ratchets/dead-code.json") == "skip"
     assert tier(".ratchets/conventions.json") == "skip"
+    assert tier(".ratchets/glossary.json") == "skip"
     assert tier("tray.bat") == "skip"
 
     # Mixed real diff (backend + fixture only) -> skip; add a webapp file -> full.

@@ -110,10 +110,10 @@ The gate runs offline on sanitized fixtures. The static ratchet is the one excep
 
 ## CI expectations
 
-- Workflow `.github/workflows/e2e.yml`, job `verify-before-ship`, on every PR. **Advisory, not required** (no branch protection) — the local gate (`pytest` / `ruff` / `mypy`) is the contract.
-- Typical green: **~2 min**. Investigate at **>5 min**; treat as wedged at **>8 min**.
-- Flaky leg: the Playwright **WebKit/iPhone** e2e projection can wedge the browser on the hosted runner; `timeout-minutes: 30` caps it. A wedge is a flake, not the diff.
-- CI's only signal beyond the local gate is the **e2e suite** (skipped locally — `pytest` shows ~13 skipped). e2e surface = `app/webapp/`, `app/tray/`, `tests/e2e/`, static assets under `app/webapp/static/`; a diff touching **none** of these (e.g. `src/db/`, `src/analysis/`, `src/notify/`, docs) gains nothing from CI.
+- No hosted workflow: the Mac nightly (project-scaffolding's `nightly-mac`, configured by `.fleet.toml` `[ci.nightly]`) is the one CI. A PR or a push starts no run, so `/issue-finish` has none to wait on. When it runs and what it covers: [`docs/verification.md`](docs/verification.md).
+- **Advisory, not a merge gate**: the local gate under `## Verification` is the per-change contract. A red night shows up here as an open issue labelled `ci-red-main`.
+- A test that passes only on its retry counts as flaky, not red.
+- `windows_only` tests, Chromium, lint, type check and the ratchets run only in the local gate.
 
 ## Naming
 

@@ -68,17 +68,15 @@ TRAY_PORT = 8455
 # here (read-only, live_safe-only; never a kill).
 _LIVE_ENV = "WR_E2E_LIVE"
 
-# Env-aware wait budget (issue #64). The hosted Windows runner is markedly
-# slower than a local dev box, and the WebKit/iPhone projection is the
-# notoriously flaky leg (it wedged PR #62 for 11+ min). Every browser wait
-# budget is multiplied by WR_E2E_TIMEOUT_SCALE so CI can buy headroom
-# (e2e.yml sets it >1) while local runs keep Playwright's native budgets
-# (default scale 1.0). One source of truth for the multiplier.
+# Env-aware wait budget. A slow host needs more headroom than the dev box, and
+# the WebKit/iPhone projection is the flaky leg. Every browser wait budget is
+# multiplied by WR_E2E_TIMEOUT_SCALE; unset, runs keep Playwright's native
+# budgets (scale 1.0). One source of truth for the multiplier.
 _TIMEOUT_SCALE_ENV = "WR_E2E_TIMEOUT_SCALE"
 # Playwright's native default action/navigation budget. Capping it explicitly
 # (rather than leaving it implicit) lets a wedged WebKit interaction fail at a
 # deterministic, scaled deadline that rerunfailures can retry — instead of
-# hanging until the CI job's 30-min cap.
+# hanging the whole run.
 _DEFAULT_TIMEOUT_MS = 30_000
 
 
@@ -142,10 +140,10 @@ def pytest_collection_modifyitems(
     pointed at the live tray, so exclusion is the default rather than
     something anyone has to remember to add per test.
 
-    Also give the WebKit/iPhone projection a bounded retry (issue #64): it is
-    the known-flaky leg on the hosted runner, so a one-off slow round-trip
-    self-heals rather than red-lighting an unrelated PR — while the Chromium
-    projection stays loud (a Chromium failure is a real product bug). Needs
+    Also give the WebKit/iPhone projection a bounded retry: it is the
+    known-flaky leg, so a one-off slow round-trip self-heals rather than
+    red-lighting an unrelated change — while the Chromium projection stays
+    loud (a Chromium failure is a real product bug). Needs
     pytest-rerunfailures (requirements-dev).
     """
     # Design capture mode (DESIGN_SURFACE_CAPTURE) keeps only the tests that call
@@ -366,8 +364,7 @@ def base_url() -> Iterator[str]:
     env = disposable_env(db_dir)
     # Capture the autobooted webapp's output to a gitignored log file (the
     # fleet convention, matching voice-transcriber / app-launcher) rather than
-    # discarding it: CI uploads this on failure so a runner-only e2e break is
-    # diagnosable from the run page without a local repro.
+    # discarding it: an e2e break is diagnosable from the server's own output.
     log_dir = ROOT / "webapp"
     log_dir.mkdir(parents=True, exist_ok=True)
     log = (log_dir / "e2e-autoboot-webapp.log").open(
@@ -392,8 +389,8 @@ def base_url() -> Iterator[str]:
         creationflags=NO_WINDOW,
     )
     try:
-        # Scale the readiness budget too (issue #64): a cold hosted runner can
-        # take longer than 20s to import + bind uvicorn. Local scale=1 keeps 20s.
+        # Scale the readiness budget too: a cold, slow host can take longer than
+        # 20s to import + bind uvicorn. Scale 1 keeps 20s.
         ready_budget = 20 * _timeout_scale()
         deadline = time.time() + ready_budget
         while time.time() < deadline:
@@ -522,11 +519,10 @@ def page(request: pytest.FixtureRequest, _shared_context: _SharedContext) -> Ite
 
 @pytest.fixture(scope="session")
 def scaled() -> Callable[[float], int]:
-    """Return ``scale(base_ms)`` → env-scaled milliseconds (issue #64).
+    """Return ``scale(base_ms)`` → env-scaled milliseconds.
 
-    Use it on every explicit Playwright wait budget so a slow hosted runner
-    gets headroom (CI sets WR_E2E_TIMEOUT_SCALE>1) while local runs keep the
-    base value (default scale 1.0).
+    Use it on every explicit Playwright wait budget so a slow host gets
+    headroom from WR_E2E_TIMEOUT_SCALE; unset, the base value applies.
     """
     factor = _timeout_scale()
 
@@ -538,14 +534,13 @@ def scaled() -> Callable[[float], int]:
 
 @pytest.fixture(autouse=True)
 def _scaled_page_timeouts(request: pytest.FixtureRequest) -> None:
-    """Cap + scale Playwright's default action/navigation budget (issue #64).
+    """Cap + scale Playwright's default action/navigation budget.
 
     Only configures tests that actually use a ``page`` (the cache-busting
     server-side checks drive ``requests`` and never launch a browser). Capping
     the default budget means a wedged WebKit interaction fails at a
     deterministic, scaled deadline that the per-test rerun can retry — instead
-    of hanging until the CI job's 30-min cap. Local scale=1 keeps Playwright's
-    native 30s budget, so a green local run is unchanged.
+    of hanging the whole run. Scale 1 keeps Playwright's native 30s budget.
     """
     if "page" not in request.fixturenames:
         return

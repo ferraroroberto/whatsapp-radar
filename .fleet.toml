@@ -540,6 +540,9 @@ tier = "none"
 path = ".ratchets/personal-data.json"
 [[e2e.rule]]
 tier = "none"
+path = ".ratchets/glossary.json"
+[[e2e.rule]]
+tier = "none"
 path = "LICENSE"
 [[e2e.rule]]
 tier = "none"
@@ -602,8 +605,7 @@ baseline = ".ratchets/glossary.json"
 # absolute local path, a personal email address, the owner's handle used as a value, or a word from
 # the machine-local term list, beyond .ratchets/personal-data.json. Counts may only shrink. Every
 # rule is on, so a term rule with no list to read (~/.config/personal-data/terms.toml, or the file
-# PERSONAL_DATA_TERMS names) is `unknown`, exit 3, never a pass; CI declares an empty list and
-# warns that the term rules are not checked there. The gate runs it through
+# PERSONAL_DATA_TERMS names) is `unknown`, exit 3, never a pass. The gate runs it through
 # scripts/personal_data_ratchet_gate.py. A finding is reported as file, line and rule, never the
 # matched text. Procedure + limits: project-scaffolding docs/personal-data-ratchet.md.
 # LICENSE is excluded: it names the copyright holder on purpose, and a team copy is published

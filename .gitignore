@@ -66,6 +66,3 @@ _local/
 
 # The app password hash (src/password.py)
 config/app_password.json
-
-# Local UI proof pages (screenshots); never committed.
-.proof/

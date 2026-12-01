@@ -19,7 +19,9 @@ from tests.e2e._surface import surface
 # says what was taken.
 _NO_CLIPBOARD_API = """() => {
   navigator.clipboard.writeText = () => Promise.reject(new Error('not a secure context'));
-  document.addEventListener('copy', () => { window.__copied = document.activeElement.value || ''; });
+  document.addEventListener('copy', () => {
+    window.__copied = document.activeElement.value || '';
+  });
 }"""
 
 

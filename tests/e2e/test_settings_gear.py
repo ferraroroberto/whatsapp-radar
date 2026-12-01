@@ -20,6 +20,7 @@ import pytest
 from playwright.sync_api import Page, Route, expect
 
 from tests.e2e._audit_runs import reset_page
+from tests.e2e._data_structure import walk_data_structure
 from tests.e2e._surface import surface
 
 pytestmark = [pytest.mark.smoke, pytest.mark.live_safe]
@@ -51,7 +52,7 @@ def _every_pane_has_theme_toggle_and_settings_gear(
 
 
 _GROUPS = ["Display", "Sources", "Google", "How messages are judged", "Alerts", "Maintenance",
-           "This install"]
+           "Data structure", "This install"]
 
 
 def _gear_opens_settings_with_its_groups(
@@ -82,6 +83,7 @@ def _gear_opens_settings_with_its_groups(
     expect(connection).to_be_hidden()
     assert dialog.locator("#settingsClose").evaluate_all(_UNPAINTED) == [_CLEAR]
     surface(page, "settings.dialog")
+    walk_data_structure(page, scaled)
     # Counts (#374), health and recent syncs (#373) live in each source's sheet.
     dialog.locator('[data-settings-sheet="source-whatsapp"]').click()
     sheet = page.locator("#sourceSheet")

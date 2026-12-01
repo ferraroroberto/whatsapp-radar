@@ -787,6 +787,7 @@ surfaces:
       - How messages are judged, with Classifier, the two Keyword rules rows, Gmail survey taxonomy and Instructions to the model
       - Alerts, with Delivery, Task-OS and Model hub
       - Maintenance, with Rebuild message cache
+      - Data structure, with Messages and Usage log
       - This install, with Passkeys and Build
     does:
       - a row shows its current value and opens its sheet
@@ -822,6 +823,8 @@ surfaces:
         via: Model hub
       - to: settings.rebuild
         via: Rebuild message cache
+      - to: settings.data-structure
+        via: the Data structure group
       - to: settings.passkeys
         via: Passkeys
 
@@ -907,6 +910,42 @@ surfaces:
     states:
       - a value that could not be read reads Not known
     why: the consent is a browser sign-in on the computer, so the sheet names the command and offers no button
+
+  - id: settings.data-structure
+    area: settings
+    title: Data structure group
+    root: data-surface
+    reach:
+      - the Data structure group in Settings
+    holds:
+      - "one row per database, Messages and Usage log, with how many tables it has or Unknown"
+    does:
+      - a row opens that database's sheet
+      - the files are read each time Settings opens, never on a poll
+    states:
+      - Checking while the answer is awaited, and the row opens nothing
+      - Unknown when the database could not be read, never an empty one
+    links:
+      - to: settings.data-structure-sheet
+        via: a database row
+
+  - id: settings.data-structure-sheet
+    area: settings
+    title: Data structure sheet
+    root: data-surface
+    reach:
+      - a row in the Data structure group
+    holds:
+      - the tables as a list or a diagram of their links
+      - one table with its neighbours, columns, links and indexes
+      - Copy Mermaid, and Try again when the database could not be read
+    does:
+      - a table opens with the tables it links to, and the back arrow returns to all tables
+      - the close button, Done and Esc close it
+    states:
+      - a declared link is solid, and one inferred from a column name is dashed and says so
+      - a database that could not be read says why
+    why: it shows how the data is built, never a row of it
 
   - id: settings.reconnect
     area: settings

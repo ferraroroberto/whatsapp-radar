@@ -110,9 +110,9 @@ The gate runs offline on sanitized fixtures. The static ratchet is the one excep
 
 ## CI expectations
 
-- No hosted workflow: the Mac nightly is the one CI. project-scaffolding's `nightly-mac` run reads `.fleet.toml` `[ci.nightly]` and checks `main` from a fresh `.venv` when it has moved since the last green night, and every Sunday. A PR or a push starts no run, so `/issue-finish` has none to wait on.
-- **Advisory, not a merge gate**: the local gate under `## Verification` is the per-change contract. A red night is reported as a `main's nightly gate is red` issue (label `ci-red-main`), which the next green night closes.
-- It runs the unit suite without `windows_only` tests, the e2e suite on WebKit with the iPhone projection and an iOS Simulator Safari smoke of `/`, on Python 3.12. A test that passes only on its retry counts as flaky, not red.
+- No hosted workflow: the Mac nightly (project-scaffolding's `nightly-mac`, configured by `.fleet.toml` `[ci.nightly]`) is the one CI. A PR or a push starts no run, so `/issue-finish` has none to wait on. When it runs and what it covers: [`docs/verification.md`](docs/verification.md).
+- **Advisory, not a merge gate**: the local gate under `## Verification` is the per-change contract. A red night shows up here as an open issue labelled `ci-red-main`.
+- A test that passes only on its retry counts as flaky, not red.
 - `windows_only` tests, Chromium, lint, type check and the ratchets run only in the local gate.
 
 ## Naming

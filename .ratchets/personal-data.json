@@ -3,7 +3,6 @@
   "entries": [
     {"key": ".env.example", "counts": {"term-app": 2}},
     {"key": ".fleet.toml", "counts": {"term-app": 2}},
-    {"key": ".github/workflows/main-gate-watch.yml", "counts": {"handle-default": 1}},
     {"key": "CLAUDE.md", "counts": {"user-path": 2}},
     {"key": "README.md", "counts": {"term-app": 3}},
     {"key": "app/tray/tray.py", "counts": {"term-app": 4}},

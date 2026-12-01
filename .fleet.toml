@@ -540,6 +540,9 @@ tier = "none"
 path = ".ratchets/personal-data.json"
 [[e2e.rule]]
 tier = "none"
+path = ".ratchets/glossary.json"
+[[e2e.rule]]
+tier = "none"
 path = "LICENSE"
 [[e2e.rule]]
 tier = "none"

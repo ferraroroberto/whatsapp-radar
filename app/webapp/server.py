@@ -87,6 +87,10 @@ _DAY_CACHE = "public, max-age=86400"
 _HASHED_SUFFIXES = {".js", ".css"}
 _DAY_CACHE_SUFFIXES = {".webmanifest", ".png", ".ico"}
 
+# `off` skips the once-per-start update check, which fetches (and, with auto-update on,
+# pulls) the checkout: the unit suite and the e2e instance boot apps that must never do either.
+STARTUP_UPDATE_ENV = "WR_STARTUP_UPDATE"
+
 
 # This process's build identity, captured once at module load.
 _BUILD_IDENTITY = build_identity()
@@ -186,10 +190,35 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Work still sent to the loop's default pool (Starlette's sync routes and file
     # responses) is timed too, so a request's Server-Timing names every pool it used.
     asyncio.get_running_loop().set_default_executor(default_executor())
+    # The once-per-start update check starts here and nowhere else: whether the framework
+    # fires a router's startup handlers beside a custom lifespan depends on its version,
+    # and a check that silently never starts reads `not-started` for the process's life.
+    if os.environ.get(STARTUP_UPDATE_ENV, "on").strip().lower() != "off":
+        for handler in app.state.update_check_handlers:
+            handler()
     yield
     probe = getattr(app.state, "source_probe", None)
     if probe is not None:
         probe.close()
+
+
+def _mount_restart(app: FastAPI) -> None:
+    """Mount the build readout's restart sheet and the startup update check.
+
+    The sheet runs this repo's own `tray.bat --restart`, behind the same bearer gate as
+    every other /api write.
+    """
+    restart = restart_router(
+        targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
+        status_dir=runtime_data_dir("whatsapp-radar") / "restart",
+        guard=require_authenticated,
+        startup_target="app",
+    )
+    # `_lifespan` runs the router's startup handlers itself (the update check), so the
+    # router keeps none for the framework to fire a second time or, switched off, at all.
+    app.state.update_check_handlers = tuple(restart.on_startup)
+    restart.on_startup.clear()
+    app.include_router(restart)
 
 
 def create_app() -> FastAPI:
@@ -261,13 +290,7 @@ def create_app() -> FastAPI:
     # Local-only view/tap log. No `dependencies`: BearerTokenMiddleware above
     # already gates every /api path, loopback bypass included.
     app.include_router(usage_router(app.state.usage_db_path))
-    # The build readout's restart sheet runs this repo's own `tray.bat --restart`,
-    # behind the same bearer gate as every other /api write.
-    app.include_router(restart_router(
-        targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
-        status_dir=runtime_data_dir("whatsapp-radar") / "restart",
-        guard=require_authenticated,
-    ))
+    _mount_restart(app)
 
     # The state of each Google grant for Settings: no token or path leaves the process.
     app.include_router(

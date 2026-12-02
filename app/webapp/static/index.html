@@ -49,6 +49,7 @@
   <link rel="stylesheet" href="/static/_vendored/build-watch/build-watch.css">
   <link rel="stylesheet" href="/static/_vendored/page-foot/page-foot.css">
   <link rel="stylesheet" href="/static/_vendored/page-foot/restart-sheet.css">
+  <link rel="stylesheet" href="/static/_vendored/auto-update/auto-update.css">
   <link rel="stylesheet" href="/static/_vendored/text-size/text-size.css">
   <link rel="stylesheet" href="/static/_vendored/segmented/segmented.css">
   <link rel="stylesheet" href="/static/_vendored/action-row/action-row.css">
@@ -563,6 +564,17 @@
           <span class="settings-row-label">Build</span>
           <span class="settings-row-value" data-value="build"></span>
         </div>
+        <!-- The vendored auto-update row: hidden until the server answers; the binder owns the switch. -->
+        <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Update automatically</span>
+            <span class="settings-row-hint" aria-live="polite" data-auto-update-hint>Pulls when the app starts</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Update automatically" data-auto-update-toggle data-track="settings.auto-update">
+            <span class="knob"></span><span class="toggle-label">OFF</span>
+          </button>
+        </label>
       </section>
     </div>
   </dialog>

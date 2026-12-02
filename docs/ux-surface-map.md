@@ -44,7 +44,7 @@ Walked 2026-11-18 against build `ee83c2c`, at widths 390, 1280, themes light, da
 
 | Area | Surfaces |
 |---|---|
-| [Chrome](#chrome) | 4 |
+| [Chrome](#chrome) | 5 |
 | [Home](#home) | 1 |
 | [Activity](#activity) | 11 |
 | [Inbox](#inbox) | 8 |
@@ -61,15 +61,16 @@ flowchart LR
   s0["Nav"]
   s1["Toast"]
   s2["Update banner"]
-  s3["Sign-in sheet"]
-  s4(["Home · Home"])
-  s5(["Activity · Activity"])
-  s16(["Inbox · Inbox"])
-  s24(["Family · Family"])
-  s0 -->|"Home tab"| s4
-  s0 -->|"Activity tab"| s5
-  s0 -->|"Inbox tab"| s16
-  s0 -->|"Family tab"| s24
+  s3["Startup update prompt"]
+  s4["Sign-in sheet"]
+  s5(["Home · Home"])
+  s6(["Activity · Activity"])
+  s17(["Inbox · Inbox"])
+  s25(["Family · Family"])
+  s0 -->|"Home tab"| s5
+  s0 -->|"Activity tab"| s6
+  s0 -->|"Inbox tab"| s17
+  s0 -->|"Family tab"| s25
 ```
 
 ### `chrome.nav` Nav
@@ -108,6 +109,19 @@ flowchart LR
 - **Does:** Reload loads the new build
 - **Why:** the vendored build-watch component builds it, so its id is fixed in the component and every fleet app lists it
 
+### `app.startup-update` Startup update prompt
+
+- **Root:** `data-surface`
+- **Reach:** appears once after the app starts, when the checkout is behind its remote or a requested update was not applied
+- **Holds:**
+  - the line Update available, Update downloaded or Not updated automatically with its reason
+  - a Pull and restart or Restart button, and a dismiss
+- **Does:**
+  - Pull and restart pulls the checkout, restarts the app and reloads on a confirmed new build
+  - the dismiss holds until the next start
+- **States:** not shown when the checkout is up to date or the check has not answered
+- **Why:** the vendored page-foot startup-update module builds it, so its id is fixed in the component and every fleet app lists it
+
 ### `shared.login` Sign-in sheet
 
 - **Root:** `data-surface`
@@ -121,17 +135,17 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s4["Home"]
+  s5["Home"]
   s0(["Nav · Chrome"])
-  s5(["Activity · Activity"])
-  s9(["Run sheet · Activity"])
-  s38(["Settings · Settings"])
-  s56(["Passkeys · Settings"])
-  s0 -->|"Home tab"| s4
-  s4 -->|"a source row, a Latest runs row, All activity or the status line"| s5
-  s4 -->|"a run named by the status line"| s9
-  s4 -->|"the gear"| s38
-  s4 -->|"the status line while the enrolment window is open"| s56
+  s6(["Activity · Activity"])
+  s10(["Run sheet · Activity"])
+  s39(["Settings · Settings"])
+  s57(["Passkeys · Settings"])
+  s0 -->|"Home tab"| s5
+  s5 -->|"a source row, a Latest runs row, All activity or the status line"| s6
+  s5 -->|"a run named by the status line"| s10
+  s5 -->|"the gear"| s39
+  s5 -->|"the status line while the enrolment window is open"| s57
 ```
 
 ### `home.pane` Home
@@ -165,40 +179,40 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s5["Activity"]
-  s6["Coverage gap row"]
-  s7["Self-skipped line"]
-  s8["Unpriced traffic row"]
-  s9["Run sheet"]
-  s10["Traffic run sheet"]
-  s11["Travel-block sweep section"]
-  s12["Gated sweep section"]
-  s13["Redacted raw payload"]
-  s14["Run now"]
-  s15["Filtered out"]
+  s6["Activity"]
+  s7["Coverage gap row"]
+  s8["Self-skipped line"]
+  s9["Unpriced traffic row"]
+  s10["Run sheet"]
+  s11["Traffic run sheet"]
+  s12["Travel-block sweep section"]
+  s13["Gated sweep section"]
+  s14["Redacted raw payload"]
+  s15["Run now"]
+  s16["Filtered out"]
   s0(["Nav · Chrome"])
-  s4(["Home · Home"])
-  s38(["Settings · Settings"])
-  s24(["Family · Family"])
-  s37(["Travel blocks · Family"])
-  s0 -->|"Activity tab"| s5
-  s4 -->|"a source row, a Latest runs row, All activity or the status line"| s5
-  s4 -->|"a run named by the status line"| s9
-  s5 -->|"a run row"| s9
-  s5 -->|"Run now"| s14
-  s5 -->|"the Filtered out fold row"| s15
-  s5 -->|"a connector outage in Messages"| s6
-  s5 -->|"Calendar or Traffic with self-skipped runs"| s7
-  s5 -->|"a Traffic day with unpriced legs"| s8
-  s5 -->|"the gear"| s38
-  s9 -->|"a Traffic run"| s10
-  s9 -->|"a calendar sync that ran a sweep"| s11
-  s9 -->|"a calendar sync whose sweep was gated"| s12
-  s9 -->|"the raw payload of a calendar sync"| s13
-  s14 -->|"Run"| s9
-  s15 -->|"a decision row"| s9
-  s24 -->|"Check now"| s5
-  s37 -->|"a sweep, which runs as a calendar sync"| s5
+  s5(["Home · Home"])
+  s39(["Settings · Settings"])
+  s25(["Family · Family"])
+  s38(["Travel blocks · Family"])
+  s0 -->|"Activity tab"| s6
+  s5 -->|"a source row, a Latest runs row, All activity or the status line"| s6
+  s5 -->|"a run named by the status line"| s10
+  s6 -->|"a run row"| s10
+  s6 -->|"Run now"| s15
+  s6 -->|"the Filtered out fold row"| s16
+  s6 -->|"a connector outage in Messages"| s7
+  s6 -->|"Calendar or Traffic with self-skipped runs"| s8
+  s6 -->|"a Traffic day with unpriced legs"| s9
+  s6 -->|"the gear"| s39
+  s10 -->|"a Traffic run"| s11
+  s10 -->|"a calendar sync that ran a sweep"| s12
+  s10 -->|"a calendar sync whose sweep was gated"| s13
+  s10 -->|"the raw payload of a calendar sync"| s14
+  s15 -->|"Run"| s10
+  s16 -->|"a decision row"| s10
+  s25 -->|"Check now"| s6
+  s38 -->|"a sweep, which runs as a calendar sync"| s6
 ```
 
 ### `activity.pane` Activity
@@ -366,27 +380,27 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s16["Inbox"]
-  s17["Worth a look"]
-  s18["Filters and sort"]
-  s19["Chat sheet"]
-  s20["Chat menu"]
-  s21["Rename prompt"]
-  s22["Link panel"]
-  s23["Link picker"]
+  s17["Inbox"]
+  s18["Worth a look"]
+  s19["Filters and sort"]
+  s20["Chat sheet"]
+  s21["Chat menu"]
+  s22["Rename prompt"]
+  s23["Link panel"]
+  s24["Link picker"]
   s0(["Nav · Chrome"])
-  s38(["Settings · Settings"])
-  s0 -->|"Inbox tab"| s16
-  s16 -->|"Filters and sort"| s18
-  s16 -->|"a chat row"| s19
-  s16 -->|"a Worth a look hit"| s17
-  s16 -->|"the gear"| s38
-  s17 -->|"a hit row"| s19
-  s19 -->|"the menu button"| s20
-  s19 -->|"Link chats"| s22
-  s20 -->|"Rename"| s21
-  s20 -->|"Link chats"| s22
-  s22 -->|"Link to a parent, Change parent"| s23
+  s39(["Settings · Settings"])
+  s0 -->|"Inbox tab"| s17
+  s17 -->|"Filters and sort"| s19
+  s17 -->|"a chat row"| s20
+  s17 -->|"a Worth a look hit"| s18
+  s17 -->|"the gear"| s39
+  s18 -->|"a hit row"| s20
+  s20 -->|"the menu button"| s21
+  s20 -->|"Link chats"| s23
+  s21 -->|"Rename"| s22
+  s21 -->|"Link chats"| s23
+  s23 -->|"Link to a parent, Change parent"| s24
 ```
 
 ### `inbox.pane` Inbox
@@ -528,39 +542,39 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s24["Family"]
-  s25["Family rule sheet"]
-  s26["Calendars"]
-  s27["Who's on duty"]
-  s28["Kids home by"]
-  s29["Childcare windows"]
-  s30["Quiet hours"]
-  s31["Calendar sync"]
-  s32["Ask for missing locations"]
-  s33["Traffic checks"]
-  s34["Check every"]
-  s35["Significant delay"]
-  s36["Skip train commutes"]
-  s37["Travel blocks"]
+  s25["Family"]
+  s26["Family rule sheet"]
+  s27["Calendars"]
+  s28["Who's on duty"]
+  s29["Kids home by"]
+  s30["Childcare windows"]
+  s31["Quiet hours"]
+  s32["Calendar sync"]
+  s33["Ask for missing locations"]
+  s34["Traffic checks"]
+  s35["Check every"]
+  s36["Significant delay"]
+  s37["Skip train commutes"]
+  s38["Travel blocks"]
   s0(["Nav · Chrome"])
-  s5(["Activity · Activity"])
-  s38(["Settings · Settings"])
-  s0 -->|"Family tab"| s24
-  s24 -->|"Calendars"| s26
-  s24 -->|"Who's on duty"| s27
-  s24 -->|"Kids home by"| s28
-  s24 -->|"Childcare windows"| s29
-  s24 -->|"Quiet hours"| s30
-  s24 -->|"Calendar sync"| s31
-  s24 -->|"Ask for missing locations"| s32
-  s24 -->|"Traffic checks"| s33
-  s24 -->|"Check every"| s34
-  s24 -->|"Significant delay"| s35
-  s24 -->|"Skip train commutes"| s36
-  s24 -->|"Travel blocks"| s37
-  s24 -->|"Check now"| s5
-  s24 -->|"the gear"| s38
-  s37 -->|"a sweep, which runs as a calendar sync"| s5
+  s6(["Activity · Activity"])
+  s39(["Settings · Settings"])
+  s0 -->|"Family tab"| s25
+  s25 -->|"Calendars"| s27
+  s25 -->|"Who's on duty"| s28
+  s25 -->|"Kids home by"| s29
+  s25 -->|"Childcare windows"| s30
+  s25 -->|"Quiet hours"| s31
+  s25 -->|"Calendar sync"| s32
+  s25 -->|"Ask for missing locations"| s33
+  s25 -->|"Traffic checks"| s34
+  s25 -->|"Check every"| s35
+  s25 -->|"Significant delay"| s36
+  s25 -->|"Skip train commutes"| s37
+  s25 -->|"Travel blocks"| s38
+  s25 -->|"Check now"| s6
+  s25 -->|"the gear"| s39
+  s38 -->|"a sweep, which runs as a calendar sync"| s6
 ```
 
 ### `family.pane` Family
@@ -720,51 +734,51 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s38["Settings"]
-  s39["Large text"]
-  s40["Settings sheet"]
-  s41["Source sheet"]
-  s42["Google connection"]
-  s43["Google connection sheet"]
-  s44["Data structure group"]
-  s45["Data structure sheet"]
-  s46["Reconnect WhatsApp"]
-  s47["Classifier"]
-  s48["Keyword rules for WhatsApp"]
-  s49["Keyword rules for Gmail"]
-  s50["Gmail survey taxonomy"]
-  s51["Instructions to the model"]
-  s52["Delivery"]
-  s53["Task-OS"]
-  s54["Model hub"]
-  s55["Rebuild cache"]
-  s56["Passkeys"]
-  s4(["Home · Home"])
-  s5(["Activity · Activity"])
-  s16(["Inbox · Inbox"])
-  s24(["Family · Family"])
-  s4 -->|"the gear"| s38
-  s4 -->|"the status line while the enrolment window is open"| s56
-  s5 -->|"the gear"| s38
-  s16 -->|"the gear"| s38
-  s24 -->|"the gear"| s38
-  s38 -->|"Text size, Large"| s39
-  s38 -->|"WhatsApp, Gmail or Calendar"| s41
-  s38 -->|"the Google group"| s42
-  s38 -->|"Classifier"| s47
-  s38 -->|"Keyword rules, WhatsApp"| s48
-  s38 -->|"Keyword rules, Gmail"| s49
-  s38 -->|"Gmail survey taxonomy"| s50
-  s38 -->|"Instructions to the model"| s51
-  s38 -->|"Delivery"| s52
-  s38 -->|"Task-OS"| s53
-  s38 -->|"Model hub"| s54
-  s38 -->|"Rebuild message cache"| s55
-  s38 -->|"the Data structure group"| s44
-  s38 -->|"Passkeys"| s56
-  s41 -->|"Reconnect"| s46
-  s42 -->|"a Google row"| s43
-  s44 -->|"a database row"| s45
+  s39["Settings"]
+  s40["Large text"]
+  s41["Settings sheet"]
+  s42["Source sheet"]
+  s43["Google connection"]
+  s44["Google connection sheet"]
+  s45["Data structure group"]
+  s46["Data structure sheet"]
+  s47["Reconnect WhatsApp"]
+  s48["Classifier"]
+  s49["Keyword rules for WhatsApp"]
+  s50["Keyword rules for Gmail"]
+  s51["Gmail survey taxonomy"]
+  s52["Instructions to the model"]
+  s53["Delivery"]
+  s54["Task-OS"]
+  s55["Model hub"]
+  s56["Rebuild cache"]
+  s57["Passkeys"]
+  s5(["Home · Home"])
+  s6(["Activity · Activity"])
+  s17(["Inbox · Inbox"])
+  s25(["Family · Family"])
+  s5 -->|"the gear"| s39
+  s5 -->|"the status line while the enrolment window is open"| s57
+  s6 -->|"the gear"| s39
+  s17 -->|"the gear"| s39
+  s25 -->|"the gear"| s39
+  s39 -->|"Text size, Large"| s40
+  s39 -->|"WhatsApp, Gmail or Calendar"| s42
+  s39 -->|"the Google group"| s43
+  s39 -->|"Classifier"| s48
+  s39 -->|"Keyword rules, WhatsApp"| s49
+  s39 -->|"Keyword rules, Gmail"| s50
+  s39 -->|"Gmail survey taxonomy"| s51
+  s39 -->|"Instructions to the model"| s52
+  s39 -->|"Delivery"| s53
+  s39 -->|"Task-OS"| s54
+  s39 -->|"Model hub"| s55
+  s39 -->|"Rebuild message cache"| s56
+  s39 -->|"the Data structure group"| s45
+  s39 -->|"Passkeys"| s57
+  s42 -->|"Reconnect"| s47
+  s43 -->|"a Google row"| s44
+  s45 -->|"a database row"| s46
 ```
 
 ### `settings.page` Settings
@@ -779,10 +793,11 @@ flowchart LR
   - Alerts, with Delivery, Task-OS and Model hub
   - Maintenance, with Rebuild message cache
   - Data structure, with Messages and Usage log
-  - This install, with Passkeys and Build
+  - This install, with Update automatically, Passkeys and Build
 - **Does:**
   - a row shows its current value and opens its sheet
   - Text size applies at once
+  - the Update automatically switch saves on tap
   - the close button and Esc return to the tab underneath
 - **States:** a value that needs attention, such as Bot token not set or Not configured, is marked in the row
 - **Phone:** a full-screen page
@@ -996,8 +1011,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s57["Closing a sheet"]
-  s58["Nav keys"]
+  s58["Closing a sheet"]
+  s59["Nav keys"]
 ```
 
 ### `keys.dialogs` Closing a sheet

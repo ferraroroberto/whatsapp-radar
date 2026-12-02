@@ -71,6 +71,7 @@ from src.request_timing import RequestTimingMiddleware, default_executor
 from src.runtime_data import runtime_data_dir, runtime_db_path
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import (
+    IMMUTABLE_CACHE_CONTROL,
     asset_hash_for,
     compute_asset_hashes,
     fleet_hash_of,
@@ -82,7 +83,6 @@ from src.webauthn_gate import WebAuthnGate
 
 _log = logging.getLogger(__name__)
 
-_LONG_CACHE = "public, max-age=31536000, immutable"
 _DAY_CACHE = "public, max-age=86400"
 _HASHED_SUFFIXES = {".js", ".css"}
 _DAY_CACHE_SUFFIXES = {".webmanifest", ".png", ".ico"}
@@ -132,12 +132,12 @@ class _VersionedStatic(StaticFiles):
                 content=rewritten,
                 status_code=status_code,
                 media_type=media_type or "text/javascript",
-                headers={"Cache-Control": _LONG_CACHE},
+                headers={"Cache-Control": IMMUTABLE_CACHE_CONTROL},
             )
 
         response = super().file_response(full_path, stat_result, scope, status_code)
         if suffix in _HASHED_SUFFIXES:
-            response.headers["Cache-Control"] = _LONG_CACHE
+            response.headers["Cache-Control"] = IMMUTABLE_CACHE_CONTROL
         elif suffix in _DAY_CACHE_SUFFIXES:
             response.headers["Cache-Control"] = _DAY_CACHE
         return response
@@ -180,6 +180,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     # The first Activity-tab read otherwise pays for every run.json on disk, which
     # on a cold file cache took ~3 s; reading them here makes it a stat-only pass.
     app.state.runs_warm_task = asyncio.create_task(_warm_runs_listing())
+    # Background thread: a cold build downloads esbuild, so start-up never waits on it.
+    if app.state.js_bundle is not None:
+        app.state.js_bundle.start()
     # Work still sent to the loop's default pool (Starlette's sync routes and file
     # responses) is timed too, so a request's Server-Timing names every pool it used.
     asyncio.get_running_loop().set_default_executor(default_executor())
@@ -225,6 +228,13 @@ def create_app() -> FastAPI:
             len(asset_hashes),
         )
 
+    app.state.js_bundle = misc.build_js_bundle_host(
+        Path(app.state.db_path).parent, app.state.asset_fleet_hash
+    )
+    app.state.shell_cache = None
+    # Ahead of the /static mount, which would answer `/static/js-bundle/…` with a 404.
+    app.include_router(misc.router)
+
     if STATIC_DIR.exists():
         app.mount(
             "/static",
@@ -238,7 +248,6 @@ def create_app() -> FastAPI:
         identity=_BUILD_IDENTITY,
         extra={"asset_hash": asset_hash_for(asset_hashes, "styles.css") or ""},
     ))
-    app.include_router(misc.router)
     app.include_router(auth.router)
     app.include_router(webauthn.router)
     app.include_router(dashboard.router)

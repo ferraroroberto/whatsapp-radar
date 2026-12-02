@@ -35,6 +35,9 @@ _HASHED_SUFFIXES = (".js", ".css")
 # immutable per upstream version — their URLs never change).
 _SKIP_DIRS = ("vendor",)
 
+#: ``Cache-Control`` of anything whose URL carries the fleet hash.
+IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
+
 # ``import ... from './foo.js'`` or ``'../dir/foo.js'`` — captures the whole
 # quoted relative specifier (any number of ``./``/``../`` segments and
 # subdirectories), not just a bare root-level filename, so a vendored
@@ -51,6 +54,13 @@ _JS_IMPORT_RE = re.compile(
 # excludes it.
 _INDEX_ASSET_RE = re.compile(
     r"""(href|src)=(['"])/static/([\w\-./]+\.(?:css|js))(\?v=[^'"]*)?(['"])"""
+)
+
+# An ``href`` / ``src`` into the built ES-module bundle (``src/js_bundle.py``): the entry
+# script and the preload links. Its files are not on disk, so the hash map has no key for
+# them; they take the fleet hash the bundle's own chunk imports carry.
+_BUNDLE_ASSET_RE = re.compile(
+    r"""(href|src)=(['"])/static/(js-bundle/[\w\-.]+\.js)(\?v=[^'"]*)?(['"])"""
 )
 
 # ``<!-- @include name.html -->`` on its own line in index.html: a partial that
@@ -167,7 +177,8 @@ def rewrite_index_html(body: str, hashes: dict[str, str]) -> str:
     ``_vendored/nav/nav-tabs.css``) since it maps directly onto a ``hashes``
     key — no resolution needed, unlike a relative JS import. Same
     robustness rules as :func:`rewrite_js_imports` — unknown files pass
-    through unchanged; existing version queries are replaced.
+    through unchanged; existing version queries are replaced. The built bundle's
+    ``/static/js-bundle/`` links, which have no file to hash, take the fleet hash.
     """
     if not hashes:
         return body
@@ -179,7 +190,12 @@ def rewrite_index_html(body: str, hashes: dict[str, str]) -> str:
             return match.group(0)
         return f"{attr}={quote_open}/static/{relpath}?v={stamp}{quote_close}"
 
-    return _INDEX_ASSET_RE.sub(_sub, body)
+    stamped = _INDEX_ASSET_RE.sub(_sub, body)
+    fleet_hash = fleet_hash_of(hashes)
+    return _BUNDLE_ASSET_RE.sub(
+        lambda m: f"{m.group(1)}={m.group(2)}/static/{m.group(3)}?v={fleet_hash}{m.group(5)}",
+        stamped,
+    )
 
 
 def asset_hash_for(hashes: dict[str, str], name: str) -> str | None:

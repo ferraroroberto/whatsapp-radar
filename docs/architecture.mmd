@@ -30,7 +30,7 @@ flowchart TB
   TRAYPY --> CLOUDFLARED
 
   subgraph webapp["app/webapp/ — FastAPI + vanilla-JS PWA (:8455)"]
-    SERVER["server.py — app assembly, static mount"]
+    SERVER["server.py — app assembly, static mount,\nES-module bundle host (src/js_bundle.py)"]
     MANAGER["manager.py — WebappManager (start/stop/restart)"]
     MIDDLEWARE["middleware.py — bearer-token gate"]
     GZIP["src/compression.py — vendored stream-safe gzip\n(outermost layer; skips audio, event and MJPEG streams)"]

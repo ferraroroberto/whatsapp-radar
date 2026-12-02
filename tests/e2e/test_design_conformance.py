@@ -125,7 +125,7 @@ def _gear(page: Page) -> Locator:
 def _open(page: Page, name: str | None) -> str:
     """Show the pane (or the Settings dialog when ``name`` is None); return its selector."""
     if name is None:
-        _gear(page).click()
+        _open_settings(page)
         return "#settingsDialog"
     if name == _FAMILY_SHEET:
         page.locator("#tabFamily").click()
@@ -158,10 +158,48 @@ def _measure_all(page: Page) -> dict[str, list[list]]:
     return sizes
 
 
+# Settings re-reads the Google connection on every open, and that group swaps its
+# trailing item from a plain value ("Checking…") to a status chip when the answer
+# lands, two different font sizes. This stands in for the endpoint so a test
+# decides when the answer lands: `late` holds it past any measurement, `now`
+# settles it before the page returns control.
+_GOOGLE_READ = """() => {
+    const real = window.fetch.bind(window);
+    window.__googleRead = 'now';
+    window.fetch = (url, init) => {
+        if (!String(url).includes('/api/google/connection')) return real(url, init);
+        // Only status, ok and json() are read, and a plain object resolves in
+        // microtasks, so `now` is settled before the click returns to the test.
+        const body = {connections: [{id: 'gmail', label: 'Gmail', state: 'missing'}]};
+        const answer = () => ({status: 200, ok: true, json: () => Promise.resolve(body)});
+        return window.__googleRead === 'late'
+            ? new Promise((resolve) => setTimeout(() => resolve(answer()), 800))
+            : Promise.resolve(answer());
+    };
+}"""
+_GOOGLE_ROWS = "#googleConnection .google-connection-row"
+
+
+def _open_settings(page: Page) -> None:
+    """Open Settings and wait for the Google group to show its answer, not "Checking…"."""
+    _gear(page).click()
+    expect(page.locator(_GOOGLE_ROWS).first).to_be_visible()
+    expect(page.locator(f'{_GOOGLE_ROWS}[data-state="checking"]')).to_have_count(0)
+
+
 def _large_scales_every_view(page: Page, scaled: Callable[[float], int]) -> None:
+    page.evaluate(_GOOGLE_READ)
     _measure_all(page)  # warm-up: lazy panes fetch on first visit, so the DOM settles
     page.wait_for_timeout(scaled(1_000))
+    # Default's answer is held back and Large's is instant: a measurement that
+    # does not wait for the answer pairs a "Checking…" value with a chip.
+    page.evaluate("window.__googleRead = 'late'")
     default = _measure_all(page)
+    page.evaluate("window.__googleRead = 'now'")
+    # Reads in flight are shared, so let the held answer land before Large opens Settings.
+    page.wait_for_function(
+        "() => !document.querySelector('#googleConnection [data-state=\"checking\"]')"
+    )
 
     # Switch through the real control, in Settings. The segmented track is a
     # fixed control height, so the Large step grows its labels, not the track.

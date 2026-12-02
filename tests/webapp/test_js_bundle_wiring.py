@@ -83,12 +83,17 @@ def test_the_shell_loads_the_bundle_once_it_is_built(monkeypatch: pytest.MonkeyP
     assert _preloads(client.get("/").text)[0] == f"/static/{SHELL_ENTRY}{stamp}"
     host.bundle = _bundle()
     html = client.get("/").text
-    assert _preloads(html) == [f"/static/{BUNDLE_DIR}/main.js{stamp}", f"/static/{BUNDLE_DIR}/{CHUNK}{stamp}"]
+    assert _preloads(html) == [
+        f"/static/{BUNDLE_DIR}/main.js{stamp}",
+        f"/static/{BUNDLE_DIR}/{CHUNK}{stamp}",
+    ]
     assert f'<script type="module" src="/static/{BUNDLE_DIR}/main.js{stamp}"></script>' in html
     assert f'src="/static/{SHELL_ENTRY}' not in html
 
 
-def test_the_bundle_landing_is_a_new_page_for_a_revalidating_phone(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_bundle_landing_is_a_new_page_for_a_revalidating_phone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.delenv(JS_BUNDLE_ENV)
     app = _app()
     client = _client(app)
@@ -97,7 +102,9 @@ def test_the_bundle_landing_is_a_new_page_for_a_revalidating_phone(monkeypatch: 
     assert client.get("/", headers={"If-None-Match": before}).status_code == 200
 
 
-def test_the_bundle_route_serves_a_built_file_and_answers_404_otherwise(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_bundle_route_serves_a_built_file_and_answers_404_otherwise(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.delenv(JS_BUNDLE_ENV)
     app = _app()
     client = _client(app)
@@ -106,7 +113,8 @@ def test_the_bundle_route_serves_a_built_file_and_answers_404_otherwise(monkeypa
     hit = client.get(f"/static/{BUNDLE_DIR}/{CHUNK}")
     assert hit.status_code == 200 and hit.content == b"/* shared */"
     assert hit.headers["cache-control"] == "public, max-age=31536000, immutable"
-    assert client.get(f"/static/{BUNDLE_DIR}/main.js.map").headers["content-type"].startswith("application/json")
+    source_map = client.get(f"/static/{BUNDLE_DIR}/main.js.map")
+    assert source_map.headers["content-type"].startswith("application/json")
     assert client.get(f"/static/{BUNDLE_DIR}/missing.js").status_code == 404
     # The ordinary static mount still answers its own paths.
     assert client.get(f"/static/{SHELL_ENTRY}").status_code == 200
@@ -119,7 +127,12 @@ def test_the_bundle_host_is_off_by_switch_and_caches_beside_the_database(
     assert build_js_bundle_host(tmp_path, "abc") is None
     monkeypatch.setenv(JS_BUNDLE_ENV, "on")
     seen: list[tuple] = []
-    monkeypatch.setattr(misc, "JsBundleHost", lambda *args, **kwargs: seen.append((args, kwargs)) or "host")
+
+    def fake_host(*args: object, **kwargs: object) -> str:
+        seen.append((args, kwargs))
+        return "host"
+
+    monkeypatch.setattr(misc, "JsBundleHost", fake_host)
     assert build_js_bundle_host(tmp_path, "abc") == "host"
     (static_dir, cache_root, fleet_hash), kwargs = seen[0]
     assert (static_dir, cache_root, fleet_hash) == (STATIC_DIR, tmp_path / BUNDLE_DIR, "abc")
@@ -145,6 +158,7 @@ def test_no_module_resolves_a_relative_file_against_its_own_url() -> None:
     hits = [
         path.relative_to(STATIC_DIR).as_posix()
         for path in sorted(STATIC_DIR.rglob("*.js"))
-        if "_vendored" not in path.parts and relative_to_self.search(path.read_text(encoding="utf-8"))
+        if "_vendored" not in path.parts
+        and relative_to_self.search(path.read_text(encoding="utf-8"))
     ]
     assert hits == []

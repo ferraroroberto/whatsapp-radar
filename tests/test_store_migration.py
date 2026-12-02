@@ -505,3 +505,44 @@ def test_connect_migrates_sync_log_source_status(tmp_path: Path) -> None:
         conn2.close()
     finally:
         conn.close()
+
+
+def test_connect_skips_the_bootstrap_once_the_database_is_current(tmp_path: Path) -> None:
+    db = tmp_path / "current.sqlite3"
+    store.connect(db).close()
+
+    # Drop an object the bootstrap creates; a bootstrap-skipping reopen leaves it
+    # dropped, which is how this proves the schema script did not run again.
+    raw = sqlite3.connect(db)
+    assert raw.execute("PRAGMA user_version").fetchone()[0] != 0
+    raw.execute("DROP INDEX idx_review_runs_kind_id")
+    raw.commit()
+    raw.close()
+
+    conn = store.connect(db)
+    try:
+        names = {row["name"] for row in conn.execute("PRAGMA index_list(review_runs)")}
+        assert "idx_review_runs_kind_id" not in names
+    finally:
+        conn.close()
+
+
+def test_connect_reruns_the_bootstrap_when_the_recorded_version_is_stale(
+    tmp_path: Path,
+) -> None:
+    db = tmp_path / "stale.sqlite3"
+    store.connect(db).close()
+
+    raw = sqlite3.connect(db)
+    raw.execute("DROP INDEX idx_review_runs_kind_id")
+    raw.execute("PRAGMA user_version=1")
+    raw.commit()
+    raw.close()
+
+    conn = store.connect(db)
+    try:
+        names = {row["name"] for row in conn.execute("PRAGMA index_list(review_runs)")}
+        assert "idx_review_runs_kind_id" in names
+        assert conn.execute("PRAGMA user_version").fetchone()[0] != 1
+    finally:
+        conn.close()

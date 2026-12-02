@@ -32,6 +32,7 @@ import logging
 import mimetypes
 import os
 import sqlite3
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -43,6 +44,7 @@ from starlette.types import Scope
 
 from app.webapp import runs
 from app.webapp.middleware import BearerTokenMiddleware, require_authenticated
+from app.webapp.pools import HOT_POLL, run_in
 from app.webapp.routers import (
     audit,
     auth,
@@ -141,6 +143,20 @@ class _VersionedStatic(StaticFiles):
         return response
 
 
+async def _warm_runs_listing() -> None:
+    """Fill the run-listing cache in the background so startup never waits on the disk.
+
+    Best-effort: a failure only means the first request pays the read itself.
+    """
+    started = time.perf_counter()
+    try:
+        await run_in(HOT_POLL, runs.list_runs, runs.RETENTION_PER_KIND)
+    except OSError as exc:
+        _log.warning(f"⚠️ run-listing warm-up failed: {exc}")
+        return
+    _log.info(f"ℹ️ run listing warmed in {(time.perf_counter() - started) * 1000:.0f} ms")
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Sweep any pre-existing backlog once at startup — post-run pruning
@@ -161,6 +177,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             conn.close()
     except sqlite3.Error as exc:
         _log.warning(f"⚠️ startup stale-run reconcile failed: {exc}")
+    # The first Activity-tab read otherwise pays for every run.json on disk, which
+    # on a cold file cache took ~3 s; reading them here makes it a stat-only pass.
+    app.state.runs_warm_task = asyncio.create_task(_warm_runs_listing())
     # Work still sent to the loop's default pool (Starlette's sync routes and file
     # responses) is timed too, so a request's Server-Timing names every pool it used.
     asyncio.get_running_loop().set_default_executor(default_executor())

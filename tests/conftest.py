@@ -19,6 +19,9 @@ from tests.helpers import ingest_all
 # (whose module-level `create_app()` attaches the file logger) — so the suite never
 # writes into the real `webapp/` log directory (#351). Empty string disables it.
 os.environ.setdefault("WR_LOG_DIR", "")
+# No test process builds the ES-module bundle (a Node build per app boot): the page serves
+# the separate modules unless a test switches the build on itself.
+os.environ.setdefault("WR_JS_BUNDLE", "off")
 
 # The login password hash (src/password.py) is read on every login, so a run
 # must never see the live config/app_password.json: point it at a file that

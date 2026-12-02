@@ -98,6 +98,20 @@ def _reachable(port: int, *, timeout: float = 0.3) -> bool:
         return False
 
 
+def _bundle_served(port: int, *, timeout: float = 5.0) -> bool:
+    """Whether the shell already loads the ES-module bundle.
+
+    The build runs on a background thread and the page serves the separate modules until
+    it lands, so a story that walked a page earlier would walk a different page shape than
+    every later one.
+    """
+    try:
+        shell = pooled_request("GET", f"http://127.0.0.1:{port}/", timeout=timeout)
+    except requests.RequestException:
+        return False
+    return "/static/js-bundle/main.js" in shell.text
+
+
 def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
@@ -311,6 +325,9 @@ def disposable_env(db_dir: Path) -> dict[str, str]:
     env["WR_CONNECTOR"] = "fixture"
     env["WR_NOTIFIER"] = "none"
     env["WR_SOURCES"] = "whatsapp"
+    # tests/conftest.py switches the ES-module bundle off for the unit suite and this
+    # env is copied from it; the page a person gets is the bundled one.
+    env["WR_JS_BUNDLE"] = "on"
     # Never read the developer's real WhatsApp data: point the autobooted app at
     # a throwaway empty DB (Dashboard metrics render as zeros). Honors the
     # project's hard privacy rule — e2e runs only against sanitized/empty state.
@@ -403,6 +420,14 @@ def base_url() -> Iterator[str]:
             raise RuntimeError(
                 f"webapp did not become ready within {ready_budget:.0f}s"
             )
+        # A cold build downloads esbuild once per machine, so the bound is generous.
+        bundle_deadline = time.time() + 180 * _timeout_scale()
+        while not _bundle_served(port):
+            if proc.poll() is not None or time.time() > bundle_deadline:
+                raise RuntimeError(
+                    "webapp did not bundle its ES modules in time (is Node on PATH?)"
+                )
+            time.sleep(0.25)
         logger.info(
             "driving disposable autoboot webapp at http://127.0.0.1:%s", port
         )

@@ -30,6 +30,8 @@
   <link rel="apple-touch-icon" href="/static/icon-180.png">
   <link rel="icon" href="/static/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="/static/icon-512.png">
+  <!-- The server writes one modulepreload link per module the entry needs (the bundle's chunks once built, else the source modules), so the whole graph is fetched at once. -->
+  <!-- @modulepreload main.js -->
   <link rel="stylesheet" href="/static/_vendored/color-scheme/color-scheme.css">
   <link rel="stylesheet" href="/static/_vendored/nav/nav-tabs.css">
   <link rel="stylesheet" href="/static/_vendored/card/card.css">

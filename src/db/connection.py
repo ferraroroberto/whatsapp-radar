@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import zlib
 from datetime import UTC, datetime
+from functools import cache
 from pathlib import Path
 
 from src.models import StoredMessage
@@ -139,10 +141,31 @@ def connect(db_path: Path) -> sqlite3.Connection:
     # while staying durable enough for a local single-writer store.
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
-    conn.executescript(_SCHEMA_PATH.read_text(encoding="utf-8"))
-    _migrate(conn)
-    conn.commit()
+    # The schema script and migrations are idempotent but cost a full re-parse on
+    # every call, and the webapp opens one connection per request. The database
+    # records the fingerprint it was last brought to, so only a changed schema or
+    # migration (or a legacy database, version 0) pays for them.
+    fingerprint = _schema_fingerprint()
+    if conn.execute("PRAGMA user_version").fetchone()[0] != fingerprint:
+        conn.executescript(_SCHEMA_PATH.read_text(encoding="utf-8"))
+        _migrate(conn)
+        conn.commit()
+        # PRAGMA takes no bound parameter; the value is an int we computed.
+        conn.execute(f"PRAGMA user_version={fingerprint}")
     return conn
+
+
+@cache
+def _schema_fingerprint() -> int:
+    """A positive 31-bit hash of everything that shapes the on-disk schema.
+
+    Hashing the schema script and this module (the column lists and migration
+    code) means no hand-maintained version number that an edit can forget to
+    bump: any change here re-runs the bootstrap once per database.
+    """
+    digest = zlib.crc32(_SCHEMA_PATH.read_bytes())
+    digest = zlib.crc32(Path(__file__).read_bytes(), digest)
+    return (digest & 0x7FFFFFFF) or 1
 
 
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:

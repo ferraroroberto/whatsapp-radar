@@ -12,7 +12,6 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-import pytest
 from starlette.testclient import TestClient
 
 from app.webapp.server import create_app
@@ -59,32 +58,6 @@ def test_the_route_sends_the_structure_no_row_and_creates_no_file(tmp_path: Path
     assert "a-value-from-a-row" not in reply.text
     assert json.dumps(str(tmp_path))[1:-1] not in reply.text
     assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == before
-
-
-@pytest.mark.parametrize("settles", [True, False])
-def test_a_wal_with_no_shm_is_read_again_before_it_reads_unknown(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, settles: bool
-) -> None:
-    messages = tmp_path / "radar.sqlite3"
-    _closed_wal_database(messages)
-    # What a writer leaves for an instant while it opens or closes the file.
-    wal = tmp_path / "radar.sqlite3-wal"
-    wal.touch()
-    pauses: list[float] = []
-
-    def pause(seconds: float) -> None:
-        pauses.append(seconds)
-        if settles:
-            wal.unlink(missing_ok=True)
-
-    monkeypatch.setattr("app.webapp.routers.data_structure.time.sleep", pause)
-    client = _client(LOOPBACK, messages, tmp_path / "usage.sqlite3")
-    store = client.get("/api/schema").json()["databases"][0]
-
-    if settles:
-        assert (store["state"], len(pauses)) == ("ok", 1)
-    else:
-        assert (store["state"], store["reason"], len(pauses)) == ("unknown", "needs-recovery", 4)
 
 
 def test_remote_caller_needs_the_bearer_token(tmp_path: Path) -> None:

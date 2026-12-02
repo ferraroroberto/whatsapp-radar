@@ -121,6 +121,22 @@ surfaces:
       - Reload loads the new build
     why: the vendored build-watch component builds it, so its id is fixed in the component and every fleet app lists it
 
+  - id: app.startup-update
+    area: chrome
+    title: Startup update prompt
+    root: data-surface
+    reach:
+      - appears once after the app starts, when the checkout is behind its remote or a requested update was not applied
+    holds:
+      - the line Update available, Update downloaded or Not updated automatically with its reason
+      - a Pull and restart or Restart button, and a dismiss
+    does:
+      - Pull and restart pulls the checkout, restarts the app and reloads on a confirmed new build
+      - the dismiss holds until the next start
+    states:
+      - not shown when the checkout is up to date or the check has not answered
+    why: the vendored page-foot startup-update module builds it, so its id is fixed in the component and every fleet app lists it
+
   - id: shared.login
     area: chrome
     title: Sign-in sheet
@@ -788,10 +804,11 @@ surfaces:
       - Alerts, with Delivery, Task-OS and Model hub
       - Maintenance, with Rebuild message cache
       - Data structure, with Messages and Usage log
-      - This install, with Passkeys and Build
+      - This install, with Update automatically, Passkeys and Build
     does:
       - a row shows its current value and opens its sheet
       - Text size applies at once
+      - the Update automatically switch saves on tap
       - the close button and Esc return to the tab underneath
     states:
       - a value that needs attention, such as Bot token not set or Not configured, is marked in the row

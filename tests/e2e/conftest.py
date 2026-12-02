@@ -349,6 +349,9 @@ def disposable_env(db_dir: Path) -> dict[str, str]:
     # Never read the developer's real WhatsApp buffer: point the sidecar status /
     # QR routes at an empty throwaway dir (renders as a 'stopped' connection).
     env["WR_LINKED_DEVICE_DIR"] = str(db_dir / "linked_device")
+    # The restart router keeps its "Update automatically" setting under the app's runtime
+    # directory: a story that taps the switch must not write the developer's real one.
+    env["WHATSAPP_RADAR_DATA_DIR"] = str(db_dir / "runtime-data")
     # Opening Settings probes each Google grant with a live call: point every
     # token at a file that does not exist, so each reads `missing` offline.
     for name in ("GMAIL", "CALENDAR", "CALENDAR_WRITE"):

@@ -22,6 +22,9 @@ os.environ.setdefault("WR_LOG_DIR", "")
 # No test process builds the ES-module bundle (a Node build per app boot): the page serves
 # the separate modules unless a test switches the build on itself.
 os.environ.setdefault("WR_JS_BUNDLE", "off")
+# No test process fetches or pulls the real checkout at app start; the startup-update
+# test switches the check on itself with the git work faked.
+os.environ["WR_STARTUP_UPDATE"] = "off"
 
 # The login password hash (src/password.py) is read on every login, so a run
 # must never see the live config/app_password.json: point it at a file that

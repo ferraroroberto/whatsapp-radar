@@ -7,13 +7,17 @@ real file reads, and pin that every kind of change still shows up.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from starlette.testclient import TestClient
 
 from app.webapp import runs
+from app.webapp.server import create_app
+from src.webapp_config import WebappConfig
 
 
 @pytest.fixture
@@ -115,3 +119,24 @@ def test_a_record_without_run_json_lists_by_name(runs_dir: Path) -> None:
     (runs_dir / "scan" / "20260101T000000").mkdir(parents=True)
 
     assert runs.list_runs() == [{"kind": "scan", "run_id": "20260101T000000"}]
+
+
+def test_startup_reads_the_runs_before_the_first_request(
+    runs_dir: Path, reads: list[Path], tmp_path: Path
+) -> None:
+    """The first Activity read must not pay for every ``run.json`` on a cold disk."""
+    for i in range(4):
+        _seed("scan", f"2026010{i + 1}T000000")
+    reads.clear()
+
+    app = create_app()
+    app.state.webapp_config = WebappConfig(auth_token="")
+    app.state.db_path = tmp_path / "warm.sqlite3"
+    with TestClient(app, client=("127.0.0.1", 5555)):
+        deadline = time.monotonic() + 5
+        while len(reads) < 4 and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert len(reads) == 4
+        reads.clear()
+        assert len(runs.list_runs(50)) == 4
+        assert reads == []

@@ -2,6 +2,7 @@
 /app/tray/single_instance.py
 /app/webapp/serve.py
 /app/webapp/static/_vendored/action-row
+/app/webapp/static/_vendored/auto-update
 /app/webapp/static/_vendored/build-watch
 /app/webapp/static/_vendored/button
 /app/webapp/static/_vendored/card
@@ -63,6 +64,7 @@
 /src/google_connection_routes.py
 /src/google_oauth
 /src/health_routes.py
+/src/js_bundle.py
 /src/login_alert.py
 /src/login_lockout.py
 /src/notify

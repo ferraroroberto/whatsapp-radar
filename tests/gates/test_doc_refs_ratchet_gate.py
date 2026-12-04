@@ -48,6 +48,10 @@ def sandbox(tmp_path: Path) -> tuple[Path, Path]:
     shutil.copy(
         gate.SCRIPT.with_name("ratchet_baseline.py"), script.with_name("ratchet_baseline.py"),
     )
+    # the ratchet loads this sibling to read fenced layout trees
+    (tmp_path / "scripts" / "doc_refs").mkdir()
+    trees = gate.SCRIPT.parent / "doc_refs" / "doc_refs_trees.py"
+    shutil.copy(trees, tmp_path / "scripts" / "doc_refs")
     fleet = "[doc_refs_ratchet]\nenabled = true\n"
     (tmp_path / ".fleet.toml").write_text(fleet, encoding="utf-8")
     readme = tmp_path / "README.md"

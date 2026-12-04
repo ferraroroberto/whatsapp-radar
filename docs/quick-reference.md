@@ -33,7 +33,7 @@ The sidecar listens on no port; it and the Python code meet through files in its
 
 | State | Location |
 | --- | --- |
-| Message database and `reprocess` backups | the fleet runtime-data root, folder `whatsapp-radar`, outside the checkout (`src/runtime_data.py`; `.\scripts\wr.bat status` prints the path). Overrides: `WR_DB_PATH`, `WHATSAPP_RADAR_DATA_DIR`, `FLEET_DATA_ROOT` |
+| Message database and `reprocess` backups | the app's own folder under the fleet runtime-data root, outside the checkout (`src/runtime_data.py`; `.\scripts\wr.bat status` prints the path). Overrides: `WR_DB_PATH`, `WHATSAPP_RADAR_DATA_DIR`, `FLEET_DATA_ROOT` |
 | Usage log, update setting, module bundle | the same runtime-data folder |
 | WhatsApp session | `auth/` |
 | Google tokens | `auth/gmail/`, `auth/calendar/` |

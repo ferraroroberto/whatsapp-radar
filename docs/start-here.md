@@ -20,7 +20,7 @@ git --version; & (Get-Command python).Source --version; node --version
 Take the repository URL from the repository page's **Code** button.
 
 ```powershell
-git clone <repository-url> whatsapp-radar; cd whatsapp-radar; .\setup.bat
+git clone <repository-url> radar; cd radar; .\setup.bat
 ```
 
 - **Check:** the run ends with `Setup complete.` It creates `.venv`, installs the Python packages and generates the PWA icons. A line saying the icons are skipped is fine: they are committed.

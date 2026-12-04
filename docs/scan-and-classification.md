@@ -1,6 +1,6 @@
 # Scan and classification
 
-How a review turns synced messages into one digest, and how the run fails loudly when it cannot. The offline walkthrough that exercises this path with no credentials is in the [README](../README.md#running-offline-no-personal-data); day-to-day operation and troubleshooting are in [`manual.md`](manual.md).
+How a review turns synced messages into one digest, and how the run fails loudly when it cannot. The offline trial that exercises this path with no credentials is in [`start-here.md`](start-here.md#3-try-it-offline); day-to-day operation and troubleshooting are in [`manual.md`](manual.md).
 
 ## One-shot `scan` (the scheduled job)
 

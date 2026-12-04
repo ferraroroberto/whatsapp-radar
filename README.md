@@ -41,6 +41,8 @@ The connector path for personal and group chats is a WhatsApp Web linked-device 
 
 | Document | Covers |
 | --- | --- |
+| [`docs/start-here.md`](docs/start-here.md) | install and first run, as numbered steps with a check for each |
+| [`docs/quick-reference.md`](docs/quick-reference.md) | one page on the processes, ports, where state lives and the restart matrix |
 | [`docs/bootstrapping.md`](docs/bootstrapping.md) | standing the whole system up from zero — linked device, Telegram bot, phone access, App Launcher wiring |
 | [`docs/manual.md`](docs/manual.md) | day-to-day operation, CLI surface, troubleshooting |
 | [`docs/linked-device.md`](docs/linked-device.md) | the WhatsApp connector's design, buffer contract, and unofficial-library risk |
@@ -57,30 +59,13 @@ The connector path for personal and group chats is a WhatsApp Web linked-device 
 | [`docs/status-vocabularies.md`](docs/status-vocabularies.md) | the declared lifecycle words (run, delivery, transcription), their owner modules and the copies the PWA and sidecar keep |
 | [`docs/architecture.mmd`](docs/architecture.mmd) | internal module map |
 
-## Running offline (no personal data)
+## Install and run
 
-The app runs end-to-end with a deterministic sanitized fixture connector and a deterministic stub classifier, so it needs **no WhatsApp credentials and no network**. Session/auth state lives under the ignored `data/` and `auth/` paths; the message database itself resolves to the fleet runtime-data root (`C:\sqlite\whatsapp-radar\` by default on this machine, overridable via `WR_DB_PATH`, `WHATSAPP_RADAR_DATA_DIR`, or `FLEET_DATA_ROOT` — see `src/runtime_data.py`), which also holds the `reprocess` backups and sits outside this git checkout, so it needs its own backup source rather than git-derived backup.
+Follow [`docs/start-here.md`](docs/start-here.md); the app runs offline on sanitized sample data first, with **no WhatsApp credentials and no network**.
 
-It runs from a checkout with no install step — `scripts\wr.bat <cmd>` is the ergonomic wrapper for `python scripts/launcher.py <cmd>`.
+## Reviews and the scheduled scan
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
-
-# Ingest sanitized fixture chats/messages into local SQLite, then pick chats to monitor.
-.\scripts\wr.bat ingest
-.\scripts\wr.bat chats
-.\scripts\wr.bat monitor 1
-.\scripts\wr.bat monitor 3
-
-# First review classifies the delta and prints one consolidated digest.
-.\scripts\wr.bat review --dry-run
-# Second review with no new messages does nothing and produces no notification.
-.\scripts\wr.bat review --dry-run
-```
-
-Adding new messages causes only the delta to be reviewed. The per-chat cursor advances only after analysis is persisted, so a classifier error safely reprocesses the same delta next run.
-
+Only messages that arrived since the last review are classified. The per-chat cursor advances only after analysis is persisted, so a classifier error safely reprocesses the same delta next run.
 
 ### One-shot `scan` (the scheduled job)
 
@@ -93,13 +78,7 @@ Adding new messages causes only the delta to be reviewed. The per-chat cursor ad
 
 Sources are chosen with `sources` in the ignored `config/local.json` or `WR_SOURCES=whatsapp,gmail`; the classifier with `WR_CLASSIFIER` (`stub` offline default, or `hub` for the LLM classifier; the keyword prefilter gates the LLM for every classifier). A run that cannot check its source or reach the classifier fails loudly and holds every cursor. Preflight, the settled-buffer gate, prompt assets and alert memory: [`docs/scan-and-classification.md`](docs/scan-and-classification.md).
 
-## Running Against Real WhatsApp + Telegram
-
-The fixture path above needs no credentials. To run against real chats and deliver digests to Telegram, follow the from-zero runbook in [`docs/bootstrapping.md`](docs/bootstrapping.md), then [`docs/manual.md`](docs/manual.md) for day-to-day operation. In short:
-
-1. Pair a WhatsApp **linked device** with the read-only Node sidecar (`cd src/sidecar && npm install && npm start`, then scan the QR). It writes a local buffer under the ignored `data/linked_device/`.
-2. Set `WR_CONNECTOR=linked_device` and leave `WR_SOURCES=whatsapp`. `wr ingest` / `chats` / `monitor` / `review` / `scan` / `resync` / `reprocess --confirm` then run unchanged against real data. `scan`, `resync`, and `reprocess` are also launchable as plain processes from App Launcher's Jobs tab, and appear live in the webapp's Activity tab.
-3. For delivery, create a Telegram bot, set `WR_NOTIFIER=telegram` plus `WR_TELEGRAM_BOT_TOKEN` / `WR_TELEGRAM_CHAT_ID`, and `wr review` delivers one consolidated digest. `wr notify` re-delivers a run if a send failed.
+## WhatsApp, Telegram and optional sources
 
 The connection is **read-only by construction** — no send, react, or read-receipt surface exists. The buffer contract, the message-normalization set, and the connector design answers are in [`docs/linked-device.md`](docs/linked-device.md). Credentials and session state live only under the ignored `auth/`; Telegram secrets live in the gitignored `config/webapp_config.json`, or the ignored `.env` via `WR_TELEGRAM_*`. The Telegram bot and chat avatars (PNG for upload, editable SVG source) live in `assets/telegram/`.
 
@@ -113,20 +92,7 @@ The connection is **read-only by construction** — no send, react, or read-rece
 
 A FastAPI + vanilla-JS PWA on port **8455** with four tabs — Home, Activity, Inbox (messages), Family — and a full Settings page behind the header gear. Auth is a bearer token (loopback bypasses it), an optional login password and WebAuthn passkeys, over a Tailscale-issued HTTPS cert. Tab-by-tab behaviour, every endpoint, logs and the usage log: [`docs/webapp.md`](docs/webapp.md).
 
-```powershell
-.\setup.bat                 # one-shot: .venv + deps + PWA icons
-.\scripts\webapp.bat                # run the webapp standalone (HTTPS when a cert is present)
-.\tray.bat                  # adopt-or-spawn the webapp behind a tray icon (daily use)
-.\tray.bat --restart        # stop the running tray + reclaim :8455, start fresh
-```
-
-| Command | Effect |
-| --- | --- |
-| `tray.bat` | no-op if a WhatsApp Radar tray is already running |
-| `tray.bat --restart` | kills only this repo's tray + reclaims `:8455` by PID (scoped to this `.venv` — never a blanket `pythonw` kill), then relaunches |
-| `scripts\webapp.bat` | standalone server, no tray (headless / dev iteration) |
-
-Secrets — bearer token, passkey state, and the Telegram token/chat id — live in the gitignored `config/webapp_config.json`; the login password is stored only as a salted hash in the gitignored `config/app_password.json` (set with `python -m src.password set`, the vendored `src/password.py`) (`config/webapp_config.sample.json` is the template); `WR_TELEGRAM_*` env still overrides it. Confirm the live build with `GET /api/version` → `{git_sha, built_at, asset_hash}`. HTTPS: `scripts\gen_tailscale_cert.py` provisions the cert ([`docs/webapp.md`](docs/webapp.md#https-certificate-tailscale)).
+Secrets — bearer token, passkey state, and the Telegram token/chat id — live in the gitignored `config/webapp_config.json`; the login password is stored only as a salted hash in the gitignored `config/app_password.json` (the vendored `src/password.py`) (`config/webapp_config.sample.json` is the template); `WR_TELEGRAM_*` env still overrides it. Confirm the live build with `GET /api/version` → `{git_sha, built_at, asset_hash}`. Restart matrix: [`docs/quick-reference.md`](docs/quick-reference.md#restart-matrix); HTTPS: [`docs/webapp.md`](docs/webapp.md#https-certificate-tailscale).
 
 ## Family checks (calendar conflicts, traffic, travel blocks)
 

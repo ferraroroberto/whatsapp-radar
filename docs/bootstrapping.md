@@ -2,9 +2,9 @@
 
 > This guide covers WhatsApp, Telegram, the PWA, and App Launcher. For the optional read-only Gmail source, complete [`gmail-bootstrap.md`](gmail-bootstrap.md) after this base setup.
 
-This is the complete cold-start runbook: take a fresh clone (or a brand-new machine) and bring the whole system online — a new WhatsApp linked device, a new Telegram bot, the admin PWA with phone access, and the App Launcher wiring. Follow it top to bottom and you end with a running radar delivering actionable digests to Telegram.
+The short numbered path is [`start-here.md`](start-here.md). This is the complete cold-start runbook: take a fresh clone (or a brand-new machine) and bring the whole system online — a new WhatsApp linked device, a new Telegram bot, the admin PWA with phone access, and the App Launcher wiring. Follow it top to bottom and you end with a running radar delivering actionable digests to Telegram.
 
-> **Privacy first.** Everything you pair, ingest, and store stays on this machine: git-ignored paths (`auth/`, `data/`, `config/webapp_config.json`) plus the message database itself, which resolves outside the checkout to the fleet runtime-data root (`C:\sqlite\whatsapp-radar\` by default — see [README.md](../README.md#running-offline-no-personal-data)), and so is invisible to `git status` entirely. Never commit credentials, session state, chat names, phone numbers, or message exports. Run `git status --ignored` before any commit. The full rules live in [`CLAUDE.md`](../CLAUDE.md).
+> **Privacy first.** Everything you pair, ingest, and store stays on this machine: git-ignored paths (`auth/`, `data/`, `config/webapp_config.json`) plus the message database itself, which resolves outside the checkout to the fleet runtime-data root (`C:\sqlite\whatsapp-radar\` by default — see [quick-reference.md](quick-reference.md#where-state-lives)), and so is invisible to `git status` entirely. Never commit credentials, session state, chat names, phone numbers, or message exports. Run `git status --ignored` before any commit. The full rules live in [`CLAUDE.md`](../CLAUDE.md).
 
 For day-to-day operation once this is done, see [`manual.md`](manual.md). For the connector's design and unofficial-library risk, see [`linked-device.md`](linked-device.md).
 
@@ -93,7 +93,7 @@ Confirm the link:
 .\scripts\wr.bat status
 ```
 
-Expect `Connector: linked_device (connected=True)`. *Not paired* or *stale* means the sidecar isn't running or isn't paired yet — revisit Step 2.
+Expect a `Source:` line reading `whatsapp / linked_device (connected=True)`. *Not paired* or *stale* means the sidecar isn't running or isn't paired yet — revisit Step 2.
 
 Then ingest and pick what to watch:
 

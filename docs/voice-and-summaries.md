@@ -1,6 +1,6 @@
 # Voice notes and summaries
 
-Two opt-in features that run through the local LLM Hub: transcribing voice notes, and on-demand summaries that can be read aloud.
+Two opt-in features that run through the local LLM Hub: transcribing voice notes, and on-demand summaries that can be read aloud. Every request names its feature to the hub, and a model the hub does not serve is not sent (see [`scan-and-classification.md`](scan-and-classification.md#what-the-hub-sees)).
 
 ## Voice-note transcription
 
@@ -31,7 +31,7 @@ When the **whole** whisper backend is unreachable — connection refused, or a `
 
 ## On-demand summaries and read-aloud
 
-A long message in the Chats overlay — a long voice-note transcript or a long typed message — shows a **Summarize** control. It is strictly on-demand (ingest, sync, and scan never generate a summary) and the result is **persisted** to `messages.summary`, an additive nullable column: the first tap dials the hub's `claude_haiku`; every later tap, page reload, or overlay reopening returns the stored text with no further hub call. Retranscribing a voice note clears its stored summary automatically (`store.mark_transcription`), so a retranscription can never leave a stale summary visible or spoken.
+A long message in the Chats overlay — a long voice-note transcript or a long typed message — shows a **Summarize** control. It is strictly on-demand (ingest, sync, and scan never generate a summary) and the result is **persisted** to `messages.summary`, an additive nullable column: the first tap dials the hub with `hub.summary_model` (`claude_haiku` by default; `WR_HUB_SUMMARY_MODEL` overrides it); every later tap, page reload, or overlay reopening returns the stored text with no further hub call. Retranscribing a voice note clears its stored summary automatically (`store.mark_transcription`), so a retranscription can never leave a stale summary visible or spoken.
 
 **Play summary aloud** streams the summary through one of four logical voice profiles — `en_female` / `en_male` / `es_female` / `es_male` — resolved entirely server-side from the message's own context, never from the client:
 

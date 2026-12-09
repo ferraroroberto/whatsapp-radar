@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from app.webapp import runs as webapp_runs
+from src import hub_client
 from src.connector.fixture import FixtureConnector
 from src.db import store
 from tests.helpers import ingest_all
@@ -72,6 +73,16 @@ def isolated_runs_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     target = tmp_path / "webapp-runs"
     monkeypatch.setattr(webapp_runs, "RUNS_DIR", target)
     return target
+
+
+@pytest.fixture(autouse=True)
+def hub_model_list_unread(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the served-model check off a hub that happens to run on this machine.
+
+    "Not read" lets every faked hub call go out; a test of the check itself restores
+    the real reader.
+    """
+    monkeypatch.setattr(hub_client, "served_models", lambda _base_url, _feature: None)
 
 
 @pytest.fixture

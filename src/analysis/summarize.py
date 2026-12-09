@@ -3,7 +3,7 @@
 The Chats overlay offers a **Summarize** control on
 any long message (a long transcribed voice note or a long typed message). Tapping
 it condenses the message text to its essence — and any concrete action the reader
-must take — through the hub's cheap ``claude_haiku``.
+must take — through a cheap hub model (``hub.summary_model``, ``claude_haiku`` by default).
 
 This mirrors ``app-launcher/src/llm_client.py`` (same OpenAI-shape
 ``POST /v1/chat/completions`` on the hub at ``http://127.0.0.1:8000``, same robust
@@ -22,7 +22,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from src import _loopback_http
+from src import _loopback_http, hub_client
 
 logger = logging.getLogger(__name__)
 
@@ -100,10 +100,13 @@ def _extract_content(body: Any) -> str:
 def summarize(base_url: str, text: str, model: str | None = None) -> str:
     """Return a short, action-oriented summary of ``text`` from the hub.
 
-    Raises :class:`SummarizeError` (status 503) when the hub is unreachable, the
-    upstream status when it answers ``>= 400``, or 502 when it returns an
-    unparseable / empty completion.
+    Raises :class:`SummarizeError` (status 503) when the hub is unreachable or does
+    not serve the model, the upstream status when it answers ``>= 400``, or 502 when
+    it returns an unparseable / empty completion.
     """
+    skip = hub_client.unserved(base_url, hub_client.SUMMARIZE, model or DEFAULT_MODEL)
+    if skip:
+        raise SummarizeError(skip, status=503)
     body = _loopback_http.request(
         "POST",
         chat_url(base_url),
@@ -111,6 +114,7 @@ def summarize(base_url: str, text: str, model: str | None = None) -> str:
         service="local-llm-hub",
         timeout=_SUMMARIZE_TIMEOUT,
         json=build_summary_payload(text, model=model),
+        headers=hub_client.client_id_headers(hub_client.SUMMARIZE),
         allow_empty=False,
     )
     summary = _extract_content(body)

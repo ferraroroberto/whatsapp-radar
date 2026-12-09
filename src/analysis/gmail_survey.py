@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from src import hub_client
 from src.analysis.keywords import load_keyword_rules, normalize, roots_file_path
 from src.config import Config
 from src.connector.gmail import build_gmail_read_client
@@ -146,8 +147,15 @@ def _call_hub(config: Config, samples: list[NormalizedEmail]) -> str:
         }
         for index, email in enumerate(samples, start=1)
     ]
+    skip = hub_client.unserved(config.hub.base_url, hub_client.GMAIL_SURVEY, config.hub.model)
+    if skip:
+        raise RuntimeError(skip)
     try:
-        client = Anthropic(api_key="local-dummy", base_url=config.hub.base_url)
+        client = Anthropic(
+            api_key="local-dummy",
+            base_url=config.hub.base_url,
+            default_headers=hub_client.client_id_headers(hub_client.GMAIL_SURVEY),
+        )
         response = client.messages.create(
             model=config.hub.model,
             max_tokens=config.hub.max_tokens,

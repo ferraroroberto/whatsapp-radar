@@ -44,6 +44,7 @@ from pathlib import Path
 
 import requests
 
+from src import hub_client
 from src.config import Config, TranscriptionConfig
 from src.db import store
 from src.db.transcription_status import (
@@ -88,6 +89,13 @@ class TranscriptionBackendDown(TranscriptionError):
     """
 
 
+class TranscriptionModelNotServed(TranscriptionBackendDown):
+    """The hub does not serve the configured model, so no note was sent.
+
+    It ends the batch like a down backend, and the notes stay as they were.
+    """
+
+
 @dataclass
 class TranscriptionOutcome:
     """What one transcription phase did, surfaced in the run summary/funnel."""
@@ -96,7 +104,7 @@ class TranscriptionOutcome:
     failed: int = 0
     skipped_old: int = 0
     swept: int = 0  # retained audio files deleted past the retention window
-    backend_down: bool = False  # batch short-circuited on a whole-backend outage
+    backend_down: bool = False  # batch short-circuited: backend down or model not served
 
 
 def _flatten(text: str) -> str:
@@ -186,8 +194,12 @@ def transcribe_file(
     language hint, so Whisper detects each note independently (right for mixed
     ES/EN); any other value is forwarded as the ISO hint. Non-WAV audio is
     transcoded to WAV first (see :func:`_read_as_wav`). Returns the flattened
-    transcript; raises :class:`TranscriptionError` on transport/HTTP failure.
+    transcript; raises :class:`TranscriptionError` on transport/HTTP failure, and
+    :class:`TranscriptionModelNotServed` when the hub does not list ``model``.
     """
+    skip = hub_client.unserved(base_url, hub_client.TRANSCRIBE, model)
+    if skip:
+        raise TranscriptionModelNotServed(skip)
     url = f"{base_url.rstrip('/')}/v1/audio/transcriptions"
     data: dict[str, str] = {"model": model, "response_format": "json"}
     if language and language.lower() != "auto":
@@ -196,7 +208,11 @@ def transcribe_file(
     post = (session if session is not None else POOLED_SESSION).post
     try:
         response = post(
-            url, data=data, files={"file": (filename, wav_bytes, "audio/wav")}, timeout=timeout
+            url,
+            data=data,
+            files={"file": (filename, wav_bytes, "audio/wav")},
+            headers=hub_client.client_id_headers(hub_client.TRANSCRIBE),
+            timeout=timeout,
         )
     except requests.RequestException as exc:
         # Can't reach the hub at all — every other pending note will fail identically.
@@ -378,11 +394,15 @@ def run_transcription_phase(
             # 'pending'/'failed') so the next scan retries them; don't churn N doomed
             # POSTs or log N copies of the same error.
             remaining = len(pending) - idx
-            logger.warning("⚠️ transcription backend unreachable, aborting batch: %s", exc)
+            if isinstance(exc, TranscriptionModelNotServed):
+                why = "model not served"  # already logged by the served-model check
+            else:
+                why = "whisper backend unreachable"
+                logger.warning("⚠️ transcription backend unreachable, aborting batch: %s", exc)
             outcome.backend_down = True
             emit(
                 progress,
-                f"• transcription: whisper backend unreachable — skipping {remaining} "
+                f"• transcription: {why} — skipping {remaining} "
                 f"pending note(s), will retry next scan ({exc})",
             )
             break

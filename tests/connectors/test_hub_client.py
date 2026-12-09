@@ -57,6 +57,7 @@ def test_model_list_request_names_the_feature(monkeypatch: pytest.MonkeyPatch) -
     assert seen == {
         "method": "GET",
         "url": f"{_BASE}/v1/models",
+        # term-app-exempt: pins the exact header the hub logs, this repository's own name
         "headers": {"X-Client-Id": "whatsapp-radar/classify"},
     }
 
@@ -89,7 +90,7 @@ def test_unserved_model_is_logged_once_with_the_feature(
 
     assert reason is not None and "model-a" in reason
     lines = [r.getMessage() for r in caplog.records]
-    assert len(lines) == 1 and "whatsapp-radar/summarize" in lines[0]
+    assert len(lines) == 1 and f"{hub_client.APP_ID}/summarize" in lines[0]
 
 
 def test_classify_names_the_feature(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -98,7 +99,7 @@ def test_classify_names_the_feature(monkeypatch: pytest.MonkeyPatch) -> None:
 
     HubClassifier(_HUB).classify_traced("Class 4A Group", [], None)
 
-    assert sdk.built[0]["default_headers"] == {"X-Client-Id": "whatsapp-radar/classify"}
+    assert sdk.built[0]["default_headers"] == hub_client.client_id_headers(hub_client.CLASSIFY)
 
 
 def test_classify_skips_an_unserved_model(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -120,7 +121,7 @@ def test_gmail_survey_names_the_feature_and_skips_unserved(
     config: Any = SimpleNamespace(hub=_HUB)
 
     gmail_survey._call_hub(config, [])
-    assert sdk.built[0]["default_headers"] == {"X-Client-Id": "whatsapp-radar/gmail-survey"}
+    assert sdk.built[0]["default_headers"] == hub_client.client_id_headers(hub_client.GMAIL_SURVEY)
 
     _serve(monkeypatch, "other")
     with pytest.raises(RuntimeError, match="does not serve"):
@@ -140,7 +141,7 @@ def test_summarize_names_the_feature_and_skips_unserved(
     monkeypatch.setattr(_loopback_http, "request", fake_request)
 
     summarize.summarize(_BASE, "long text", model="model-a")
-    assert sent == [{"X-Client-Id": "whatsapp-radar/summarize"}]
+    assert sent == [hub_client.client_id_headers(hub_client.SUMMARIZE)]
 
     _serve(monkeypatch, "other")
     with pytest.raises(summarize.SummarizeError, match="does not serve") as caught:
@@ -166,7 +167,7 @@ def test_transcribe_names_the_feature_and_skips_unserved(
     session: Any = _FakeSession()
 
     transcription.transcribe_file(wav, base_url=_BASE, model="model-a", session=session)
-    assert session.headers == [{"X-Client-Id": "whatsapp-radar/transcribe"}]
+    assert session.headers == [hub_client.client_id_headers(hub_client.TRANSCRIBE)]
 
     _serve(monkeypatch, "other")
     with pytest.raises(transcription.TranscriptionModelNotServed):

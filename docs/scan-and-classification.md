@@ -39,7 +39,7 @@ Defaults to the offline stub. Set `WR_CLASSIFIER=hub` to route through [local-ll
 
 ### What the hub sees
 
-Every request this app sends to the hub carries `X-Client-Id: whatsapp-radar/<feature>`, so the hub's request and error rows say which feature sent it: `classify`, `gmail-survey`, `summarize`, `transcribe` and `speak`. The one exception is the hub's own liveness probe behind read-aloud, which is not a feature's request. `src/hub_client.py` holds the header and the check below, and the conventions ratchet's `hub-client-id` rule keeps new calls to it.
+Every request this app sends to the hub carries `X-Client-Id: <repo>/<feature>` (this repository's name, then the feature), so the hub's request and error rows say which feature sent it: `classify`, `gmail-survey`, `summarize`, `transcribe` and `speak`. The one exception is the hub's own liveness probe behind read-aloud, which is not a feature's request. `src/hub_client.py` holds the header and the check below, and the conventions ratchet's `hub-client-id` rule keeps new calls to it.
 
 Before sending a model, the app reads the hub's `GET /v1/models`. A model the list lacks is not sent, and one log line names the feature: a scan stops with its chat cursors held, transcription leaves its notes pending, and a summary or read-aloud answers `503`. A hub that gives no list leaves the question open, so the call goes out and reports its own failure.
 

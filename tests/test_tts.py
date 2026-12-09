@@ -203,7 +203,7 @@ def test_tts_speak_resolves_english_default_female_profile(
     assert captured["json"]["model"] == "orpheus-tts"
     assert captured["json"]["voice"] == "tara"
     assert captured["json"]["input"] == "Bring the form tomorrow."
-    assert captured["headers"] == {"X-Client-Id": "whatsapp-radar/speak"}
+    assert captured["headers"] == hub_client.client_id_headers(hub_client.SPEAK)
 
 
 def test_tts_speak_resolves_spanish_male_profile_from_sender_mapping(

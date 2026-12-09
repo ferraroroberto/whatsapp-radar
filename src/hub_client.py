@@ -1,6 +1,6 @@
 """What every request to the local LLM hub shares: who sends it, and is the model served.
 
-Each hub call names its feature in ``X-Client-Id: whatsapp-radar/<feature>``, so the
+Each hub call names its feature in ``X-Client-Id: <repo>/<feature>``, so the
 hub's request and error rows say who sent them. A caller asks :func:`unserved` before
 sending a model, because a hub serves only the models it lists on ``GET /v1/models``.
 """
@@ -20,13 +20,14 @@ SUMMARIZE = "summarize"
 TRANSCRIBE = "transcribe"
 SPEAK = "speak"
 
-_APP = "whatsapp-radar"
+# term-app-exempt: this public repository's own name, which the header must carry
+APP_ID = "whatsapp-radar"
 _MODELS_TIMEOUT = 5.0
 
 
 def client_id_headers(feature: str) -> dict[str, str]:
     """The headers naming ``feature`` as the sender of one hub request."""
-    return {"X-Client-Id": f"{_APP}/{feature}"}
+    return {"X-Client-Id": f"{APP_ID}/{feature}"}
 
 
 def served_models(base_url: str, feature: str) -> frozenset[str] | None:
@@ -41,7 +42,7 @@ def served_models(base_url: str, feature: str) -> frozenset[str] | None:
             headers=client_id_headers(feature),
         )
     except _loopback_http.LoopbackError as exc:
-        logger.debug("hub model list not read for %s/%s: %s", _APP, feature, exc)
+        logger.debug("hub model list not read for %s/%s: %s", APP_ID, feature, exc)
         return None
     rows = body.get("data") if isinstance(body, dict) else None
     if not isinstance(rows, list):
@@ -59,5 +60,5 @@ def unserved(base_url: str, feature: str, model: str) -> str | None:
     if served is None or model in served:
         return None
     reason = f"the local LLM hub does not serve model {model!r}"
-    logger.warning("⚠️ %s/%s: %s; call skipped", _APP, feature, reason)
+    logger.warning("⚠️ %s/%s: %s; call skipped", APP_ID, feature, reason)
     return reason

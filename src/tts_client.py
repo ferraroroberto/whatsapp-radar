@@ -40,6 +40,7 @@ class TtsError(_loopback_http.LoopbackError):
 
 def health(base_url: str) -> bool:
     """Return whether the hub answers its health probe with ``status=ok``."""
+    # hub-client-id-exempt: liveness probe of the hub, not a feature's request
     body = _loopback_http.request(
         "GET",
         f"{base_url.rstrip('/')}/health",

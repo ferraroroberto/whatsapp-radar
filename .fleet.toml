@@ -229,13 +229,14 @@ baseline = ".ratchets/dead-code.json"
 #   logging-not-print -- library code under app/ and src/ logs; CLI modules print by design.
 #   password-input-vendored -- the only password input is the vendored sign-in sheet.
 #   login-lockout  -- the password route answers 429 + Retry-After after repeated wrong passwords.
+#   hub-client-id  -- every local-llm-hub call and client names its caller in X-Client-Id (src/hub_client.py).
 # secret-compare and git-wrapper stay off: this repo has no constant-time-compare helper and
 # no git wrapper for them to enforce. Procedure + limits:
 # project-scaffolding docs/conventions-ratchet.md.
 [conventions_ratchet]
 enabled  = true
 baseline = ".ratchets/conventions.json"
-rules    = ["no-window", "logging-not-print", "no-drive-path", "password-input-vendored", "nav-standalone-head", "login-lockout", "subprocess-timeout", "browser-per-iteration", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored"]
+rules    = ["no-window", "logging-not-print", "no-drive-path", "password-input-vendored", "nav-standalone-head", "login-lockout", "subprocess-timeout", "browser-per-iteration", "state-literal", "state-set-repeat", "state-write", "path-sep", "launcher-tmp-ignored", "hub-client-id"]
 
 # A raw connect skips the WAL pragma, the schema and the migrations.
 [[conventions_ratchet.must_use]]

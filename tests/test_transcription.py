@@ -431,6 +431,30 @@ def test_backend_down_short_circuits_batch_and_leaves_notes_pending(
         assert row["media_path"] is not None and audio.exists()
 
 
+def test_unserved_model_ends_the_batch_and_says_so(
+    conn: sqlite3.Connection, tmp_path: Path
+) -> None:
+    cfg = _config(tmp_path)
+    chat_id = store.upsert_chat(
+        conn, ChatRecord(source_chat_id="c-unserved", display_name="Class 4A")
+    )
+    store.set_chat_status(conn, chat_id, "monitored")
+    audio = _voice_note(
+        conn, chat_id, msg_id="n0", buffer_dir=cfg.linked_device_dir, when=datetime.now(UTC)
+    )
+    lines: list[str] = []
+
+    def _unserved(_path: Path, _language: str | None) -> str:
+        raise tr.TranscriptionModelNotServed("the local LLM hub does not serve model 'm'")
+
+    outcome = run_transcription_phase(conn, cfg, transcriber=_unserved, progress=lines.append)
+
+    assert (outcome.failed, outcome.backend_down) == (0, True)
+    assert audio.exists()
+    assert any("model not served" in line for line in lines)
+    assert not any("unreachable" in line for line in lines)
+
+
 def test_transcribe_file_raises_backend_down_on_connection_failure(tmp_path: Path) -> None:
     wav = tmp_path / "note.wav"
     wav.write_bytes(b"RIFF")

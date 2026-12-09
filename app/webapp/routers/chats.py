@@ -8,11 +8,13 @@ the first review classifies only *new* messages, never months of backlog.
 
 from __future__ import annotations
 
+import functools
 import logging
 import shutil
 import sqlite3
 import subprocess
 from collections.abc import AsyncIterator
+from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +32,7 @@ from app.webapp.routers._helpers import (
     task_os_config,
     tts_profiles,
 )
-from src import speech_profile, tts_client
+from src import hub_client, speech_profile, tts_client
 from src.analysis import summarize as summarize_client
 from src.analysis.tripwire import scan_tripwire
 from src.config import load_config
@@ -379,7 +381,9 @@ async def summarize_message(request: Request, message_id: int) -> dict[str, Any]
 
     # Injectable so the offline suite never dials the hub; production uses the
     # real hub-backed client bound to the configured :8000 base.
-    summarizer = getattr(request.app.state, "summarizer", None) or summarize_client.summarize
+    summarizer = getattr(request.app.state, "summarizer", None) or functools.partial(
+        summarize_client.summarize, model=load_config().hub.summary_model
+    )
     base = hub_base_url(request)
     try:
         summary = await run_in(ON_DEMAND, summarizer, base, text)
@@ -440,6 +444,52 @@ async def tts_health(request: Request) -> dict[str, bool]:
     return {"available": bool(available)}
 
 
+async def _open_speech_stream(
+    base: str, payload: dict[str, Any], profile_key: str
+) -> tuple[httpx.AsyncClient, AbstractAsyncContextManager[httpx.Response], httpx.Response]:
+    """Open the hub's PCM stream for ``payload``; the caller closes what it returns.
+
+    503 when the hub does not serve the model or the voice's own backend is down,
+    502 for any other failure, with nothing left open.
+    """
+    skip = await run_in(ON_DEMAND, hub_client.unserved, base, hub_client.SPEAK, payload["model"])
+    if skip:
+        raise HTTPException(status_code=503, detail=skip)
+    upstream_url = tts_client.speech_url(base)
+    # No read timeout: the PCM stream stays open for as long as the summary plays.
+    client = httpx.AsyncClient(timeout=None)  # noqa: S113
+    stream_cm = client.stream(
+        "POST", upstream_url, json=payload,
+        headers=hub_client.client_id_headers(hub_client.SPEAK),
+    )
+    try:
+        upstream = await stream_cm.__aenter__()
+    except httpx.HTTPError as exc:
+        await client.aclose()
+        logger.warning("⚠️ summary TTS upstream connection failed: %s", exc)
+        raise HTTPException(
+            status_code=502, detail="text-to-speech service is unavailable"
+        ) from exc
+    if upstream.status_code >= 400:
+        body = await upstream.aread()
+        await stream_cm.__aexit__(None, None, None)
+        await client.aclose()
+        detail = body.decode("utf-8", errors="replace")[:300] if body else ""
+        logger.warning(
+            "⚠️ summary TTS upstream returned HTTP %s for profile %s: %s",
+            upstream.status_code, profile_key, detail,
+        )
+        if upstream.status_code == 503:
+            # The resolved voice's own backend (e.g. kokoro-tts not yet loaded)
+            # is unavailable — distinct from the hub itself being unreachable.
+            raise HTTPException(
+                status_code=503,
+                detail=detail or f"the {profile_key} voice is currently unavailable",
+            )
+        raise HTTPException(status_code=502, detail="text-to-speech request failed")
+    return client, stream_cm, upstream
+
+
 @router.post("/api/tts/speak")
 async def tts_speak(request: Request, speech: SpeechRequest) -> StreamingResponse:
     """Proxy one message's stored summary to the hub as a headerless PCM16 stream.
@@ -454,9 +504,9 @@ async def tts_speak(request: Request, speech: SpeechRequest) -> StreamingRespons
     never written to disk or retained by the application.
 
     404 when the message is missing or has no text; 400 when it has not been
-    summarized yet (nothing to speak); 503 when the resolved voice's backend
-    specifically is unavailable (distinguished from a general hub outage,
-    which surfaces as 502).
+    summarized yet (nothing to speak); 503 when the hub does not serve the
+    voice's model or its backend is unavailable (distinguished from a general
+    hub outage, which surfaces as 502).
     """
     with short_lived_conn(request) as conn:
         ctx = store.message_summary_context(conn, speech.message_id)
@@ -483,35 +533,9 @@ async def tts_speak(request: Request, speech: SpeechRequest) -> StreamingRespons
         model=profile.model,
         speed=speech.speed,
     )
-    upstream_url = tts_client.speech_url(hub_base_url(request))
-    # No read timeout: the PCM stream stays open for as long as the summary plays.
-    client = httpx.AsyncClient(timeout=None)  # noqa: S113
-    stream_cm = client.stream("POST", upstream_url, json=payload)
-    try:
-        upstream = await stream_cm.__aenter__()
-    except httpx.HTTPError as exc:
-        await client.aclose()
-        logger.warning("⚠️ summary TTS upstream connection failed: %s", exc)
-        raise HTTPException(
-            status_code=502, detail="text-to-speech service is unavailable"
-        ) from exc
-    if upstream.status_code >= 400:
-        body = await upstream.aread()
-        await stream_cm.__aexit__(None, None, None)
-        await client.aclose()
-        detail = body.decode("utf-8", errors="replace")[:300] if body else ""
-        logger.warning(
-            "⚠️ summary TTS upstream returned HTTP %s for profile %s: %s",
-            upstream.status_code, profile_key, detail,
-        )
-        if upstream.status_code == 503:
-            # The resolved voice's own backend (e.g. kokoro-tts not yet loaded)
-            # is unavailable — distinct from the hub itself being unreachable.
-            raise HTTPException(
-                status_code=503,
-                detail=detail or f"the {profile_key} voice is currently unavailable",
-            )
-        raise HTTPException(status_code=502, detail="text-to-speech request failed")
+    client, stream_cm, upstream = await _open_speech_stream(
+        hub_base_url(request), payload, profile_key
+    )
 
     sample_rate = upstream.headers.get("x-sample-rate", "24000")
 

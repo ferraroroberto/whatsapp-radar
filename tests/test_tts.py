@@ -11,7 +11,7 @@ from starlette.testclient import TestClient
 
 from app.webapp.routers import chats as chats_router
 from app.webapp.server import create_app
-from src import _loopback_http, tts_client
+from src import _loopback_http, hub_client, tts_client
 from src.config import TtsConfig, VoiceProfile
 from src.db import store
 from src.models import ChatRecord, MessageRecord
@@ -143,7 +143,9 @@ class FakeClient:
         return self
 
     def stream(self, method: str, url: str, **kwargs: Any) -> FakeStream:
-        self._captured.update(method=method, url=url, json=kwargs.get("json"))
+        self._captured.update(
+            method=method, url=url, json=kwargs.get("json"), headers=kwargs.get("headers")
+        )
         return self._response
 
     async def aclose(self) -> None:
@@ -201,6 +203,7 @@ def test_tts_speak_resolves_english_default_female_profile(
     assert captured["json"]["model"] == "orpheus-tts"
     assert captured["json"]["voice"] == "tara"
     assert captured["json"]["input"] == "Bring the form tomorrow."
+    assert captured["headers"] == hub_client.client_id_headers(hub_client.SPEAK)
 
 
 def test_tts_speak_resolves_spanish_male_profile_from_sender_mapping(
@@ -293,6 +296,27 @@ def test_tts_speak_404_for_missing_message(tmp_path: Path) -> None:
     db = tmp_path / "s.sqlite3"
     with TestClient(_app_with_db(db), client=LOOPBACK) as client:
         assert client.post("/api/tts/speak", json={"message_id": 99999}).status_code == 404
+
+
+def test_tts_speak_skips_a_model_the_hub_does_not_serve(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    db = tmp_path / "s.sqlite3"
+    message_id = _seed_message(
+        db, text=_EN_LONG, sender_label="Teacher", summary="Bring the form tomorrow."
+    )
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(
+        chats_router.httpx, "AsyncClient", FakeClient(FakeStream(), captured)
+    )
+    monkeypatch.setattr(
+        hub_client, "served_models", lambda _base, _feature: frozenset({"other"})
+    )
+    with TestClient(_app_with_db(db), client=LOOPBACK) as client:
+        r = client.post("/api/tts/speak", json={"message_id": message_id})
+    assert r.status_code == 503
+    assert "does not serve" in r.json()["detail"]
+    assert captured == {}
 
 
 def test_tts_speak_distinguishes_voice_backend_unavailable_from_hub_outage(

@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from src import hub_client
 from src.analysis.prompts import load_prompt
 from src.config import ChildProfile, HubConfig
 from src.models import StoredMessage
@@ -290,8 +291,15 @@ class HubClassifier:
         user_prompt = self._build_user_prompt(
             chat_display_name, delta, prior_context, source=source
         )
+        skip = hub_client.unserved(self._hub.base_url, hub_client.CLASSIFY, self._hub.model)
+        if skip:
+            raise ClassifierUnavailable(skip)
         try:
-            client = Anthropic(api_key="local-dummy", base_url=self._hub.base_url)
+            client = Anthropic(
+                api_key="local-dummy",
+                base_url=self._hub.base_url,
+                default_headers=hub_client.client_id_headers(hub_client.CLASSIFY),
+            )
             response = client.messages.create(
                 model=self._hub.model,
                 # Output budget is configurable per model (hub.max_tokens) rather

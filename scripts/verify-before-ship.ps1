@@ -230,6 +230,11 @@ try {
     & $python -m scripts.ux_surface_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "ux surface ratchet failed or was NOT CONFIRMED." }
 
+    # Design lint: a new design-system contract finding, or a vendored UI file edited here, fails the ship; exit 3 (not confirmed) fails too.
+    Write-Host "==> design lint ratchet (design contracts, vendored bytes)..." -ForegroundColor Cyan
+    & $python "scripts/design_lint_ratchet.py"
+    if ($LASTEXITCODE -ne 0) { Fail "design lint ratchet failed or was NOT CONFIRMED." }
+
     # Whole tree too: a fixed-rate browser poll that reaches the server, a poll under 2 s, a fast
     # unwatched server loop, a directory walk in a handler, a default-pool submit, or a web app
     # without the timing middleware. Exit 3 (git unusable, a file that cannot be read or parsed)

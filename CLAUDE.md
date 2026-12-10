@@ -102,7 +102,7 @@ The gate runs offline on sanitized fixtures. Every ratchet is a vendored script 
 - `[conventions_ratchet]`: `docs/conventions-ratchet.md`.
 - `[runtime_write_ratchet]`: `docs/runtime-write-ratchet.md`. `code_folders = ["src", "app", "scripts"]`.
 - `[usage_track_ratchet]`: `docs/usage-track-ratchet.md`.
-- `[ux_surface_ratchet]`: `docs/ux-surface-ratchet.md`.
+- `[ux_surface_ratchet]`: `docs/ux-surface-ratchet.md`. `[design_lint_ratchet]`: `docs/design-lint-ratchet.md`.
 - `[request_budget_ratchet]`: `docs/request-budget-ratchet.md`.
 - `[windows_only_ratchet]`: `docs/windows-only-ratchet.md`.
 - `[probe_fake_ratchet]`: `docs/probe-fake-ratchet.md`. Report a `MAC_NIGHTLY: unverified` line as unverified, never as part of the pass.

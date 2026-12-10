@@ -244,7 +244,7 @@ async function appendMessage(m, sock) {
       record.transcription_status = VOICE_STATUS.PENDING;
       record.raw.voice = { seconds: meta.seconds, ptt: meta.ptt, mimetype: meta.mimetype };
     } catch (e) {
-      console.error(`⚠️ Could not download voice note ${msgId}:`, e?.message || e);
+      console.error(`Could not download voice note ${msgId}:`, e?.message || e);
       record.transcription_status = VOICE_STATUS.FAILED;
     }
   }
@@ -270,7 +270,7 @@ async function start() {
   sock.ev.on("connection.update", async (update) => {
     const { connection, lastDisconnect, qr } = update;
     if (qr) {
-      console.log("\nScan this QR in WhatsApp → Linked devices → Link a device:\n");
+      console.log("\nScan this QR in WhatsApp > Linked devices > Link a device:\n");
       qrcode.generate(qr, { small: true });
       // Also write a crisp PNG (overwritten on each refresh) for headless pairing.
       QRCode.toFile(qrPngFile, qr, { width: 512, margin: 2 }).catch((e) =>

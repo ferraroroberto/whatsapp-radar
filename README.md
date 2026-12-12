@@ -131,31 +131,15 @@ That wiring lives in App Launcher's gitignored runtime registries (`config/jobs.
 Run the gate from the repo root with the project venv:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe scripts\run_ratchets.py --tests .\.venv\Scripts\python.exe -m pytest   # every enabled ratchet, then the offline suite inside the runtime write probe
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m mypy src app
-.\.venv\Scripts\python.exe -m scripts.static_ratchet_gate   # no new duplicate block or unused import/variable
-.\.venv\Scripts\python.exe -m scripts.docs_ratchet_gate     # README under 40 KiB, no new history marker in README or docs
-.\.venv\Scripts\python.exe -m scripts.comment_ratchet_gate  # no new issue reference in a code comment
-.\.venv\Scripts\python.exe -m scripts.structure_ratchet_gate # no new oversize file/function/directory, src never imports app, root folders match the shape
-.\.venv\Scripts\python.exe -m scripts.instruction_ratchet_gate # no new prompt-audit lint hit or size-cap breach in CLAUDE.md / AGENTS.md
-.\.venv\Scripts\python.exe -m scripts.doc_refs_ratchet_gate # no doc names a repo path, module or link that does not exist
-.\.venv\Scripts\python.exe -m scripts.dead_code_ratchet_gate # no new function, class or method nothing refers to
-.\.venv\Scripts\python.exe -m scripts.conventions_ratchet_gate # no new hit of the conventions enabled in .fleet.toml (spawn flags and timeouts, print in library code, drive paths, raw sqlite/os.replace/requests, ...)
-.\.venv\Scripts\python.exe -m scripts.runtime_write_ratchet_gate # no new write target resolving under src/, app/ or scripts/
-.\.venv\Scripts\python.exe -m scripts.usage_track_ratchet_gate # no new untracked control or sheet, built tracking id, or unwired usage log
-.\.venv\Scripts\python.exe -m scripts.ux_surface_ratchet_gate # every surface root carries a data-surface id with a map entry, and the map page is current
-.\.venv\Scripts\python.exe scripts\design_lint_ratchet.py # no new design contract finding or in-app vendored edit
-.\.venv\Scripts\python.exe -m scripts.request_budget_ratchet_gate # no new fixed-rate poll, fast unwatched loop, default-pool submit or missing timing middleware
-.\.venv\Scripts\python.exe -m scripts.windows_only_ratchet_gate # no test that needs Windows lacks the windows_only marker
-.\.venv\Scripts\python.exe -m scripts.probe_fake_ratchet_gate # process and port probes are faked per platform
-.\.venv\Scripts\python.exe -m scripts.personal_data_ratchet_gate # no new personal data in tracked files (needs the machine-local term list)
 powershell -File scripts\verify-before-ship.ps1   # all of the above + the e2e slice the diff needs (Chromium + WebKit/iPhone)
 powershell -File scripts\verify-before-ship.ps1 -RouteOnly   # print the e2e routing decision, run nothing
 ```
 
 
-Detail on e2e routing (a docs-only or backend-only diff skips the browser suite), the static, docs, comment, structure, instruction, doc-refs, dead-code, conventions, runtime-write, usage-track, ux-surface, design-lint, request-budget, windows-only, probe-fake and personal-data ratchets, design capture and CI: [`docs/verification.md`](docs/verification.md).
+Detail on e2e routing (a docs-only or backend-only diff skips the browser suite), the static, docs, comment, structure, instruction, doc-refs, dead-code, conventions, runtime-write, usage-track, ux-surface, design-lint, request-budget, windows-only, probe-fake, personal-data and glossary ratchets, design capture and CI: [`docs/verification.md`](docs/verification.md).
 
 ## Repository Status
 

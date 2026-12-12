@@ -58,7 +58,8 @@ def test_the_settings_a_stage_depends_on_are_kept() -> None:
 
 def test_a_stage_that_cannot_run_is_not_confirmed(tmp_path: Path) -> None:
     (tmp_path / "scripts").mkdir()
-    (tmp_path / "scripts" / "static_ratchet.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
+    script = tmp_path / "scripts" / "static_ratchet.py"
+    script.write_text("raise SystemExit(3)\n", encoding="utf-8")
     (tmp_path / ".fleet.toml").write_text("[static_ratchet]\nenabled = true\n", encoding="utf-8")
     assert run_ratchets.run(tmp_path, None, 60) == run_ratchets.EXIT_NOT_CONFIRMED
 

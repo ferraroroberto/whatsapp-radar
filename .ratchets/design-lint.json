@@ -1,6 +1,4 @@
 {
   "version": 1,
-  "entries": [
-    {"key": "contract: rendered-leg", "items": {"and": 1, "are": 1, "checks": 1, "effective": 1, "hit": 1, "leg": 1, "no": 1, "overflow": 1, "overlap": 1, "project-scaffolding#157": 1, "rectangles": 1, "rendered": 1, "say": 1, "so": 1, "static": 1, "tests/e2e/_geometry.py": 1, "the": 1, "unmeasured": 1, "unproven": 1, "whatever": 1}}
-  ]
+  "entries": []
 }

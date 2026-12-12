@@ -11,6 +11,8 @@ Computed-style probes that each walk a set of views rather than one flow:
   and survives a reload;
 * the phone-shaped shell lets the vendored nav own the safe-area padding while
   the desktop shell keeps its own;
+* each pane's rendered geometry: no horizontal overflow, every tab and header
+  control reaching the 44px hit floor, and no two of them overlapping;
 * the toast is the neutral frosted surface and only an error tints.
 
 One test, each probe a fresh visit.
@@ -24,6 +26,11 @@ import pytest
 from playwright.sync_api import Browser, Locator, Page, Playwright, expect
 
 from tests.e2e._audit_runs import reset_page
+from tests.e2e._geometry import (
+    assert_min_target,
+    assert_no_horizontal_overflow,
+    assert_no_overlap,
+)
 from tests.e2e._surface import surface
 
 pytestmark = [pytest.mark.smoke, pytest.mark.live_safe]
@@ -323,6 +330,21 @@ def _desktop_browser_tab_shell_padding_unchanged(
     )
 
 
+def _every_pane_holds_its_geometry(page: Page, scaled: Callable[[float], int]) -> None:
+    """Measured, not scanned: the nav tabs and a pane's header icon buttons meet the floor."""
+    for name in _TABS:
+        page.locator(f"#tab{name}").click()
+        expect(page.locator(f"#pane{name}")).to_be_visible()
+        page.wait_for_timeout(scaled(500))  # lazy panes fetch on first visit
+        assert_no_horizontal_overflow(page)
+        header = page.locator(f"#pane{name} > .home-head .icon-button")
+        assert_min_target(header)
+        assert_no_overlap(header)
+    tabs = page.locator("nav.tabs .tab")
+    assert_min_target(tabs)
+    assert_no_overlap(tabs)
+
+
 _SHOW = """async ([message, kind]) => {
     const { toast } = await import('/static/api.js');
     toast(message, kind);
@@ -389,6 +411,9 @@ def test_controls_keep_the_page_font_text_scales_and_shell_chrome_holds(
     for width, height, theme in _VISITS:
         _visit(page, base_url, scaled, width, height, theme)
         _every_control_inherits_the_page_font(page, scaled)
+        reset_page(page)
+        _visit(page, base_url, scaled, width, height, theme)
+        _every_pane_holds_its_geometry(page, scaled)
         reset_page(page)
         _visit(page, base_url, scaled, width, height, theme)
         _large_scales_every_view(page, scaled)

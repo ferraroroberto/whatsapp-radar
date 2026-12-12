@@ -1,8 +1,9 @@
 # Pre-ship verification gate.
 #
 # Runs the full validation pipeline locally before a change is declared "done":
-# byte-compile, ruff, the static, docs, comment, structure, instruction, doc-refs, dead-code, conventions, runtime-write and personal-data ratchets, mypy (strict), the offline
-# pytest suite, then the Playwright e2e suite (Chromium + WebKit/iPhone) against a
+# byte-compile, ruff, mypy (strict), every enabled gate ratchet and the offline
+# pytest suite (both through scripts/run_ratchets.py), then the Playwright e2e
+# suite (Chromium + WebKit/iPhone) against a
 # disposable webapp the script boots itself on a free port. The e2e stage is routed by
 # scripts/classify_e2e.py against the [e2e] table in .fleet.toml: nothing for a
 # diff with no browser surface, the smoke target for inert assets, a surface
@@ -152,139 +153,22 @@ try {
     & $python -m ruff check .
     if ($LASTEXITCODE -ne 0) { Fail "ruff failed." }
 
-    # Whole tree, never path-routed. Calls the wrapper, not the script: the wrapper
-    # fails the script's exit 3 (a detector could not run) as NOT CONFIRMED, never
-    # a pass or a skip (tests/test_static_ratchet_gate.py pins it).
-    Write-Host "==> static ratchet (new duplicate block / unused import or variable)..." -ForegroundColor Cyan
-    & $python -m scripts.static_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "static ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too. Same wrapper contract: the docs ratchet's exit 3 (could not
-    # scan) fails as NOT CONFIRMED (tests/test_docs_ratchet_gate.py pins it).
-    Write-Host "==> docs ratchet (README size / new history marker in README or docs)..." -ForegroundColor Cyan
-    & $python -m scripts.docs_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "docs ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too. The comment ratchet's exit 3 (a file it cannot scan) fails as
-    # NOT CONFIRMED (tests/test_comment_ratchet_gate.py pins it).
-    Write-Host "==> comment ratchet (no new issue reference in a code comment)..." -ForegroundColor Cyan
-    & $python -m scripts.comment_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "comment ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: a directory count needs every file. The structure ratchet's exit 3
-    # (git unusable, an unparseable file, an unknown shape) fails as NOT CONFIRMED
-    # (tests/test_structure_ratchet_gate.py pins it).
-    Write-Host "==> structure ratchet (file / function / directory size, src -> app imports, root layout)..." -ForegroundColor Cyan
-    & $python -m scripts.structure_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "structure ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: CLAUDE.md's reader depends on AGENTS.md. The instruction ratchet's
-    # exit 3 (git unusable, an unreadable file) fails as NOT CONFIRMED
-    # (tests/gates/test_instruction_ratchet_gate.py pins it).
-    Write-Host "==> instruction ratchet (no new lint hit or size-cap breach in CLAUDE.md / AGENTS.md)..." -ForegroundColor Cyan
-    & $python -m scripts.instruction_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "instruction ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: a code change can strand a doc reference without touching the doc. The
-    # doc-refs ratchet's exit 3 (git unusable, a non-UTF-8 doc, an unclosed fence) fails as
-    # NOT CONFIRMED (tests/gates/test_doc_refs_ratchet_gate.py pins it).
-    Write-Host "==> doc refs ratchet (no doc names a path, module or link that does not exist)..." -ForegroundColor Cyan
-    & $python -m scripts.doc_refs_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "doc refs ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: deleting the last caller in one file strands a definition in another.
-    # The dead-code ratchet's exit 3 (git unusable, a Python file that cannot be read or
-    # parsed) fails as NOT CONFIRMED (tests/gates/test_dead_code_ratchet_gate.py pins it).
-    Write-Host "==> dead code ratchet (no function, class or method nothing refers to)..." -ForegroundColor Cyan
-    & $python -m scripts.dead_code_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "dead code ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: a rule added to `rules` must see every file. The conventions ratchet's
-    # exit 3 (git unusable, a Python file that cannot be read or parsed) fails as NOT
-    # CONFIRMED (tests/gates/test_conventions_ratchet_gate.py pins it).
-    Write-Host "==> conventions ratchet (no new console-window spawn, print or drive-path hit)..." -ForegroundColor Cyan
-    & $python -m scripts.conventions_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "conventions ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: runtime output (logs, run records, databases) belongs under data/ or the
-    # runtime root, never beside the code. Exit 3 (a write target it could not resolve, git
-    # unusable, a Python file that does not parse) fails as NOT CONFIRMED
-    # (tests/gates/test_runtime_write_ratchet_gate.py pins it).
-    Write-Host "==> runtime write ratchet (no new write target under a code folder)..." -ForegroundColor Cyan
-    & $python -m scripts.runtime_write_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "runtime write ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: a web control with no constant tracking id, a <dialog> with no
-    # data-track-view, a built id, or an app that does not reach its usage log. Exit 3 (a file
-    # that cannot be read, or JS that never closes) fails as NOT CONFIRMED
-    # (tests/gates/test_usage_track_ratchet_gate.py pins it).
-    Write-Host "==> usage track ratchet (tracked controls, sheets and ids, usage log wired)..." -ForegroundColor Cyan
-    & $python -m scripts.usage_track_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "usage track ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: a surface root with no constant data-surface id, an id with no entry in
-    # docs/ux-surfaces.yaml, an entry no element carries, one id on two surfaces, a link to no
-    # entry, or a docs/ux-surface-map.md page not regenerated from the map. Exit 3 fails as
-    # NOT CONFIRMED (tests/gates/test_ux_surface_ratchet_gate.py pins it).
-    Write-Host "==> ux surface ratchet (data-surface ids held to the surface map)..." -ForegroundColor Cyan
-    & $python -m scripts.ux_surface_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "ux surface ratchet failed or was NOT CONFIRMED." }
-
-    # Design lint: a new design-system contract finding, or a vendored UI file edited here, fails the ship; exit 3 (not confirmed) fails too.
-    Write-Host "==> design lint ratchet (design contracts, vendored bytes)..." -ForegroundColor Cyan
-    & $python "scripts/design_lint_ratchet.py"
-    if ($LASTEXITCODE -ne 0) { Fail "design lint ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: a fixed-rate browser poll that reaches the server, a poll under 2 s, a fast
-    # unwatched server loop, a directory walk in a handler, a default-pool submit, or a web app
-    # without the timing middleware. Exit 3 (git unusable, a file that cannot be read or parsed)
-    # fails as NOT CONFIRMED (tests/gates/test_request_budget_ratchet_gate.py pins it).
-    Write-Host "==> request budget ratchet (polls, fast loops, default pool, timing middleware)..." -ForegroundColor Cyan
-    & $python -m scripts.request_budget_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "request budget ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: a test that needs Windows (a win32 module, ctypes.windll, os.startfile, a
-    # console flag, a planted .exe under a fake ProgramFiles) without the windows_only marker the
-    # Mac nightly deselects. Exit 3 fails as NOT CONFIRMED
-    # (tests/gates/test_windows_only_ratchet_gate.py pins it).
-    Write-Host "==> windows only ratchet (tests that need Windows carry the marker)..." -ForegroundColor Cyan
-    & $python -m scripts.windows_only_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "windows only ratchet failed or was NOT CONFIRMED." }
-
-    # A declared probe with no per-platform fake, or changed against origin/main with no change to
-    # a test that imports it. A probe-touching diff prints MAC_NIGHTLY: unverified. Exit 3 (git
-    # unusable, no merge base, a file that cannot be read or parsed) fails as NOT CONFIRMED
-    # (tests/gates/test_probe_fake_ratchet_gate.py pins it).
-    Write-Host "==> probe fake ratchet (process and port probes are faked per platform)..." -ForegroundColor Cyan
-    & $python -m scripts.probe_fake_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "probe fake ratchet failed or was NOT CONFIRMED." }
-
-    Write-Host "==> glossary ratchet (no new use of an avoided word)..." -ForegroundColor Cyan
-    & $python "scripts/glossary_ratchet.py"
-    if ($LASTEXITCODE -ne 0) { Fail "glossary ratchet failed or was NOT CONFIRMED." }
-
-    # Whole tree too: any tracked file can carry a local path, a personal email, the owner's
-    # handle or a listed term. A finding is file, line and rule, never the text. Exit 3 (no
-    # term list, git unusable, a file that cannot be read) fails as NOT CONFIRMED
-    # (tests/gates/test_personal_data_ratchet_gate.py pins it).
-    Write-Host "==> personal data ratchet (no new personal data in tracked files)..." -ForegroundColor Cyan
-    & $python -m scripts.personal_data_ratchet_gate
-    if ($LASTEXITCODE -ne 0) { Fail "personal data ratchet failed or was NOT CONFIRMED." }
-
     Write-Host "==> mypy (strict, src + app)..." -ForegroundColor Cyan
     & $python -m mypy src app
     if ($LASTEXITCODE -ne 0) { Fail "mypy failed." }
 
-    # Runtime write probe, first half: what already sits untracked or ignored under the code
-    # folders, so the probe after the test runs names only what they wrote.
+    # Every enabled [<name>_ratchet] table in .fleet.toml, in stage order, then the unit
+    # suite bracketed by the runtime write probe. Every stage reads the whole tree, so
+    # none is path-routed. A stage's exit 3 fails as NOT CONFIRMED, never a pass or a skip.
+    Write-Host "==> ratchets and pytest (offline unit suite)..." -ForegroundColor Cyan
+    & $python scripts/run_ratchets.py --tests $python -m pytest
+    if ($LASTEXITCODE -ne 0) { Fail "a ratchet or the unit suite failed or was NOT CONFIRMED (see the summary above)." }
+
+    # The runner's probe covers the unit suite only; this pair covers the browser runs.
     $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"
-    Write-Host "==> runtime write probe (snapshot)..." -ForegroundColor Cyan
+    Write-Host "==> runtime write probe (snapshot, browser runs)..." -ForegroundColor Cyan
     & $python scripts/runtime_write_ratchet.py --snapshot $runtimeSnapshot
     if ($LASTEXITCODE -ne 0) { Fail "runtime write probe could not take its snapshot (exit $LASTEXITCODE)." }
-
-    Write-Host "==> pytest (offline unit suite)..." -ForegroundColor Cyan
-    & $python -m pytest
-    if ($LASTEXITCODE -ne 0) { Fail "unit pytest suite failed." }
 
     if ($e2e.Tier -eq "skip") {
         Write-Host "==> e2e routing: SKIP browser suite (no e2e surface touched)" -ForegroundColor Cyan
@@ -347,12 +231,12 @@ try {
         }
     }
 
-    # Runtime write probe, second half: any file the unit and e2e runs left under a code folder.
+    # Runtime write probe, second half: any file the browser runs left under a code folder.
     Write-Host "==> runtime write probe..." -ForegroundColor Cyan
     & $python scripts/runtime_write_ratchet.py --probe $runtimeSnapshot
     $probeExit = $LASTEXITCODE
     if ($probeExit -eq 3) { Fail "runtime write probe NOT CONFIRMED (the snapshot could not be read)." }
-    if ($probeExit -ne 0) { Fail "runtime write probe failed: the test runs left a file under a code folder." }
+    if ($probeExit -ne 0) { Fail "runtime write probe failed: the browser runs left a file under a code folder." }
 }
 finally {
     Pop-Location

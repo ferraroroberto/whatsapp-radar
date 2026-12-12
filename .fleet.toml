@@ -13,6 +13,7 @@ port        = ":8455"
 depends_on  = ["home-automation", "local-llm-hub", "project-scaffolding", "task-os"]
 
 [vendored]
+run_ratchets = { src = "scripts/ratchets/run_ratchets.py", sha = "afba98ad6263f9f1472d4001e2670500dcc933f7", dest = "scripts/run_ratchets.py" }
 design_lint_ratchet = { src = "scripts/ratchets/design_lint_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/design_lint_ratchet.py" }
 design_lint_ratchet_doc = { src = "docs/design-lint-ratchet.md", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "docs/design-lint-ratchet.md" }
 ux_surface_ratchet = { src = "scripts/ratchets/ux_surface_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/ux_surface_ratchet.py" }
@@ -146,7 +147,7 @@ exclude  = ["**/_vendored/**"]
 
 # [docs_ratchet] -- the scaffold's baseline-and-ratchet docs check. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/docs_ratchet.py through
-# scripts/docs_ratchet_gate.py, which fails when README.md grows past 40 KiB or
+# scripts/run_ratchets.py, which fails when README.md grows past 40 KiB or
 # past its baselined size, or when README.md or docs/**/*.md gains a history marker
 # (an issue reference, a dated heading or a changelog heading) beyond
 # .docs-ratchet-baseline.json. It reads the whole tree, so it is never path-routed;
@@ -161,7 +162,7 @@ allow_refs = ["ferraroroberto/local-llm-hub#128", "task-os#98"]
 
 # [comment_ratchet] -- the scaffold's baseline-and-ratchet comment check. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/comment_ratchet.py through
-# scripts/comment_ratchet_gate.py, which fails when a file carries more `#NNN` issue
+# scripts/run_ratchets.py, which fails when a file carries more `#NNN` issue
 # references inside code comments than .comment-ratchet-baseline.json records for it
 # (a comment states the present-tense why; history lives in git, PRs and issues).
 # Vendored destinations are excluded automatically. It reads the whole tree, so it is
@@ -175,7 +176,7 @@ history_phrases = true
 
 # [structure_ratchet] -- the scaffold's baseline-and-ratchet layout stage. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/structure_ratchet.py through
-# scripts/structure_ratchet_gate.py, which fails when a file passes 1,000 lines, a
+# scripts/run_ratchets.py, which fails when a file passes 1,000 lines, a
 # function 100 lines or a flat directory 40 modules, when a baselined offender grows
 # past its size in .structure-ratchet-baseline.json, when src/ imports app/, and when
 # the root folders do not match `shape` plus `extra_roots`. Existing offenders are
@@ -188,7 +189,7 @@ baseline = ".ratchets/structure.json"
 
 # [instruction_ratchet] -- the scaffold's baseline-and-ratchet instruction-file lint. The
 # gate (scripts/verify-before-ship.ps1) runs scripts/instruction_ratchet.py through
-# scripts/instruction_ratchet_gate.py, which fails when CLAUDE.md or AGENTS.md gains a hit
+# scripts/run_ratchets.py, which fails when CLAUDE.md or AGENTS.md gains a hit
 # of the weekly prompt audit's deterministic rules, or passes its size cap, beyond
 # .instruction-ratchet-baseline.json. This repo ships no skills or rules files, so the
 # defaults cover it. It reads the whole tree, so it is never path-routed; exit 3 (git
@@ -204,7 +205,7 @@ repeated_text_words = 12
 
 # [doc_refs_ratchet] -- the scaffold's baseline-and-ratchet doc-reference check. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/doc_refs_ratchet.py through
-# scripts/doc_refs_ratchet_gate.py, which fails when README.md, CLAUDE.md or docs/**/*.md
+# scripts/run_ratchets.py, which fails when README.md, CLAUDE.md or docs/**/*.md
 # names a repo path, `python -m` module or relative link that does not exist, beyond
 # .doc-refs-ratchet-baseline.json. The declared `port` makes it check loopback ports in the
 # docs too: only this app's own port resolves, so the sibling services the docs name (hub,
@@ -227,7 +228,7 @@ retired = [
 
 # [dead_code_ratchet] -- the scaffold's baseline-and-ratchet dead-code check. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/dead_code_ratchet.py through
-# scripts/dead_code_ratchet_gate.py, which fails when a tracked Python function, class or
+# scripts/run_ratchets.py, which fails when a tracked Python function, class or
 # method that nothing in the repo refers to is not already in
 # .dead-code-ratchet-baseline.json. Vendored destinations are read for references but never
 # reported. It reads the whole tree, so it is never path-routed; exit 3 (git unusable, a
@@ -239,7 +240,7 @@ baseline = ".ratchets/dead-code.json"
 
 # [conventions_ratchet] -- the scaffold's baseline-and-ratchet fleet-convention check. The
 # gate (scripts/verify-before-ship.ps1) runs scripts/conventions_ratchet.py through
-# scripts/conventions_ratchet_gate.py, which fails when a file has more hits of an enabled
+# scripts/run_ratchets.py, which fails when a file has more hits of an enabled
 # rule than .conventions-ratchet-baseline.json records for it. Vendored destinations are
 # never scanned. It reads the whole tree, so it is never path-routed; exit 3 (git unusable,
 # a Python file that does not parse) is NOT CONFIRMED and fails. Rules enabled:
@@ -278,7 +279,7 @@ paths  = ["app/", "src/"]
 
 # [runtime_write_ratchet] -- the scaffold's baseline-and-ratchet runtime-write check. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/runtime_write_ratchet.py through
-# scripts/runtime_write_ratchet_gate.py, which fails when a tracked Python file gains a write
+# scripts/run_ratchets.py, which fails when a tracked Python file gains a write
 # target (open, write_text, mkdir, a file log handler, sqlite3.connect, ...) resolving under a
 # code folder beyond .runtime-write-ratchet-baseline.json: runtime output belongs under the
 # runtime root (src/runtime_data.py) or data/. A target it cannot resolve is unknown, exit 3,
@@ -631,7 +632,7 @@ baseline = ".ratchets/glossary.json"
 # the machine-local term list, beyond .ratchets/personal-data.json. Counts may only shrink. Every
 # rule is on, so a term rule with no list to read (~/.config/personal-data/terms.toml, or the file
 # PERSONAL_DATA_TERMS names) is `unknown`, exit 3, never a pass. The gate runs it through
-# scripts/personal_data_ratchet_gate.py. A finding is reported as file, line and rule, never the
+# scripts/run_ratchets.py. A finding is reported as file, line and rule, never the
 # matched text. Procedure + limits: project-scaffolding docs/personal-data-ratchet.md.
 # LICENSE is excluded: it names the copyright holder on purpose, and a team copy is published
 # without it.

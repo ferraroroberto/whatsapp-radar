@@ -93,6 +93,7 @@ The gate runs offline on sanitized fixtures. `scripts/run_ratchets.py` runs ever
 - `[probe_fake_ratchet]`: `docs/probe-fake-ratchet.md`. Report a `MAC_NIGHTLY: unverified` line as unverified, never as part of the pass.
 - `[personal_data_ratchet]`: `docs/personal-data-ratchet.md`. The one baseline not at zero; it only shrinks.
 - `[glossary_ratchet]`: `docs/glossary-ratchet.md`.
+- `[security_ratchet]`: `docs/security-ratchet.md`. semgrep and pip-audit are isolated tools on `PATH`.
 ## CI expectations
 
 - No hosted workflow: the Mac nightly (project-scaffolding's `nightly-mac`, configured by `.fleet.toml` `[ci.nightly]`) is the one CI. A PR or a push starts no run, so `/issue-finish` has none to wait on. When it runs and what it covers: [`docs/verification.md`](docs/verification.md).

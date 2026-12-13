@@ -1,6 +1,6 @@
 # Layout
 
-Where code goes. The shape is `webapp-tray`, declared in `.fleet.toml`; the structure ratchet (`scripts/structure_ratchet.py`, run by the gate through `scripts/structure_ratchet_gate.py`) checks that the root folders match, that no new file passes 1,000 lines, no new function 100 lines and no directory 40 modules, and that nothing under `src/` imports `app/`. Offenders that predate the ratchet sit in `.structure-ratchet-baseline.json` at their size and may not grow; split them rather than raise the baseline.
+Where code goes. The shape is `webapp-tray`, declared in `.fleet.toml`; the structure ratchet (`scripts/structure_ratchet.py`, run by the gate through `scripts/run_ratchets.py`) checks that the root folders match, that no new file passes 1,000 lines, no new function 100 lines and no directory 40 modules, and that nothing under `src/` imports `app/`. Offenders that predate the ratchet sit in `.structure-ratchet-baseline.json` at their size and may not grow; split them rather than raise the baseline.
 
 ## Top-level folders
 
@@ -8,9 +8,9 @@ Where code goes. The shape is `webapp-tray`, declared in `.fleet.toml`; the stru
 |---|---|
 | `app/` | UI surfaces: the argparse CLI, the FastAPI admin PWA, the tray. Imports `src/`, never the reverse. |
 | `src/` | The logic: connector, store, classifier, notifiers, family checks. Imported as `from src.…`. |
-| `tests/` | The offline pytest suite (fixture connector only), the Playwright e2e suite in `tests/e2e/` and the sanitized sample chats the fixture connector reads, `tests/fixtures/sample_chats.json`. `tests/` stays under the 40-module directory limit: a new test module goes in a domain subfolder (`tests/delivery/`, `tests/family/`, `tests/webapp/`, `tests/connectors/`, `tests/gates/` for the ratchet gate tests, `tests/fakes/` for the shared offline fakes, `tests/e2e_harness/` for the e2e harness's own checks), and the tests of this app's Google grants sit in `tests/connectors/`. |
+| `tests/` | The offline pytest suite (fixture connector only), the Playwright e2e suite in `tests/e2e/` and the sanitized sample chats the fixture connector reads, `tests/fixtures/sample_chats.json`. `tests/` stays under the 40-module directory limit: a new test module goes in a domain subfolder (`tests/delivery/`, `tests/family/`, `tests/webapp/`, `tests/connectors/`, `tests/gates/` for the gate's own checks, `tests/fakes/` for the shared offline fakes, `tests/e2e_harness/` for the e2e harness's own checks), and the tests of this app's Google grants sit in `tests/connectors/`. |
 | `docs/` | Durable reference, this file included. |
-| `scripts/` | Helper CLIs, the verification gate, `wr.bat` (the `scripts\launcher.py` wrapper) and the vendored ratchets with their gate wrappers. |
+| `scripts/` | Helper CLIs, the verification gate, `wr.bat` (the `scripts\launcher.py` wrapper) and the vendored ratchets with their runner. |
 | `config/` | Committed defaults (`default.json`) and `*.sample` templates. Machine-local overrides next to them are gitignored. |
 | `assets/` | Tray icon, Stream Deck icon and the Telegram bot avatars. |
 

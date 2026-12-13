@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "ruff:S104:app/webapp/manager.py:07f974d97ff3", "file": "app/webapp/manager.py"},
+    {"key": "ruff:S104:app/webapp/manager.py:25f1e135c7c6", "file": "app/webapp/manager.py"},
+    {"key": "ruff:S104:app/webapp/manager.py:4060270259a6", "file": "app/webapp/manager.py"},
+    {"key": "ruff:S104:src/webapp_config.py:8c5c3aca9696", "file": "src/webapp_config.py"},
+    {"key": "semgrep:python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure:src/family/travel_blocks_write.py:5fc3a472cbd7", "file": "src/family/travel_blocks_write.py"},
+    {"key": "semgrep:sql-built-from-values:src/db/connection.py:8015359c00b6", "file": "src/db/connection.py"},
+    {"key": "semgrep:sql-built-from-values:src/db/connection.py:d26f3671c4e6", "file": "src/db/connection.py"},
+    {"key": "semgrep:sql-built-from-values:src/db/runs.py:aed638285b78", "file": "src/db/runs.py"}
+  ]
+}

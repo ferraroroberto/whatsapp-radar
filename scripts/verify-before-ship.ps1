@@ -271,6 +271,14 @@ try {
     & $python -m scripts.personal_data_ratchet_gate
     if ($LASTEXITCODE -ne 0) { Fail "personal data ratchet failed or was NOT CONFIRMED." }
 
+    # Opt-in via .fleet.toml [security_ratchet]. Maintained scanners (ruff bandit codes, Semgrep,
+    # pip-audit) keyed into one baseline: exit 1 is a new High finding, or a new finding in a touched
+    # file; exit 3 is "not confirmed" (a listed scanner missing or silent). Both fail.
+    Write-Host "==> security ratchet..." -ForegroundColor Cyan
+    & $python scripts/security_ratchet.py
+    if ($LASTEXITCODE -eq 3) { Fail "security ratchet NOT CONFIRMED (exit 3) -- a listed scanner is not installed or did not answer." }
+    if ($LASTEXITCODE -ne 0) { Fail "security ratchet failed (see findings above)." }
+
     Write-Host "==> mypy (strict, src + app)..." -ForegroundColor Cyan
     & $python -m mypy src app
     if ($LASTEXITCODE -ne 0) { Fail "mypy failed." }

@@ -27,7 +27,10 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "webapp_config.json"
 
-DEFAULT_HOST = "0.0.0.0"
+# Every interface, so the phone reaches the app over the LAN or Tailscale.
+# security-exempt: deliberate bind; non-loopback callers need the bearer token once one is set
+WILDCARD_HOST = "0.0.0.0"
+DEFAULT_HOST = WILDCARD_HOST
 DEFAULT_PORT = 8455
 
 

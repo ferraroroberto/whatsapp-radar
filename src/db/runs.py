@@ -124,6 +124,7 @@ def _update_running(conn: sqlite3.Connection, run_id: int, columns: dict[str, ob
     Column names come from code in this module, never from a caller's input.
     """
     sets = ", ".join(f"{name} = ?" for name in columns)
+    # security-exempt: column names cannot be bound and are literals here; every value is bound
     cur = conn.execute(
         f"UPDATE review_runs SET {sets} WHERE id = ? AND status = ?",  # noqa: S608
         (*columns.values(), run_id, STATUS_RUNNING),

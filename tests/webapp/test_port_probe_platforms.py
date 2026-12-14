@@ -84,3 +84,9 @@ def test_a_wildcard_bind_is_probed_on_loopback(
     # 0.0.0.0 is a bind address, not a destination: Windows rejects a connect to it.
     _, fake = _probe(monkeypatch, 0, host)
     assert fake.address == (probed, PORT)
+
+
+def test_the_default_bind_is_addressed_on_loopback() -> None:
+    # The default is every interface; the URL the tray opens and probes must still be reachable.
+    url = WebappManager(WebappManagerConfig(port=PORT)).base_url
+    assert url.endswith(f"://127.0.0.1:{PORT}")

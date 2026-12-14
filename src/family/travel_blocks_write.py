@@ -652,13 +652,17 @@ def _apply(
     try:
         client = build_events_calendar(config.calendar, backup_root=backup_root)
     except Exception as exc:  # noqa: BLE001 — a missing/revoked token is a status, not a crash
-        logger.warning("⚠️ travel blocks: no usable calendar write token — nothing written: %s", exc)
+        detail = _error_detail(exc)
+        # security-exempt: "token" names the grant; only the package-safe failure text is logged
+        logger.warning(
+            "⚠️ travel blocks: no usable calendar write token — nothing written: %s", detail
+        )
         return ApplyResult(
             status=APPLY_NO_WRITE_TOKEN,
             kept=len(plan.keeps),
             skipped=planned,
             write_capability=dict(capability),
-            detail=_error_detail(exc),
+            detail=detail,
         )
     writer = TravelBlockWriter(client)
     try:

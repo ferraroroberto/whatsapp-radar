@@ -150,7 +150,7 @@ def connect(db_path: Path) -> sqlite3.Connection:
         conn.executescript(_SCHEMA_PATH.read_text(encoding="utf-8"))
         _migrate(conn)
         conn.commit()
-        # PRAGMA takes no bound parameter; the value is an int we computed.
+        # security-exempt: PRAGMA takes no bound parameter; the value is an int computed here
         conn.execute(f"PRAGMA user_version={fingerprint}")
     return conn
 
@@ -183,6 +183,7 @@ def _add_missing_columns(
     existing = _columns(conn, table)
     for name, declaration in added:
         if name not in existing:
+            # security-exempt: identifiers cannot be bound; all three come from module constants
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {declaration}")
     return existing
 

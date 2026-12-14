@@ -24,7 +24,7 @@ from app.tray import cloudflared_proc
 from app.tray.single_instance import cross_process_lock
 from src.paths import PROJECT_ROOT
 from src.subprocess_flags import NO_WINDOW, NO_WINDOW_NEW_GROUP
-from src.webapp_config import load_webapp_config
+from src.webapp_config import DEFAULT_HOST, WILDCARD_HOST, load_webapp_config
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,7 @@ class WebappManagerConfig:
     """Runtime knobs read from the config's ``webapp`` section."""
 
     enabled: bool = True
-    host: str = "0.0.0.0"
+    host: str = DEFAULT_HOST
     port: int = 8455
     startup_timeout_seconds: float = 15.0
     request_timeout_seconds: float = 1.0
@@ -75,7 +75,7 @@ class WebappStatus:
 
 
 def _probe_url(scheme: str, host: str, port: int) -> str:
-    return f"{scheme}://{host if host != '0.0.0.0' else '127.0.0.1'}:{port}"
+    return f"{scheme}://{host if host != WILDCARD_HOST else '127.0.0.1'}:{port}"
 
 
 def cert_paths(project_root: Path | None = None) -> tuple[Path, Path] | None:
@@ -145,7 +145,7 @@ class WebappManager:
     def is_port_in_use(self) -> bool:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.settimeout(0.2)
-            host = self.config.host if self.config.host != "0.0.0.0" else "127.0.0.1"
+            host = self.config.host if self.config.host != WILDCARD_HOST else "127.0.0.1"
             return s.connect_ex((host, self.config.port)) == 0
 
     def status(self) -> WebappStatus:

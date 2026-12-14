@@ -16,7 +16,6 @@
     {"key": "docs/family-checks.md", "counts": {"term-app": 4}},
     {"key": "docs/google-access.md", "counts": {"term-app": 1}},
     {"key": "docs/manual.md", "counts": {"term-app": 1}},
-    {"key": "docs/ux-surface-map.md", "counts": {"term-app": 1}},
     {"key": "docs/ux-surfaces.yaml", "counts": {"term-app": 1}},
     {"key": "docs/verification.md", "counts": {"term-app": 1}},
     {"key": "docs/webapp.md", "counts": {"term-app": 1}},

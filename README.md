@@ -53,7 +53,7 @@ The connector path for personal and group chats is a WhatsApp Web linked-device 
 | [`docs/gmail-source.md`](docs/gmail-source.md) | Gmail source behaviour — whitelist, sender monitoring, child registry, calendar reminders |
 | [`docs/voice-and-summaries.md`](docs/voice-and-summaries.md) | voice-note transcription, playback, on-demand summaries and read-aloud |
 | [`docs/webapp.md`](docs/webapp.md) | the admin PWA tab by tab, its endpoints, running it, logs, usage log, the Tailscale HTTPS cert |
-| [`docs/ux-surface-map.md`](docs/ux-surface-map.md) | every tab, sheet, dialog, menu, Settings row and state in the admin PWA as one checklist, with a diagram per area; generated from `docs/ux-surfaces.yaml` |
+| [`docs/ux-surfaces.yaml`](docs/ux-surfaces.yaml) | every tab, sheet, dialog, menu, Settings row and state in the admin PWA; `python scripts/ux_surface_map.py` writes it as a git-ignored checklist page with a diagram per area |
 | [`docs/family-checks.md`](docs/family-checks.md) | the family checks and travel blocks in full — behaviour, every knob, and the rollout runbook |
 | [`docs/verification.md`](docs/verification.md) | e2e routing, the static ratchet, design capture, CI |
 | [`docs/status-vocabularies.md`](docs/status-vocabularies.md) | the declared lifecycle words (run, delivery, transcription), their owner modules and the copies the PWA and sidecar keep |

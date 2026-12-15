@@ -99,9 +99,11 @@ from src.db.runs import (
 )
 from src.db.sync_log import recent_syncs, record_sync
 from src.db.tripwire import (
+    dismiss_tripwire_chat,
     last_tripwire_nudge_at,
     mark_tripwire_nudge_sent,
     recent_discovered_messages,
+    tripwire_dismissals,
 )
 
 __all__ = [
@@ -145,6 +147,7 @@ __all__ = [
     "last_run",
     "last_run_started_at",
     "last_tripwire_nudge_at",
+    "dismiss_tripwire_chat",
     "latest_run_id",
     "link_chats",
     "list_chats",
@@ -154,6 +157,7 @@ __all__ = [
     "list_runs_by_kind",
     "mark_transcription",
     "mark_tripwire_nudge_sent",
+    "tripwire_dismissals",
     "message_count_total",
     "message_source_ids",
     "message_summary_context",

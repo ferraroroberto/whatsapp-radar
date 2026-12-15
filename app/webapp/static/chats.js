@@ -12,7 +12,7 @@
  * pages older ones in; its one labelled menu holds Rename, Link chats and the
  * monitor toggle. All chat-derived text goes in via textContent. */
 
-import { els, state, CHATS_RENDER_CAP } from './state.js';
+import { els, state, CHATS_RENDER_CAP, TRIPWIRE_OPEN_KEY } from './state.js';
 import { LOAD_PHASE, VOICE_STATUS } from './statuses.js';
 import { jsonApi, readToken, toast } from './api.js';
 import { actionRow, fmtLocalDateTime, fmtNum, fmtRelative } from './format.js';
@@ -207,9 +207,11 @@ function renderTripwire() {
   els.tripwireCard.hidden = false;
   els.tripwireMeta.hidden = tw.phase !== LOAD_PHASE.ERROR;
   if (tw.phase === LOAD_PHASE.ERROR) {
+    els.tripwireCount.textContent = '';
     els.tripwireMeta.textContent = 'Could not check recent unmonitored chats.';
     return;
   }
+  els.tripwireCount.textContent = fmtNum(hits.length);
   // The scope note sits behind the section header's tooltip and in the chat
   // sheet, not as a permanent line.
   els.tripwireTitle.title = tripwireScopeNote();
@@ -217,17 +219,31 @@ function renderTripwire() {
   for (const hit of hits) {
     const chat = state.chats.find(function (candidate) { return candidate.id === hit.id; });
 
-    // The vendored icon-button: a glyph on nothing at rest (COMP-05).
+    // Two vendored icon-buttons, glyphs on nothing at rest (COMP-05): the eye
+    // monitors the chat, the cross sets the hit aside without touching status.
     const promote = document.createElement('button');
     promote.dataset.track = 'chats.tripwire-promote';
     promote.type = 'button';
-    promote.className = 'icon-button action-row-trail tripwire-promote';
+    promote.className = 'icon-button tripwire-promote';
     promote.title = 'Not monitored — tap to monitor';
     promote.setAttribute('aria-label', promote.title);
     promote.innerHTML = icon('eye');
     promote.addEventListener('click', function () {
       if (chat) setStatus(chat, 'monitored');
     });
+
+    const dismiss = document.createElement('button');
+    dismiss.dataset.track = 'chats.tripwire-dismiss';
+    dismiss.type = 'button';
+    dismiss.className = 'icon-button tripwire-dismiss';
+    dismiss.title = 'Dismiss — hide until a new match';
+    dismiss.setAttribute('aria-label', 'Dismiss ' + hit.name + ' until a new match');
+    dismiss.innerHTML = icon('x');
+    dismiss.addEventListener('click', function () { dismissHit(hit); });
+
+    const trail = document.createElement('span');
+    trail.className = 'icon-button-group action-row-trail';
+    trail.append(promote, dismiss);
 
     const { li } = actionRow({
       liClass: 'tripwire-row',
@@ -238,9 +254,27 @@ function renderTripwire() {
       metaClass: 'tripwire-reason',
       meta: 'Matched: ' + hitSignals(hit).join(', '),
       onClick: chat ? function () { openHistory(chat); } : undefined,
-      trail: promote,
+      trail: trail,
     });
     els.tripwireList.appendChild(li);
+  }
+}
+
+function dropHit(chatId) {
+  state.tripwire.hits = state.tripwire.hits.filter(function (hit) {
+    return hit.id !== chatId;
+  });
+  if (!state.tripwire.hits.length) state.tripwire.phase = LOAD_PHASE.EMPTY;
+}
+
+async function dismissHit(hit) {
+  try {
+    await jsonApi('/api/chats/' + hit.id + '/tripwire-dismiss', { method: 'POST' });
+    dropHit(hit.id);
+    toast('Dismissed — it comes back on a new match.');
+    render();
+  } catch (exc) {
+    toast('Dismiss failed: ' + (exc.message || exc), 'error');
   }
 }
 
@@ -300,12 +334,7 @@ async function setStatus(chat, status) {
       body: JSON.stringify({ status }),
     });
     chat.status = res.status;
-    if (status === 'monitored') {
-      state.tripwire.hits = state.tripwire.hits.filter(function (hit) {
-        return hit.id !== chat.id;
-      });
-      if (!state.tripwire.hits.length) state.tripwire.phase = LOAD_PHASE.EMPTY;
-    }
+    if (status === 'monitored') dropHit(chat.id);
     toast(status === 'monitored'
       ? (res.baselined ? 'Now monitoring — baselined to new messages.' : 'Now monitoring.')
       : 'No longer monitoring.');
@@ -727,6 +756,11 @@ const linkDeps = {
 
 // --------------------------------------------------------- wiring
 export function wireChats() {
+  // Worth a look starts folded; the device remembers the last choice.
+  els.tripwireCard.open = localStorage.getItem(TRIPWIRE_OPEN_KEY) === 'true';
+  els.tripwireCard.addEventListener('toggle', function () {
+    localStorage.setItem(TRIPWIRE_OPEN_KEY, String(els.tripwireCard.open));
+  });
   els.chatsFilterMonitored.addEventListener('click', function () { setFilter('monitored'); });
   els.chatsFilterIgnored.addEventListener('click', function () { setFilter('ignored'); });
   els.chatsFilterAll.addEventListener('click', function () { setFilter('all'); });

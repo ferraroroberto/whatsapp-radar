@@ -92,3 +92,34 @@ def test_tripwire_uses_source_specific_gmail_buckets(conn: sqlite3.Connection) -
     assert len(result.hits) == 1
     assert result.hits[0].source == "gmail"
     assert set(result.hits[0].buckets) >= {"deadline", "payment"}
+
+
+def test_dismissed_chat_returns_only_on_a_newer_match(conn: sqlite3.Connection) -> None:
+    now = datetime(2026, 7, 19, 12, tzinfo=UTC)
+    chat_id = store.upsert_chat(
+        conn, ChatRecord(source_chat_id="dismissed", display_name="Class 4A Group")
+    )
+    _message(conn, chat_id, "old-match", "urgent payment", now - timedelta(hours=2))
+    store.dismiss_tripwire_chat(conn, chat_id, (now - timedelta(hours=1)).isoformat())
+
+    hidden = scan_tripwire(conn, TripwireConfig(), now=now)
+    assert hidden.hits == ()
+    assert store.get_chat(conn, chat_id)["status"] == "discovered"
+
+    # A non-matching message after the dismissal does not bring it back.
+    _message(conn, chat_id, "chatter", "see you all", now - timedelta(minutes=30))
+    assert scan_tripwire(conn, TripwireConfig(), now=now).hits == ()
+
+    # Connector timestamps carry a Z suffix and milliseconds; they still compare.
+    insert_message(
+        conn,
+        chat_id,
+        MessageRecord(
+            source_message_id="new-match",
+            message_timestamp="2026-07-19T11:45:00.000Z",
+            text="deadline tomorrow",
+            sender_label="Fixture",
+        ),
+    )
+    back = scan_tripwire(conn, TripwireConfig(), now=now)
+    assert [hit.chat_id for hit in back.hits] == [chat_id]

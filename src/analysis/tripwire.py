@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 
 from src.analysis.keywords import matched_rules
 from src.config import TripwireConfig
-from src.db.tripwire import recent_discovered_messages
+from src.db.tripwire import recent_discovered_messages, tripwire_dismissals
 
 
 @dataclass(frozen=True)
@@ -79,6 +79,7 @@ def scan_tripwire(
             hit.roots.setdefault(rule.root, None)
             hit.buckets.setdefault(rule.bucket, None)
 
+    dismissed = tripwire_dismissals(conn)
     hits = tuple(
         TripwireHit(
             chat_id=chat_id,
@@ -90,5 +91,27 @@ def scan_tripwire(
             buckets=tuple(hit.buckets),
         )
         for chat_id, hit in by_chat.items()
+        if not _still_dismissed(hit.latest_message_at, dismissed.get(chat_id))
     )
     return TripwireScan(hits=hits, scanned_messages=len(rows), truncated=truncated)
+
+
+def _still_dismissed(latest_match_at: str, dismissed_at: str | None) -> bool:
+    """True while a dismissed chat has no matching message newer than its dismissal.
+
+    Timestamps arrive in several ISO shapes (``Z``, ``+00:00``, milliseconds), so
+    both sides are parsed rather than compared as text; one that cannot be read
+    keeps the hit visible, since hiding a possibly-new match is the worse error.
+    """
+    if dismissed_at is None:
+        return False
+    try:
+        latest = datetime.fromisoformat(latest_match_at)
+        dismissed = datetime.fromisoformat(dismissed_at)
+    except ValueError:
+        return False
+    if latest.tzinfo is None:
+        latest = latest.replace(tzinfo=UTC)
+    if dismissed.tzinfo is None:
+        dismissed = dismissed.replace(tzinfo=UTC)
+    return latest <= dismissed

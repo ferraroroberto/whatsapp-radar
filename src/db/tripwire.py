@@ -70,3 +70,21 @@ def mark_tripwire_nudge_sent(conn: sqlite3.Connection, sent_at: str) -> None:
         (sent_at,),
     )
     conn.commit()
+
+
+def dismiss_tripwire_chat(conn: sqlite3.Connection, chat_id: int, dismissed_at: str) -> None:
+    """Hide a chat from the tripwire until it has a newer matching message."""
+    conn.execute(
+        "INSERT INTO tripwire_dismissals (chat_id, dismissed_at) VALUES (?, ?) "
+        "ON CONFLICT(chat_id) DO UPDATE SET dismissed_at = excluded.dismissed_at",
+        (chat_id, dismissed_at),
+    )
+    conn.commit()
+
+
+def tripwire_dismissals(conn: sqlite3.Connection) -> dict[int, str]:
+    """Every dismissed chat id mapped to when it was dismissed."""
+    return {
+        int(row["chat_id"]): str(row["dismissed_at"])
+        for row in conn.execute("SELECT chat_id, dismissed_at FROM tripwire_dismissals")
+    }

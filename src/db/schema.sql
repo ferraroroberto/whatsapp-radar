@@ -228,3 +228,11 @@ CREATE TABLE IF NOT EXISTS tripwire_nudge_state (
     id           INTEGER PRIMARY KEY CHECK (id = 1),
     last_sent_at TEXT NOT NULL
 );
+
+-- Worth-a-look rows the operator set aside without ignoring the chat. A dismissed
+-- chat stays out of the tripwire until a matching message newer than
+-- dismissed_at arrives; chat status is untouched.
+CREATE TABLE IF NOT EXISTS tripwire_dismissals (
+    chat_id      INTEGER PRIMARY KEY REFERENCES chats(id) ON DELETE CASCADE,
+    dismissed_at TEXT NOT NULL
+);

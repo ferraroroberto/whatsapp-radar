@@ -402,8 +402,8 @@ hr { border: none; border-top: 1px solid var(--line-muted); margin: 14px 0; }
 .filters-actions .detail-save-btn { width: auto; flex: 1; }
 #chatsCount { margin: 0 2px var(--space-sm); }
 .chats-list-card { margin: 0 0 var(--gap); }
-.worth-look .card.action-list { margin: 0; }
-.worth-look #tripwireMeta { margin: 0 2px var(--space-xs); }
+.worth-look { margin: 0 0 var(--gap); }
+.worth-look #tripwireMeta { margin: 0; padding: 12px 14px; }
 .card-list {
   list-style: none;
   padding: 0;
@@ -444,10 +444,9 @@ hr { border: none; border-top: 1px solid var(--line-muted); margin: 14px 0; }
   text-overflow: clip;
   overflow-wrap: anywhere;
 }
-.chat-row .chat-watch,
-.tripwire-promote { --icon-btn-box: var(--row-sm); }
+.chat-row .chat-watch { --icon-btn-box: var(--row-sm); }
 .chat-row .chat-watch .icon,
-.tripwire-promote .icon { width: var(--icon-title); height: var(--icon-title); }
+.tripwire-row .action-row-trail .icon { width: var(--icon-title); height: var(--icon-title); }
 .chat-row.is-open { background: var(--accent-soft); }
 .chat-row.is-open .action-row-meta { color: var(--accent-text); }
 .tripwire-row .action-row-main:disabled { cursor: default; }

@@ -13,6 +13,7 @@ import { LOAD_PHASE } from './statuses.js';
 export const APP_PREFIX = 'wa-radar'; // localStorage namespace (token, theme, text size)
 export const TOKEN_KEY = APP_PREFIX + '.token';
 export const THEME_KEY = APP_PREFIX + '.theme';
+export const TRIPWIRE_OPEN_KEY = APP_PREFIX + '.tripwire-open';
 
 export const WEBAUTHN_POLL_MS = 15000;
 export const DASHBOARD_POLL_MS = 15000;
@@ -121,6 +122,7 @@ export const els = {
   chatsEmpty: document.getElementById('chatsEmpty'),
   tripwireCard: document.getElementById('tripwireCard'),
   tripwireTitle: document.getElementById('tripwireTitle'),
+  tripwireCount: document.getElementById('tripwireCount'),
   tripwireMeta: document.getElementById('tripwireMeta'),
   tripwireList: document.getElementById('tripwireList'),
 

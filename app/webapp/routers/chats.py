@@ -15,6 +15,7 @@ import sqlite3
 import subprocess
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -155,6 +156,19 @@ async def tripwire_candidates(
             for hit in result.hits
         ],
     }
+
+
+@router.post("/api/chats/{chat_id}/tripwire-dismiss")
+async def dismiss_tripwire(
+    chat_id: int,
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict[str, Any]:
+    """Set a Worth a look hit aside until the chat has a newer matching message."""
+    if store.get_chat(conn, chat_id) is None:
+        raise HTTPException(status_code=404, detail="chat not found")
+    dismissed_at = datetime.now(UTC).isoformat(timespec="seconds")
+    store.dismiss_tripwire_chat(conn, chat_id, dismissed_at)
+    return {"id": chat_id, "dismissed_at": dismissed_at}
 
 
 @router.get("/api/chats/{chat_id}/history")

@@ -233,6 +233,50 @@ def test_tripwire_endpoint_surfaces_recent_discovered_matches(
     assert set(body["hits"][0]["roots"]) >= {"urgent", "deadline"}
 
 
+def test_tripwire_dismiss_hides_hit_without_changing_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+    from datetime import UTC, datetime, timedelta
+
+    from src.config import TripwireConfig, load_config
+
+    db = tmp_path / "tripwire-dismiss.sqlite3"
+    conn = store.connect(db)
+    chat_id = store.upsert_chat(
+        conn, ChatRecord(source_chat_id="candidate", display_name="School Parents Group")
+    )
+    insert_message(
+        conn,
+        chat_id,
+        MessageRecord(
+            source_message_id="recent",
+            message_timestamp=(datetime.now(UTC) - timedelta(minutes=5)).isoformat(
+                timespec="seconds"
+            ),
+            text="Urgent payment deadline tomorrow",
+            sender_label="Teacher",
+        ),
+    )
+    conn.close()
+    cfg = load_config()
+    monkeypatch.setattr(
+        chats,
+        "load_config",
+        lambda: replace(cfg, tripwire=TripwireConfig(window_days=7, max_messages=20)),
+    )
+
+    with TestClient(_app_with_db(db), client=LOOPBACK) as client:
+        assert len(client.get("/api/chats/tripwire").json()["hits"]) == 1
+        res = client.post(f"/api/chats/{chat_id}/tripwire-dismiss")
+        assert res.status_code == 200
+        assert res.json()["id"] == chat_id
+        assert client.get("/api/chats/tripwire").json()["hits"] == []
+        listed = {c["id"]: c["status"] for c in client.get("/api/chats").json()["chats"]}
+        assert listed[chat_id] == "discovered"
+        assert client.post("/api/chats/99999/tripwire-dismiss").status_code == 404
+
+
 def test_history_endpoint(tmp_path: Path) -> None:
     db = tmp_path / "hist.sqlite3"
     conn = store.connect(db)

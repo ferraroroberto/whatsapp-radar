@@ -432,15 +432,19 @@ surfaces:
     reach:
       - shown above the chat list only when a recent message in an unmonitored chat matches its source's Stage 1 rules
     holds:
+      - a disclosure row with the title and the number of hits
       - one row per chat with the signals it matched
-      - an unpainted eye button
+      - per row, an unpainted eye button and an unpainted dismiss button
     does:
+      - the disclosure row folds and unfolds the hits, and the device remembers the choice
       - a row opens the chat
       - the eye starts monitoring the chat
+      - dismiss hides the chat until a newer matching message arrives, without changing its status
     states:
+      - folded by default, showing only the title and the count
       - a failed check shows Could not check recent unmonitored chats
       - hidden when there is nothing to show
-    why: the scope of the check (Stage 1 only, the last days) sits in the section title's tooltip and in that chat's sheet, not as a permanent line
+    why: folded by default so a long run of hits never pushes the chat list off the screen; the scope of the check (Stage 1 only, the last days) sits in the section title's tooltip and in that chat's sheet, not as a permanent line
     links:
       - to: inbox.history
         via: a hit row

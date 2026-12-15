@@ -156,14 +156,20 @@
             </button>
           </div>
           <!-- Worth a look: chats whose recent messages match their source's
-               Stage-1 rules, shown above the list only when there is something. -->
-          <section id="tripwireCard" data-surface="inbox.tripwire" class="run-group worth-look" aria-live="polite" hidden>
-            <h3 id="tripwireTitle" class="overline">Worth a look</h3>
+               Stage-1 rules, shown above the list only when there is something.
+               Folded by default so a long run of hits never buries the list. -->
+          <details id="tripwireCard" data-surface="inbox.tripwire" class="card card--collapsible action-list worth-look" hidden>
+            <summary data-track="chats.tripwire-fold" class="collapse-summary">
+              <span class="collapse-main">
+                <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+                <h3 id="tripwireTitle" class="collapse-title">Worth a look</h3>
+                <span id="tripwireCount" class="collapse-count"></span>
+              </span>
+              <span class="collapse-chevron" aria-hidden="true">&rsaquo;</span>
+            </summary>
             <p id="tripwireMeta" class="muted small" hidden></p>
-            <div class="card action-list">
-              <ul id="tripwireList" class="action-rows" aria-label="Chats worth a look"></ul>
-            </div>
-          </section>
+            <ul id="tripwireList" class="action-rows" aria-label="Chats worth a look" aria-live="polite"></ul>
+          </details>
           <p id="chatsCount" class="muted small" hidden></p>
           <div class="card action-list chats-list-card">
             <ul id="chatsList" class="action-rows" aria-label="Message channels"></ul>

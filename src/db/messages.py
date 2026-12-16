@@ -224,7 +224,7 @@ def recent_actionable_items(
         exclude_clause = " AND ai.run_id != ?"
         params.append(exclude_run_id)
     return list(
-        # security-exempt: only ? marks and this function's own clause are composed; values are bound
+        # security-exempt: only ? marks and this function's own clause are composed; values bound
         conn.execute(
             f"""
             SELECT ai.summary, ai.priority, ai.deadline, rr.started_at

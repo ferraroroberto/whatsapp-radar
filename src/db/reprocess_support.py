@@ -49,5 +49,6 @@ def clear_all_data(conn: sqlite3.Connection) -> None:
         "review_runs",
         "chats",
     ):
+        # security-exempt: identifiers cannot be bound; the table names are the literal tuple above
         conn.execute(f"DELETE FROM {table}")
     conn.commit()

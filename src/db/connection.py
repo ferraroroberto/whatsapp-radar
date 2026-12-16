@@ -117,6 +117,12 @@ _SYNC_LOG_ADDED_COLUMNS: tuple[tuple[str, str], ...] = (
     ("detail", "TEXT NOT NULL DEFAULT ''"),
 )
 
+# The tables the additive migrations may inspect or ALTER. A table name cannot be
+# bound as a SQL parameter, so `_columns` refuses any name outside this set.
+_MIGRATED_TABLES = frozenset(
+    {"review_runs", "chats", "analysis_trace", "analysis_items", "messages", "sync_log"}
+)
+
 
 def _now() -> str:
     # Seconds precision, explicit +00:00 offset: unambiguous AND parseable by
@@ -169,6 +175,9 @@ def _schema_fingerprint() -> int:
 
 
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    if table not in _MIGRATED_TABLES:
+        raise ValueError(f"{table!r} is not a migrated table")
+    # security-exempt: identifiers cannot be bound; the table is held to _MIGRATED_TABLES above
     return {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
 
 

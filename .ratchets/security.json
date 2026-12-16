@@ -1,9 +1,4 @@
 {
   "version": 1,
-  "entries": [
-    {"key": "semgrep:sql-built-from-values:src/db/connection.py:7e9db1c03b26", "file": "src/db/connection.py"},
-    {"key": "semgrep:sql-built-from-values:src/db/messages.py:e3334b2ff619", "file": "src/db/messages.py"},
-    {"key": "semgrep:sql-built-from-values:src/db/reprocess_support.py:68ca8d739561", "file": "src/db/reprocess_support.py"},
-    {"key": "semgrep:sql-built-from-values:src/db/runs.py:e3334b2ff619", "file": "src/db/runs.py"}
-  ]
+  "entries": []
 }

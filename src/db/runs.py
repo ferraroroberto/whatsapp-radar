@@ -592,6 +592,7 @@ def list_review_runs(
         args.append(before_id)
     clause = f" WHERE {' AND '.join(where)}" if where else ""
     return list(
+        # security-exempt: a module constant and this function's own ? mark clauses; values bound
         conn.execute(
             f"SELECT {_RUN_LIST_COLUMNS} FROM review_runs{clause} ORDER BY id DESC LIMIT ?",
             (*args, max(1, limit)),

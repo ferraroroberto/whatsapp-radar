@@ -10,7 +10,9 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from src.db import store
+import pytest
+
+from src.db import connection, store
 
 _LEGACY_REVIEW_RUNS = """
 CREATE TABLE review_runs (
@@ -544,5 +546,17 @@ def test_connect_reruns_the_bootstrap_when_the_recorded_version_is_stale(
         names = {row["name"] for row in conn.execute("PRAGMA index_list(review_runs)")}
         assert "idx_review_runs_kind_id" in names
         assert conn.execute("PRAGMA user_version").fetchone()[0] != 1
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("table", ["passkeys", "chats); DROP TABLE chats; --"])
+def test_column_migration_refuses_a_table_outside_the_allowed_set(
+    tmp_path: Path, table: str
+) -> None:
+    conn = store.connect(tmp_path / "allowed_tables.sqlite3")
+    try:
+        with pytest.raises(ValueError, match="not a migrated table"):
+            connection._add_missing_columns(conn, table, (("extra", "TEXT"),))
     finally:
         conn.close()

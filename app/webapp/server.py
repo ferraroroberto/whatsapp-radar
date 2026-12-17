@@ -69,6 +69,7 @@ from src.health_routes import health_router
 from src.logging_setup import configure_file_logging
 from src.request_timing import RequestTimingMiddleware, default_executor
 from src.runtime_data import runtime_data_dir, runtime_db_path
+from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import (
     IMMUTABLE_CACHE_CONTROL,
@@ -78,7 +79,7 @@ from src.static_versioning import (
     rewrite_js_imports,
 )
 from src.usage_log import usage_router
-from src.webapp_config import load_webapp_config
+from src.webapp_config import load_webapp_config, update_webapp_config
 from src.webauthn_gate import WebAuthnGate
 
 _log = logging.getLogger(__name__)
@@ -221,6 +222,27 @@ def _mount_restart(app: FastAPI) -> None:
     app.include_router(restart)
 
 
+def _mount_security(app: FastAPI) -> None:
+    """Mount the Settings Password row's route behind the same bearer gate as every /api write.
+
+    The bind is fixed in config, so a new password applies at once and never needs a restart.
+    A password with no bearer token would leave sign-in answering 503, so the route makes
+    the token with the password and updates the running config.
+    """
+
+    def store_token(token: str) -> None:
+        update_webapp_config(auth_token=token)
+        app.state.webapp_config.auth_token = token
+
+    app.include_router(security_router(
+        guard=require_authenticated,
+        restart_needed=lambda: False,
+        legacy=lambda: app.state.webapp_config.auth_password,
+        read_access_token=lambda: app.state.webapp_config.auth_token,
+        store_access_token=store_token,
+    ))
+
+
 def create_app() -> FastAPI:
     webapp_cfg = load_webapp_config()
 
@@ -291,6 +313,7 @@ def create_app() -> FastAPI:
     # already gates every /api path, loopback bypass included.
     app.include_router(usage_router(app.state.usage_db_path))
     _mount_restart(app)
+    _mount_security(app)
 
     # The state of each Google grant for Settings: no token or path leaves the process.
     app.include_router(

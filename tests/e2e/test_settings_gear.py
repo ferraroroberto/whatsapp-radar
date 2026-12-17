@@ -52,7 +52,7 @@ def _every_pane_has_theme_toggle_and_settings_gear(
 
 
 _GROUPS = ["Display", "Sources", "Google", "How messages are judged", "Alerts", "Maintenance",
-           "Data structure", "This install"]
+           "Data structure", "Security", "This install"]
 
 
 def _gear_opens_settings_with_its_groups(
@@ -70,6 +70,16 @@ def _gear_opens_settings_with_its_groups(
     expect(dialog.locator(".settings-group-label")).to_have_text(_GROUPS)
     labels = dialog.locator(".settings-row-label").all_inner_texts()
     assert labels and not [x for x in labels if "/" in x or re.search(r"stage", x, re.I)], labels
+    # Whether a password is stored depends on the machine, so the row may read either; it
+    # opens its sheet without saving anything.
+    password_row = dialog.locator("#securityPasswordRow")
+    state = password_row.locator(".settings-row-value")
+    expect(state).to_have_text(re.compile(r"^(Set|Not set)$"), timeout=scaled(10_000))
+    password_row.click()
+    sheet = page.locator("[data-surface='shared.set-password']")
+    expect(sheet).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_be_hidden()
     # One row per Google grant; the disposable app holds no token, so each reads Missing.
     google = dialog.locator("#googleConnection .settings-row")
     names = ["Gmail", "Calendar", "Calendar events"]

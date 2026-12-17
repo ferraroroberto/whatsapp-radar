@@ -197,9 +197,9 @@ def test_login_success_and_failure() -> None:
 
 def test_stored_hash_replaces_the_legacy_password(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv(password.ENV_VAR, str(tmp_path / "app_password.json"))
-    password.set_password("4321")
+    password.set_password("pin-43210")
     with _client(REMOTE, token="thetoken", password="hunter2") as c:
-        assert c.post("/api/login", json={"password": "4321"}).json()["token"] == "thetoken"
+        assert c.post("/api/login", json={"password": "pin-43210"}).json()["token"] == "thetoken"
         assert c.post("/api/login", json={"password": "hunter2"}).status_code == 401
 
 

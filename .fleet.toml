@@ -75,7 +75,9 @@ runtime_write_ratchet = { src = "scripts/ratchets/runtime_write_ratchet.py", sha
 runtime_write_resolve = { src = "scripts/runtime_write_resolve.py", sha = "ce64203b017ba636c82737ee7f768c9ef6f422cd", dest = "scripts/runtime_write_resolve.py" }
 login_lockout = { src = "src/login_lockout.py", sha = "849acbe6f263a59799079863d6d5d6d1f4b78ba1", dest = "src/login_lockout.py" }
 login_alert = { src = "src/login_alert.py", sha = "ce64203b017ba636c82737ee7f768c9ef6f422cd", dest = "src/login_alert.py" }
-password = { src = "src/password.py", sha = "1dfb7afd31a2e7e536c91729c559438037b99ef0", dest = "src/password.py" }
+password = { src = "src/password.py", sha = "57ce14569ef662389c3fc4f0a16da6981ebc3086", dest = "src/password.py" }
+security-settings = { src = "app/webapp/static/_vendored/security-settings", sha = "57ce14569ef662389c3fc4f0a16da6981ebc3086", dest = "app/webapp/static/_vendored/security-settings" }
+security_routes = { src = "src/security_routes.py", sha = "57ce14569ef662389c3fc4f0a16da6981ebc3086", dest = "src/security_routes.py" }
 webapp_serve = { src = "app/webapp/serve.py", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "app/webapp/serve.py" }
 instruction_frontmatter = { src = "scripts/instruction_frontmatter.py", sha = "c5535ac326c398df8f44486f386ff0e0b6d4c61c", dest = "scripts/instruction_frontmatter.py" }
 instruction_repeats = { src = "scripts/ratchets/instruction_repeats.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/instruction_repeats.py" }

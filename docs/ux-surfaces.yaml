@@ -808,7 +808,8 @@ surfaces:
       - Alerts, with Delivery, Task-OS and Model hub
       - Maintenance, with Rebuild message cache
       - Data structure, with Messages and Usage log
-      - This install, with Update automatically, Passkeys and Build
+      - Security, with Password and Passkeys
+      - This install, with Update automatically and Build
     does:
       - a row shows its current value and opens its sheet
       - Text size applies at once
@@ -848,6 +849,8 @@ surfaces:
         via: the Data structure group
       - to: settings.passkeys
         via: Passkeys
+      - to: shared.set-password
+        via: Password
 
   - id: settings.text-size-large
     area: settings
@@ -1095,6 +1098,36 @@ surfaces:
     does:
       - the button rebuilds the local store from the connector buffer, and Close cancels
     why: a destructive action is a confirm sheet, never a switch
+
+  - id: shared.security
+    area: settings
+    title: Security
+    root: data-surface
+    reach:
+      - the Security group in Settings
+    holds:
+      - a Password row reading Set, or Not set in the attention tone
+      - the Passkeys row
+    does:
+      - the Password row opens the Set password sheet
+    why: the vendored security-settings component owns the group, so its id is fixed in the component and every fleet app lists it
+
+  - id: shared.set-password
+    area: settings
+    title: Set password
+    root: data-surface
+    reach:
+      - the Password row in the Security group
+    holds:
+      - New password and Confirm fields, with the 8-character minimum stated under the first
+      - a Save button
+    does:
+      - Save checks the length and that the entries match, then stores the password
+      - after a save the sheet says the new password applies at once, with Done
+    states:
+      - saving, with Save busy and the fields read-only
+      - an error line for a short or mismatched entry, a refused sign-in or an unreachable app
+    why: the vendored security-settings component builds the sheet, so its id is fixed in the component and every fleet app lists it
 
   - id: settings.passkeys
     area: settings

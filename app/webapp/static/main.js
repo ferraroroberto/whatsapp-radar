@@ -9,9 +9,10 @@ import {
 import { api, jsonApi, tokenFromUrl, toast, writeToken } from './api.js';
 import { icon } from './_vendored/icons/icons.js';
 import { buildReadoutText } from './_vendored/page-foot/page-foot.js';
-import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
+import { initRestartSheet, openRestartSheet } from './_vendored/page-foot/restart-sheet.js';
 import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
 import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
+import { bindSecuritySettings } from './_vendored/security-settings/security-settings.js';
 import { wireTabs } from './tabs.js';
 import { fetchWebauthnStatus } from './webauthn.js';
 import { fetchDashboard, wireDashboard } from './dashboard.js';
@@ -94,6 +95,9 @@ async function boot() {
   initRestartSheet({ fetchJson: jsonApi, postJson: postRestart });
   initStartupUpdate({ fetchJson: jsonApi, postJson: postRestart });
   bindAutoUpdate(document.getElementById('autoUpdateRow'), { fetchJson: jsonApi, postJson: postRestart });
+  bindSecuritySettings(document.getElementById('securityPasswordRow'), {
+    fetchJson: jsonApi, postJson: postRestart, restart: openRestartSheet,
+  });
   await fetchWebauthnStatus();
   await fetchDashboard();
   await openLinkedRun();

@@ -1,4 +1,4 @@
-"""Browser e2e for one-tap promotion from the Stage-1 tripwire (#196)."""
+"""Browser e2e for the Stage-1 tripwire card: one-tap promotion, persisted fold, dismissal."""
 
 from __future__ import annotations
 
@@ -7,12 +7,22 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.e2e._audit_runs import reset_page
 from tests.e2e._surface import surface
 
 
 @pytest.mark.smoke
 @pytest.mark.live_safe
-def test_tripwire_card_promotes_candidate_in_one_tap(page: Page, base_url: str) -> None:
+def test_tripwire_card_promotes_in_one_tap_then_fold_persists_and_dismiss_keeps_status(
+    page: Page, base_url: str
+) -> None:
+    _promote_in_one_tap(page, base_url)
+    # A second visit: the first phase's routes and stored UI state must not leak into it.
+    reset_page(page)
+    _fold_persists_and_dismiss_keeps_status(page, base_url)
+
+
+def _promote_in_one_tap(page: Page, base_url: str) -> None:
     chats_payload = {
         "chats": [
             {
@@ -83,8 +93,7 @@ def test_tripwire_card_promotes_candidate_in_one_tap(page: Page, base_url: str) 
     expect(card).to_be_hidden()
 
 
-@pytest.mark.live_safe
-def test_tripwire_fold_persists_and_dismiss_keeps_status(page: Page, base_url: str) -> None:
+def _fold_persists_and_dismiss_keeps_status(page: Page, base_url: str) -> None:
     chat = {
         "id": 3,
         "source": "gmail",

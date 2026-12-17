@@ -638,3 +638,7 @@ hr { border: none; border-top: 1px solid var(--line-muted); margin: 14px 0; }
 /* Send-to-Task-OS control: same pill styling as Summarize, its own
    wrapper so the two sit stacked with consistent spacing. */
 .msg-task-export-wrap { margin-top: 6px; }
+
+/* Phone access: the rule's sentence is a whole line of advice, so it wraps instead of ellipsizing. */
+#remoteAccessRow .settings-row-hint { white-space: normal; }
+#remoteAccessRow .settings-row-value { flex: none; max-width: none; }

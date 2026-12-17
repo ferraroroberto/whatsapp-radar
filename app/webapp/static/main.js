@@ -40,15 +40,28 @@ async function fetchVersion() {
 }
 
 // What the bind rule decided when the app started: the one line that says whether a phone can reach it.
+// The row's short value per state of src/remote_bind.py; a state not listed (unknown) shows none.
+const REMOTE_ACCESS_VALUE = {
+  tailnet: ['On'],
+  'self-signed': ['On'],
+  'no-password': ['This PC only', 'attention'],
+  'no-cert': ['This PC only', 'attention'],
+  off: ['This PC only'],
+};
+
 async function fetchRemoteAccess() {
   const hint = document.querySelector('[data-remote-access-hint]');
+  const value = document.querySelector('[data-remote-access-state]');
+  let body = {};
   try {
-    const body = await jsonApi('/api/remote-access');
-    hint.textContent = body.hint || '';
+    body = await jsonApi('/api/remote-access');
   } catch (_) {
     // fetchVersion already stopped boot on a refused sign-in; here the row just stays blank.
-    hint.textContent = '';
   }
+  const [text = '', tone = ''] = REMOTE_ACCESS_VALUE[body.state] || [];
+  hint.textContent = body.hint || '';
+  value.textContent = text;
+  if (tone) value.dataset.tone = tone; else delete value.dataset.tone;
 }
 
 // The sheet's POST reads the status itself (a refusal is an answer, not an error).

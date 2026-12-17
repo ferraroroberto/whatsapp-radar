@@ -36,7 +36,7 @@ class _FakeSocket:
         return self.code
 
 
-def _probe(monkeypatch: pytest.MonkeyPatch, code: int, host: str) -> tuple[bool, _FakeSocket]:
+def _probe(monkeypatch: pytest.MonkeyPatch, code: int) -> tuple[bool, _FakeSocket]:
     fake = _FakeSocket(code)
     monkeypatch.setattr(
         manager,
@@ -47,7 +47,7 @@ def _probe(monkeypatch: pytest.MonkeyPatch, code: int, host: str) -> tuple[bool,
             SOCK_STREAM=socket.SOCK_STREAM,
         ),
     )
-    in_use = WebappManager(WebappManagerConfig(host=host, port=PORT)).is_port_in_use()
+    in_use = WebappManager(WebappManagerConfig(port=PORT)).is_port_in_use()
     return in_use, fake
 
 
@@ -70,23 +70,19 @@ def _probe(monkeypatch: pytest.MonkeyPatch, code: int, host: str) -> tuple[bool,
 def test_only_a_zero_connect_result_means_listening(
     monkeypatch: pytest.MonkeyPatch, platform: str, code: int, listening: bool
 ) -> None:
-    in_use, _ = _probe(monkeypatch, code, "127.0.0.1")
+    in_use, _ = _probe(monkeypatch, code)
     assert in_use is listening, f"{platform} connect_ex -> {code}"
 
 
-@pytest.mark.parametrize(
-    ("host", "probed"),
-    [("0.0.0.0", "127.0.0.1"), ("127.0.0.1", "127.0.0.1"), ("100.64.0.1", "100.64.0.1")],
-)
-def test_a_wildcard_bind_is_probed_on_loopback(
-    monkeypatch: pytest.MonkeyPatch, host: str, probed: str
+def test_the_probe_dials_loopback_whatever_the_app_listens_on(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # 0.0.0.0 is a bind address, not a destination: Windows rejects a connect to it.
-    _, fake = _probe(monkeypatch, 0, host)
-    assert fake.address == (probed, PORT)
+    _, fake = _probe(monkeypatch, 0)
+    assert fake.address == ("127.0.0.1", PORT)
 
 
-def test_the_default_bind_is_addressed_on_loopback() -> None:
-    # The default is every interface; the URL the tray opens and probes must still be reachable.
+def test_the_url_the_tray_opens_is_addressed_on_loopback() -> None:
+    # The app may listen on every interface; the URL the tray opens must still be reachable.
     url = WebappManager(WebappManagerConfig(port=PORT)).base_url
     assert url.endswith(f"://127.0.0.1:{PORT}")

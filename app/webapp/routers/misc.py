@@ -1,4 +1,4 @@
-"""Catch-all routes: index, healthz, version."""
+"""Catch-all routes: index, healthz, version, remote-access state."""
 
 from __future__ import annotations
 
@@ -13,10 +13,12 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 
 from app.webapp.routers._helpers import STATIC_DIR
+from src import remote_bind
 from src.js_bundle import BUNDLE_DIR, JsBundleHost, expand_preloads
 from src.paths import PROJECT_ROOT
 from src.static_versioning import IMMUTABLE_CACHE_CONTROL, inline_index_partials, rewrite_index_html
 from src.subprocess_flags import NO_WINDOW
+from src.webapp_config import BIND_STATE_UNKNOWN, started_bind_state
 
 _log = logging.getLogger(__name__)
 
@@ -148,3 +150,14 @@ async def js_bundle_file(request: Request, name: str) -> Response:
         return Response(status_code=404)
     body, media_type = hit
     return Response(body, media_type=media_type, headers={"Cache-Control": IMMUTABLE_CACHE_CONTROL})
+
+
+UNKNOWN_BIND_HINT = "Started outside the launcher, so its remote-access state is not reported."
+
+
+@router.get("/api/remote-access")
+async def remote_access() -> dict[str, str]:
+    """The bind rule's state this process started on, and the one line Settings shows for it."""
+    state = started_bind_state()
+    hint = UNKNOWN_BIND_HINT if state == BIND_STATE_UNKNOWN else remote_bind.hint(state)
+    return {"state": state, "hint": hint}

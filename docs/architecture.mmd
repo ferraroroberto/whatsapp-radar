@@ -31,7 +31,7 @@ flowchart TB
 
   subgraph webapp["app/webapp/ — FastAPI + vanilla-JS PWA (:8455)"]
     SERVER["server.py — app assembly, static mount,\nES-module bundle host (src/js_bundle.py)"]
-    MANAGER["manager.py — WebappManager (start/stop/restart)"]
+    MANAGER["manager.py — WebappManager (start/stop/restart);\nbinds through the vendored src/remote_bind.py"]
     MIDDLEWARE["middleware.py — bearer-token gate"]
     GZIP["src/compression.py — vendored stream-safe gzip\n(outermost layer; skips audio, event and MJPEG streams)"]
     USAGELOG["src/usage_log.py — vendored local-only view/tap log\n(ids + device class only, usage.sqlite3, #386)"]

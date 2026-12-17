@@ -14,24 +14,27 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode, urlparse, urlunparse
 
+from src import password
 from src.atomic_write import atomic_write_text
 from src.paths import PROJECT_ROOT
+from src.remote_bind import remote_access_enabled
 from src.runtime_files import make_dirs
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "webapp_config.json"
 
-# Every interface, so the phone reaches the app over the LAN or Tailscale.
-# security-exempt: deliberate bind; non-loopback callers need the bearer token once one is set
-WILDCARD_HOST = "0.0.0.0"
-DEFAULT_HOST = WILDCARD_HOST
 DEFAULT_PORT = 8455
+# The webapp child learns the bind it was started on here (the launcher sets it); a process
+# started any other way reports it as unknown rather than guessing.
+BIND_STATE_ENV = "WR_BIND_STATE"
+BIND_STATE_UNKNOWN = "unknown"
 
 
 @dataclass
@@ -39,8 +42,9 @@ class WebappConfig:
     """User-authored, persisted webapp settings."""
 
     enabled: bool = True
-    host: str = DEFAULT_HOST
     port: int = DEFAULT_PORT
+    # On unless the file turns it off; src/remote_bind.py decides what that means for the bind.
+    remote_access: bool = True
     # hypercorn serves HTTP/2 over the certificate; uvicorn is the HTTP/1.1 fallback.
     server: str = "hypercorn"
     # Bearer token enforced when the request did NOT come from a loopback IP.
@@ -91,8 +95,8 @@ def load_webapp_config(path: Path | None = None) -> WebappConfig:
 
     cfg = WebappConfig(
         enabled=bool(raw.get("enabled", True)),
-        host=str(raw.get("host", DEFAULT_HOST)),
         port=int(raw.get("port", DEFAULT_PORT)),
+        remote_access=remote_access_enabled(raw),
         server=str(raw.get("server", "hypercorn")),
         auth_token=str(raw.get("auth_token", "")),
         auth_password=str(raw.get("auth_password", "")),
@@ -120,8 +124,8 @@ def save_webapp_config(cfg: WebappConfig, path: Path | None = None) -> Path:
 
     payload = {
         "enabled": cfg.enabled,
-        "host": cfg.host,
         "port": cfg.port,
+        "remote_access": cfg.remote_access,
         "server": cfg.server,
         "auth_token": cfg.auth_token,
         "auth_password": cfg.auth_password,
@@ -148,6 +152,20 @@ def update_webapp_config(**fields: Any) -> WebappConfig:
     _validate(patched)
     save_webapp_config(patched)
     return patched
+
+
+def sign_in_ready(cfg: WebappConfig) -> bool:
+    """True when a remote caller can sign in: a password is set and so is the token it hands back.
+
+    The bind rule opens the app to other devices only then; a password without its
+    token would leave the sign-in answering 503 and the API open to a non-loopback caller.
+    """
+    return bool(cfg.auth_token) and password.is_configured(legacy=cfg.auth_password)
+
+
+def started_bind_state() -> str:
+    """The ``src/remote_bind.py`` state this process was started on, or ``unknown``."""
+    return os.environ.get(BIND_STATE_ENV, "").strip() or BIND_STATE_UNKNOWN
 
 
 def append_auth_token(url: str, token: str | None) -> str:

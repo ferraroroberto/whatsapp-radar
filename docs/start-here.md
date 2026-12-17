@@ -125,7 +125,7 @@ Needs Tailscale on the PC and the phone, with **DNS → HTTPS Certificates** ena
 Restart as in step 9. Then use **Copy Tailscale URL** in the tray menu and open that URL on the phone.
 
 - **Check:** `curl.exe -sk https://127.0.0.1:8455/healthz` answers `"ok":true`, and the phone opens the app with a trusted padlock.
-- **If it fails:** the certificate script prints what is missing. Details: [webapp.md](webapp.md#https-certificate-tailscale).
+- **If it fails:** the certificate script prints what is missing. Details: [webapp.md](webapp.md#tailscale-certificate).
 
 ## 12. Optional: Gmail and Google Calendar (human)
 

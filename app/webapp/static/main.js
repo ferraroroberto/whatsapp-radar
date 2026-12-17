@@ -39,6 +39,18 @@ async function fetchVersion() {
   }
 }
 
+// What the bind rule decided when the app started: the one line that says whether a phone can reach it.
+async function fetchRemoteAccess() {
+  const hint = document.querySelector('[data-remote-access-hint]');
+  try {
+    const body = await jsonApi('/api/remote-access');
+    hint.textContent = body.hint || '';
+  } catch (_) {
+    // fetchVersion already stopped boot on a refused sign-in; here the row just stays blank.
+    hint.textContent = '';
+  }
+}
+
 // The sheet's POST reads the status itself (a refusal is an answer, not an error).
 async function postRestart(url, body) {
   let res;
@@ -98,6 +110,7 @@ async function boot() {
   bindSecuritySettings(document.getElementById('securityPasswordRow'), {
     fetchJson: jsonApi, postJson: postRestart, restart: openRestartSheet,
   });
+  await fetchRemoteAccess();
   await fetchWebauthnStatus();
   await fetchDashboard();
   await openLinkedRun();

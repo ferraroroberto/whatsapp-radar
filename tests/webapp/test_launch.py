@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
 from app.webapp.manager import WebappManager, WebappManagerConfig, webapp_manager_config
-from src.webapp_config import load_webapp_config, save_webapp_config
+from src.remote_bind import STATE_OFF, Bind
+from src.webapp_config import BIND_STATE_ENV, load_webapp_config, save_webapp_config
+
+LOOPBACK_BIND = Bind("127.0.0.1", 18455, STATE_OFF)
 
 
 def test_command_launches_the_serve_module_with_the_configured_server() -> None:
-    cmd = WebappManager(WebappManagerConfig(port=18455))._build_command()
+    cmd = WebappManager(WebappManagerConfig(port=18455))._build_command(LOOPBACK_BIND)
     assert cmd[cmd.index("-m") + 1] == "app.webapp.serve"
     assert cmd[cmd.index("--server") + 1] == "hypercorn"
-    fallback = WebappManager(WebappManagerConfig(port=18455, server="uvicorn"))._build_command()
-    assert fallback[fallback.index("--server") + 1] == "uvicorn"
+    fallback = WebappManager(WebappManagerConfig(port=18455, server="uvicorn"))
+    fallback_cmd = fallback._build_command(LOOPBACK_BIND)
+    assert fallback_cmd[fallback_cmd.index("--server") + 1] == "uvicorn"
 
 
 def test_config_server_defaults_round_trips_and_rejects_unknown_values(tmp_path: Path) -> None:
@@ -33,11 +38,11 @@ def test_manager_config_reads_webapp_config_and_the_port_env_override(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "webapp_config.json"
-    path.write_text('{"host": "127.0.0.1", "port": 9001, "server": "uvicorn"}', encoding="utf-8")
+    path.write_text('{"port": 9001, "server": "uvicorn", "remote_access": false}', encoding="utf-8")
     monkeypatch.setattr("src.webapp_config.DEFAULT_CONFIG_PATH", path)
     monkeypatch.delenv("WR_WEBAPP_PORT", raising=False)
     cfg = webapp_manager_config()
-    assert (cfg.host, cfg.port, cfg.server, cfg.enabled) == ("127.0.0.1", 9001, "uvicorn", True)
+    assert (cfg.port, cfg.server, cfg.enabled, cfg.remote_access) == (9001, "uvicorn", True, False)
     monkeypatch.setenv("WR_WEBAPP_PORT", "9002")
     assert webapp_manager_config().port == 9002
 
@@ -47,11 +52,15 @@ def test_serve_foreground_serves_with_the_spawned_childs_flags(
 ) -> None:
     served: list[list[str]] = []
     monkeypatch.setattr("app.webapp.manager.check_tailscale_cert", lambda: None)
+    monkeypatch.setattr("app.webapp.manager.resolve_app_bind", lambda port, remote: LOOPBACK_BIND)
     monkeypatch.setattr("app.webapp.serve.main", lambda argv: served.append(argv) or 0)
-    manager = WebappManager(WebappManagerConfig(host="127.0.0.1", port=18455))
+    monkeypatch.delenv(BIND_STATE_ENV, raising=False)
+    manager = WebappManager(WebappManagerConfig(port=18455))
     assert manager.serve_foreground() == 0
-    assert served == [manager.serve_args()]
-    assert manager.serve_args()[:4] == ["--host", "127.0.0.1", "--port", "18455"]
+    assert served == [manager.serve_args(LOOPBACK_BIND)]
+    assert served[0][:4] == ["--host", "127.0.0.1", "--port", "18455"]
+    # The in-process app reports the state it was started on, as the spawned child's env does.
+    assert os.environ.pop(BIND_STATE_ENV) == STATE_OFF
 
 
 def test_serve_foreground_refuses_a_disabled_webapp(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -4,6 +4,10 @@
 already-listening uvicorn or spawns one, ``stop()`` only terminates a process
 this manager owns. Used by the tray so launching ``tray.bat`` brings the webapp
 up; ``scripts/webapp.bat`` is the "server only, no tray" alternative.
+
+Where the webapp listens is the vendored fleet rule's call (``src/remote_bind.py``):
+``resolve_app_bind`` feeds it this app's inputs and every spawn path asks it, so the
+tray and the bat cannot disagree on host, scheme or certificate.
 """
 
 from __future__ import annotations
@@ -15,16 +19,17 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import requests
 
 from app.tray import cloudflared_proc
 from app.tray.single_instance import cross_process_lock
+from src import remote_bind
 from src.paths import PROJECT_ROOT
+from src.remote_bind import Bind
 from src.subprocess_flags import NO_WINDOW, NO_WINDOW_NEW_GROUP
-from src.webapp_config import DEFAULT_HOST, WILDCARD_HOST, load_webapp_config
+from src.webapp_config import BIND_STATE_ENV, load_webapp_config, sign_in_ready
 
 logger = logging.getLogger(__name__)
 
@@ -38,19 +43,23 @@ OWNERSHIP_NONE = "none"
 OWNERSHIP_OURS = "ours"
 OWNERSHIP_EXTERNAL = "external"
 
+# Every probe and URL the tray opens dials this PC; the address the app *listens* on is the rule's.
+DIAL_HOST = remote_bind.LOOPBACK
+
 
 @dataclass(frozen=True)
 class WebappManagerConfig:
     """Runtime knobs read from the config's ``webapp`` section."""
 
     enabled: bool = True
-    host: str = DEFAULT_HOST
     port: int = 8455
     startup_timeout_seconds: float = 15.0
     request_timeout_seconds: float = 1.0
     poll_interval_seconds: float = 0.4
     # hypercorn serves HTTP/2 over the certificate; uvicorn is the HTTP/1.1 fallback.
     server: str = "hypercorn"
+    # The config's ``remote_access``: on unless it turns it off (src/remote_bind.py).
+    remote_access: bool = True
 
 
 def webapp_manager_config() -> WebappManagerConfig:
@@ -58,9 +67,9 @@ def webapp_manager_config() -> WebappManagerConfig:
     wcfg = load_webapp_config()
     return WebappManagerConfig(
         enabled=wcfg.enabled,
-        host=wcfg.host,
         port=int(os.environ.get("WR_WEBAPP_PORT", wcfg.port)),
         server=wcfg.server,
+        remote_access=wcfg.remote_access,
     )
 
 
@@ -74,17 +83,25 @@ class WebappStatus:
     detail: str
 
 
-def _probe_url(scheme: str, host: str, port: int) -> str:
-    return f"{scheme}://{host if host != WILDCARD_HOST else '127.0.0.1'}:{port}"
+def _probe_url(scheme: str, port: int) -> str:
+    return f"{scheme}://{DIAL_HOST}:{port}"
 
 
-def cert_paths(project_root: Path | None = None) -> tuple[Path, Path] | None:
-    root = project_root or PROJECT_ROOT
-    cert = root / "webapp" / "certificates" / "cert.pem"
-    key = root / "webapp" / "certificates" / "key.pem"
-    if cert.exists() and key.exists():
-        return cert, key
-    return None
+def resolve_app_bind(port: int, remote_access: bool) -> Bind:
+    """Where the webapp listens: the fleet rule over this app's remote-access setting and sign-in.
+
+    Makes the self-signed certificate when the rule needs one and none is in
+    ``webapp/certificates/``. An app with no password, or one without its token, stays on
+    this PC and says so in Settings.
+    """
+    bind = remote_bind.resolve_bind(
+        port, remote_access=remote_access, password_set=sign_in_ready(load_webapp_config())
+    )
+    hint = remote_bind.hint(bind.state)
+    logger.info(f"ℹ️ remote access: {bind.state} on {bind.host}:{bind.port} ({hint})")
+    if remote_access and bind.state in (remote_bind.STATE_NO_PASSWORD, remote_bind.STATE_NO_CERT):
+        logger.warning(f"⚠️ remote access is on, app stays on this PC ({bind.state}): {hint}")
+    return bind
 
 
 def check_tailscale_cert() -> None:
@@ -93,7 +110,7 @@ def check_tailscale_cert() -> None:
     cert exists; best-effort — a cert problem must never block startup.
     """
     script = PROJECT_ROOT / "scripts" / "gen_tailscale_cert.py"
-    if not script.exists() or cert_paths() is None:
+    if not script.exists() or not (remote_bind.CERT_DIR / remote_bind.CERT_NAME).is_file():
         return
     try:
         result = subprocess.run(
@@ -116,6 +133,10 @@ class WebappManager:
     def __init__(self, config: WebappManagerConfig | None = None) -> None:
         self.config = config or WebappManagerConfig()
         self._proc: subprocess.Popen[bytes] | None = None
+        # The bind this manager last started the webapp on; None before the first start.
+        self._bind: Bind | None = None
+        # The scheme the webapp last answered on, which also covers one adopted from another start.
+        self._seen_scheme: str | None = None
         self._session = requests.Session()
         self._session.verify = False
         try:
@@ -127,16 +148,23 @@ class WebappManager:
             pass
 
     @property
+    def scheme(self) -> str:
+        """The scheme this PC dials: what answered last, else the started bind's, else HTTP."""
+        if self._seen_scheme:
+            return self._seen_scheme
+        return self._bind.scheme if self._bind else "http"
+
+    @property
     def base_url(self) -> str:
-        scheme = "https" if cert_paths() else "http"
-        return _probe_url(scheme, self.config.host, self.config.port)
+        return _probe_url(self.scheme, self.config.port)
 
     def is_reachable(self) -> bool:
         for scheme in ("https", "http"):
-            url = _probe_url(scheme, self.config.host, self.config.port) + "/healthz"
+            url = _probe_url(scheme, self.config.port) + "/healthz"
             try:
                 r = self._session.get(url, timeout=self.config.request_timeout_seconds)
                 if r.status_code == 200:
+                    self._seen_scheme = scheme
                     return True
             except requests.RequestException:
                 continue
@@ -145,8 +173,7 @@ class WebappManager:
     def is_port_in_use(self) -> bool:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.settimeout(0.2)
-            host = self.config.host if self.config.host != WILDCARD_HOST else "127.0.0.1"
-            return s.connect_ex((host, self.config.port)) == 0
+            return s.connect_ex((DIAL_HOST, self.config.port)) == 0
 
     def status(self) -> WebappStatus:
         running_here = self._proc is not None and self._proc.poll() is None
@@ -200,13 +227,14 @@ class WebappManager:
                 logger.info(f"🔗 Adopting external webapp at {current.base_url}")
                 return current
 
-            check_tailscale_cert()
-            cmd = self._build_command()
+            bind = self._resolve_bind()
+            cmd = self._build_command(bind)
             logger.info(f"🚀 Starting webapp: {' '.join(cmd)}")
 
             env = os.environ.copy()
             env["PYTHONIOENCODING"] = "utf-8"
             env["PYTHONUTF8"] = "1"
+            env[BIND_STATE_ENV] = bind.state
 
             try:
                 popen_kwargs: dict[str, Any] = dict(
@@ -260,26 +288,19 @@ class WebappManager:
             detail="stopped",
         )
 
-    def serve_args(self) -> list[str]:
-        """The ``app.webapp.serve`` flags for this config, TLS included when a cert exists."""
-        args = [
-            "--host",
-            self.config.host,
-            "--port",
-            str(self.config.port),
-            "--log-level",
-            "warning",
-            "--server",
-            self.config.server,
-        ]
-        certs = cert_paths()
-        if certs is not None:
-            cert, key = certs
-            args.extend(["--ssl-keyfile", str(key), "--ssl-certfile", str(cert)])
-        return args
+    def _resolve_bind(self) -> Bind:
+        """Renew a tailnet certificate, then ask the rule where to listen; kept for the URLs."""
+        check_tailscale_cert()
+        self._bind = resolve_app_bind(self.config.port, self.config.remote_access)
+        self._seen_scheme = None
+        return self._bind
 
-    def _build_command(self) -> list[str]:
-        return [sys.executable, "-m", "app.webapp.serve", *self.serve_args()]
+    def serve_args(self, bind: Bind) -> list[str]:
+        """The ``app.webapp.serve`` flags: the rule's host, port, certificate, then this app's."""
+        return [*bind.serve_args(), "--log-level", "warning", "--server", self.config.server]
+
+    def _build_command(self, bind: Bind) -> list[str]:
+        return [sys.executable, "-m", "app.webapp.serve", *self.serve_args(bind)]
 
     def serve_foreground(self) -> int:
         """Serve in this process until it is stopped; the standalone ``scripts/webapp.bat`` path.
@@ -292,9 +313,10 @@ class WebappManager:
             return 1
         from app.webapp import serve
 
-        check_tailscale_cert()
-        logger.info(f"🚀 Serving webapp at {self.base_url}")
-        return serve.main(self.serve_args())
+        bind = self._resolve_bind()
+        os.environ[BIND_STATE_ENV] = bind.state
+        logger.info(f"🚀 Serving webapp at {bind.local_url}")
+        return serve.main(self.serve_args(bind))
 
     def _wait_until_ready(self) -> None:
         deadline = time.time() + self.config.startup_timeout_seconds

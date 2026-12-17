@@ -59,6 +59,7 @@ from app.webapp.routers import (
 )
 from app.webapp.routers import config as config_router
 from app.webapp.routers._helpers import STATIC_DIR
+from src import remote_bind
 from src.build_info import build_identity
 from src.compression import StreamSafeGZipMiddleware
 from src.config import load_config
@@ -79,7 +80,7 @@ from src.static_versioning import (
     rewrite_js_imports,
 )
 from src.usage_log import usage_router
-from src.webapp_config import load_webapp_config, update_webapp_config
+from src.webapp_config import load_webapp_config, started_bind_state, update_webapp_config
 from src.webauthn_gate import WebAuthnGate
 
 _log = logging.getLogger(__name__)
@@ -225,9 +226,11 @@ def _mount_restart(app: FastAPI) -> None:
 def _mount_security(app: FastAPI) -> None:
     """Mount the Settings Password row's route behind the same bearer gate as every /api write.
 
-    The bind is fixed in config, so a new password applies at once and never needs a restart.
-    A password with no bearer token would leave sign-in answering 503, so the route makes
-    the token with the password and updates the running config.
+    A new password applies to sign-in at once. What a restart changes is the bind: an app
+    that started on this PC only for want of a password (``src/remote_bind.py``) opens to
+    the phone on the next start, so the save answers ``restart_needed``. A password with no
+    bearer token would leave sign-in answering 503, so the route makes the token with the
+    password and updates the running config.
     """
 
     def store_token(token: str) -> None:
@@ -236,7 +239,7 @@ def _mount_security(app: FastAPI) -> None:
 
     app.include_router(security_router(
         guard=require_authenticated,
-        restart_needed=lambda: False,
+        restart_needed=lambda: started_bind_state() == remote_bind.STATE_NO_PASSWORD,
         legacy=lambda: app.state.webapp_config.auth_password,
         read_access_token=lambda: app.state.webapp_config.auth_token,
         store_access_token=store_token,

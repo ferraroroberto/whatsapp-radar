@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy to webapp_config.json (gitignored) or let the webapp create it. All keys are optional — missing keys fall back to src/webapp_config.py defaults. Non-secret host/port/enabled also live in config/default.json under 'webapp'; values here win.",
+  "_comment": "Copy to webapp_config.json (gitignored) or let the webapp create it. All keys are optional — missing keys fall back to src/webapp_config.py defaults. remote_access is on unless set to false: the app then opens to a phone by this PC's address over HTTPS once a password and token are set (src/remote_bind.py), and stays on this PC until then.",
   "_comment_auth_token": "Empty = auth gate OFF (default). Run scripts/gen_token.py to generate one; the webapp then requires Authorization: Bearer <token> on every non-loopback API call.",
   "_comment_auth_password": "Optional companion to auth_token: a fresh device with no token shows a login overlay; the password swaps for the bearer token. Set/clear via scripts/set_password.py. Failed attempts log to webapp/auth.log.",
   "_comment_tailnet_allowlist": "Extra IPs / CIDRs allowed to reach the passkey endpoints on top of loopback + the Tailscale CGNAT range 100.64.0.0/10. Leave empty unless you need LAN access.",
@@ -8,7 +8,7 @@
   "_comment_telegram": "Digest delivery secrets (migrated off .env in Step 3). The CLI and webapp both read these. Obtain them per docs/bootstrapping.md step 4.",
   "_comment_voice": "Per-sender voice gender for summary read-aloud (#157): 'female' or 'male', keyed by the sender label lowercased/trimmed. An unmapped sender uses default_voice_gender. Never inferred from a name.",
   "enabled": true,
-  "host": "0.0.0.0",
+  "remote_access": true,
   "port": 8455,
   "auth_token": "",
   "auth_password": "",

@@ -1,10 +1,10 @@
 # Admin webapp (phone-first PWA)
 
-A FastAPI + vanilla-JS admin PWA runs on port **8455**, mirroring App Launcher's auth/tunnel model: a bearer token (loopback bypasses it), an optional login password, WebAuthn passkeys (enrolled from the tray, ceremonies Tailscale-only), a real Tailscale-issued HTTPS cert (see [HTTPS certificate](#https-certificate-tailscale)), and dormant Cloudflare named-tunnel scaffolding.
+A FastAPI + vanilla-JS admin PWA runs on port **8455**, mirroring App Launcher's auth/tunnel model: a bearer token (loopback bypasses it), an optional login password, WebAuthn passkeys (enrolled from the tray, ceremonies Tailscale-only), remote access over HTTPS (see [Remote access and HTTPS](#remote-access-and-https)), and dormant Cloudflare named-tunnel scaffolding.
 
 The UI follows the fleet design system (`design.md` v2): **light + dark themes** with a toggle in the `home-head` header row rendered at the top of every pane (stored per device, defaulting to the OS preference), the floating bottom-tab navigation pill on the phone, Lucide icons (no emojis), home-automation's control recipes (accent-tinted ghost buttons, a red-tinted danger variant), and the shared component shells vendored verbatim from `project-scaffolding` under `app/webapp/static/_vendored/` (`home-head`, nav, card, disclosure, switch, modal with its `select-native` and `button` companions, icon-button, icons, empty-state, text-size, toast, segmented, action-row, row-menu). Do not edit vendored files per-app — re-vendor from the scaffold.
 
-**Settings is never a tab.** The same `home-head` row carries a Settings gear beside the theme toggle on every pane, opening `#settingsDialog`, the full Settings page over the tab (the vendored settings-group; contents in [Settings](#settings) below); the build-identity line lives in a footer visible under every tab, and the passkey-enrollment card appears on Home only while the tray's enrollment window is open. The webapp serves HTTPS directly once a Tailscale cert is provisioned — no per-device CA install, no trust profile — and falls back to plain HTTP on a fresh clone with no cert yet. Every tab, sheet, dialog, menu, Settings row and state, with how each is reached, is listed in the [UX surface map](ux-surfaces.yaml); `python scripts/ux_surface_map.py` writes it as a readable checklist page, which is git-ignored.
+**Settings is never a tab.** The same `home-head` row carries a Settings gear beside the theme toggle on every pane, opening `#settingsDialog`, the full Settings page over the tab (the vendored settings-group; contents in [Settings](#settings) below); the build-identity line lives in a footer visible under every tab, and the passkey-enrollment card appears on Home only while the tray's enrollment window is open. The webapp serves HTTPS on every interface once a password is set, and stays on this PC over plain HTTP until then. Every tab, sheet, dialog, menu, Settings row and state, with how each is reached, is listed in the [UX surface map](ux-surfaces.yaml); `python scripts/ux_surface_map.py` writes it as a readable checklist page, which is git-ignored.
 
 The bottom pill gives every tab an equal slice of the phone's width and ellipsizes anything longer, so its labels are kept to ≤6 characters and read shorter than the section names used below: **Inbox** = Messages. `Home`, `Activity` and `Family` are the same in both places. Keep new labels short — the nav component is vendored and must not be edited to make a longer one fit.
 
@@ -90,10 +90,11 @@ Settings is the header gear on every pane, never a tab: the full Settings page (
 - **Alerts** — Delivery (the notifier, the Telegram chat id and the bot token; the token is write-only — the sheet says set or not set, never echoes it, and sends one only when typed), Task-OS (the *Send automatically* switch for actionable messages, reading *Manual*, *Automatic* or *Not configured*), and Model hub (base URL and model). Connector, classifier, notifier, hub and the Task-OS switch persist to `config/local.json`; the Telegram chat id and token to `config/webapp_config.json`. Scan frequency stays in App Launcher's Jobs tab.
 - **Maintenance** — *Rebuild message cache* (a full rebuild: backs up the DB, preserves monitored/ignored/alias state and family links, resets run history) opens a confirm sheet stating what it preserves and what resets; it operates on the local message cache.
 - **Data structure** — a row per database (Messages, the message store at its configured path; Usage log) with its table count or `Unknown`; its sheet lists the tables, draws their links and offers **Copy Mermaid**. Structure only, never a row of data, and nothing is written beside a database. Read when Settings opens: `GET /api/schema`, behind the bearer token.
-- **Security** — Password (reads *Set* or *Not set*; its *Set password* sheet takes the new password twice, at least 8 characters, and stores the salted hash through `POST /api/security/password`, the route in the vendored `src/security_routes.py`; sign-ins use it at once, so no restart is offered) and Passkeys (the enrolled devices, each removed behind an in-sheet confirm, and, only while the tray's enrollment window is open, a device name and *Enroll this device*). While the window is open, Home's and Settings' header lines read *Passkey enrollment open* (Home's opens the Passkeys sheet). A save on an app with no bearer token also makes one, so sign-in from another device works.
+- **Security** — Password (reads *Set* or *Not set*; its *Set password* sheet takes the new password twice, at least 8 characters, and stores the salted hash through `POST /api/security/password`, the route in the vendored `src/security_routes.py`; sign-ins use it at once; a restart is offered only when the app started on this PC for want of a password, because the restart is what opens it to the phone) and Passkeys (the enrolled devices, each removed behind an in-sheet confirm, and, only while the tray's enrollment window is open, a device name and *Enroll this device*). While the window is open, Home's and Settings' header lines read *Passkey enrollment open* (Home's opens the Passkeys sheet). A save on an app with no bearer token also makes one, so sign-in from another device works. A *Phone access* row beneath them states what the app is doing right now: reachable from the phone, or on this PC only and why (`GET /api/remote-access`).
 - **This install** — Update automatically (a switch, off by default; see "Update check at startup" below) and the build.
 
 - `GET /api/config`, `POST /api/config` (partial)
+- `GET /api/remote-access` (`{state, hint}`: the bind rule's state this process started on, `unknown` when started outside the tray or `webapp.bat`), behind the bearer gate
 - `GET /api/security/password` (`{configured}`), `POST /api/security/password` (`{password}`; 8 to 1,024 characters), behind the bearer gate
 - `GET /api/execution/health`, `GET /api/execution/syncs`. Health serves the per-source connector probes (Gmail token refresh and profile calls) from an in-memory snapshot (`src/demand_snapshot.py`): refreshed every 60 s in the background only while the page is being read, rebuilt inline when older than 5 minutes or when the config or the token's OAuth grant changed (an hourly access-token refresh is not a change), and stamped with `probed_age_s`; an inline rebuild over 1 s is logged with its cause. Stored counts and sync history are read from the database on each call.
 - `GET /api/sidecar/status`, `POST /api/sidecar/start`, `GET /api/sidecar/qr`
@@ -139,9 +140,25 @@ Secrets — bearer token, login password, passkey state, **and the Telegram toke
 
 **Stalled-run stack dumps.** `scripts\launcher.py` arms `faulthandler` before importing the app (`app/cli/stack_watchdog.py`): a family check still running after 60 s, or any other verb after 15 min, writes every thread's stack to stderr, which App Launcher captures into the Job log, and repeats at the same interval. Frames carry file, line and function names only, never values. The tray is never armed.
 
-## HTTPS certificate (Tailscale)
+## Remote access and HTTPS
 
-Provision a **real Let's Encrypt cert** via `tailscale cert` — no self-signed CA, no per-device trust dance:
+Where the app listens is the fleet rule in the vendored `src/remote_bind.py`; `app/webapp/manager.py::resolve_app_bind` gives it this app's two inputs, and the tray and `scripts\webapp.bat` both launch through that one call. `remote_access` in `config/webapp_config.json` is on unless set to `false`.
+
+| State (`GET /api/remote-access`) | When | Listens |
+|---|---|---|
+| `no-password` | on, and no password **and** bearer token set | this PC only, plain HTTP; Settings says to set a password |
+| `tailnet` | on, a certificate this rule did not make is in `webapp/certificates/` | every interface, HTTPS |
+| `self-signed` | on, no certificate there | every interface, HTTPS with a leaf the rule makes once and renews a month before it expires |
+| `no-cert` | on, the pair is unreadable or cannot be made | this PC only; the app log says why |
+| `off` | `remote_access` is `false` | this PC only, plain HTTP |
+
+A phone opens `https://<this PC's address>:8455`. With the self-signed leaf the browser warns once; tap **Proceed**. That leaf cannot install the app to the home screen or register a service worker, which is why the tailnet certificate below stays preferred where there is a tailnet. Every caller but this PC signs in with the password; loopback is never asked. The state is fixed when the app starts, so the first password saved on a fresh install offers a restart.
+
+The app can be started other than by the tray or `webapp.bat` (a bare `python -m app.webapp.serve`): that process listens wherever its flags say and reports `unknown`.
+
+### Tailscale certificate
+
+Provision a **real Let's Encrypt cert** via `tailscale cert` — no per-device trust dance:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\gen_tailscale_cert.py
@@ -152,4 +169,4 @@ One-time prereq: enable **DNS → HTTPS Certificates** in the [Tailscale admin c
 
 **Renewal is automatic.** The Let's Encrypt leaf lives ~90 days, so every uvicorn-boot path (`tray.bat` via the webapp manager, `scripts\webapp.bat`) runs `gen_tailscale_cert.py --check` first, which renews only a `.ts.net` cert expiring within 30 days and no-ops on any other cert. No calendar entry needed.
 
-> **Loopback and LAN URLs:** the Tailscale cert is issued *only* for the ts.net name, so `https://127.0.0.1:8455` and LAN-IP URLs show a hostname-mismatch warning by design — open the webapp via the ts.net URL on the PC too. With no cert at all the server runs plain HTTP on loopback, which is fine for a fresh clone; but iOS Safari needs HTTPS for the PWA and the WebAuthn passkey ceremonies, so provision the Tailscale cert before phone use.
+> **Loopback and LAN URLs:** the Tailscale cert is issued *only* for the ts.net name, so `https://127.0.0.1:8455` and LAN-IP URLs show a hostname-mismatch warning by design — open the webapp via the ts.net URL on the PC too. iOS Safari needs a trusted certificate for the PWA install and the WebAuthn passkey ceremonies, so provision the Tailscale cert for those.

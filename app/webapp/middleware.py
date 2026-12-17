@@ -22,6 +22,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp
 
+from src.remote_bind import requires_sign_in
+
 logger = logging.getLogger(__name__)
 
 # Loopback addresses bypass the bearer-token gate so local probes keep working
@@ -53,7 +55,7 @@ def is_pc_itself(request: Request) -> bool:
     proves nothing: a request carrying edge headers is remote whatever address it shows.
     """
     client_host = request.client.host if request.client else ""
-    return client_host in LOOPBACK_HOSTS and not via_cloudflare(request.headers)
+    return not requires_sign_in(client_host) and not via_cloudflare(request.headers)
 
 
 def client_in_tailnet(client_host: str, allowlist: list[str]) -> bool:

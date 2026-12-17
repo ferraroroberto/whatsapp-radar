@@ -33,13 +33,13 @@ from pathlib import Path
 from app.tray import cloudflared_proc
 from app.tray.cloudflared_proc import TUNNEL_URL_FILE
 from app.tray.single_instance import SingleInstance
-from app.webapp.manager import WebappManager, WebappManagerConfig, cert_paths
+from app.webapp.manager import WebappManager, WebappManagerConfig
 from src.config import Config, load_config
 from src.connector import sidecar
 from src.logging_setup import configure_file_logging
 from src.paths import PROJECT_ROOT
 from src.subprocess_flags import NO_WINDOW, NO_WINDOW_NEW_GROUP
-from src.webapp_config import append_auth_token, load_webapp_config
+from src.webapp_config import WebappConfig, append_auth_token, load_webapp_config
 
 logger = logging.getLogger(__name__)
 
@@ -243,9 +243,8 @@ def _copy_tailscale_url(manager: WebappManager) -> None:
     if not host:
         _notify("Tailscale not available", "Couldn't resolve a tailnet address.")
         return
-    scheme = "https" if cert_paths() else "http"
     url = append_auth_token(
-        f"{scheme}://{host}:{manager.config.port}", load_webapp_config().auth_token
+        f"{manager.scheme}://{host}:{manager.config.port}", load_webapp_config().auth_token
     )
     _notify("Copied Tailscale URL" if _clipboard_copy(url) else "Tailscale URL", url)
 
@@ -264,8 +263,7 @@ def _copy_tunnel_url() -> None:
 
 
 def _open_enrollment_window(manager: WebappManager) -> None:
-    scheme = "https" if cert_paths() else "http"
-    url = f"{scheme}://127.0.0.1:{manager.config.port}/api/webauthn/enroll/window"
+    url = f"{manager.base_url}/api/webauthn/enroll/window"
     try:
         from src.pooled_http import pooled_request
 
@@ -291,6 +289,12 @@ def _restart_webapp(manager: WebappManager) -> None:
         _notify("Restart failed", str(exc))
 
 
+def _manager_config(wcfg: WebappConfig) -> WebappManagerConfig:
+    return WebappManagerConfig(
+        wcfg.enabled, wcfg.port, server=wcfg.server, remote_access=wcfg.remote_access
+    )
+
+
 def run_tray() -> int:
     """Run the tray icon. Returns when the user picks Quit."""
     # pythonw has no console, so without this every tray breadcrumb is lost.
@@ -313,9 +317,7 @@ def run_tray() -> int:
 
     wcfg = load_webapp_config()
     cfg = load_config()
-    manager = WebappManager(
-        WebappManagerConfig(wcfg.enabled, wcfg.host, wcfg.port, server=wcfg.server)
-    )
+    manager = WebappManager(_manager_config(wcfg))
 
     tunnel_hostname = cloudflared_proc.read_hostname(TUNNEL_CONFIG_PATH)
     tunnel_state: dict[str, subprocess.Popen[bytes] | None] = {"proc": None}

@@ -16,6 +16,13 @@ from tests.e2e._surface import surface
 def test_tripwire_card_promotes_in_one_tap_then_fold_persists_and_dismiss_keeps_status(
     page: Page, base_url: str
 ) -> None:
+    _promote_in_one_tap(page, base_url)
+    # A second visit: the first phase's routes and stored UI state must not leak into it.
+    reset_page(page)
+    _fold_persists_and_dismiss_keeps_status(page, base_url)
+
+
+def _promote_in_one_tap(page: Page, base_url: str) -> None:
     chats_payload = {
         "chats": [
             {
@@ -85,8 +92,8 @@ def test_tripwire_card_promotes_in_one_tap_then_fold_persists_and_dismiss_keeps_
     suggestion.get_by_role("button", name="Not monitored — tap to monitor").click()
     expect(card).to_be_hidden()
 
-    # Second visit: the fold survives a reload and a dismissal never changes the chat status.
-    reset_page(page)
+
+def _fold_persists_and_dismiss_keeps_status(page: Page, base_url: str) -> None:
     chat = {
         "id": 3,
         "source": "gmail",

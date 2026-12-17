@@ -35,10 +35,10 @@ from typing import IO, Any
 
 from src.atomic_write import atomic_write_text
 from src.db.runs import STATUS_COMPLETED, STATUS_FAILED, STATUS_RUNNING
+from src.no_window import NEW_GROUP_NO_WINDOW
 from src.paths import PROJECT_ROOT
 from src.runresult import parse_result, strip_result_line
 from src.runtime_files import make_dirs, open_for_write
-from src.subprocess_flags import NO_WINDOW_NEW_GROUP
 
 logger = logging.getLogger(__name__)
 
@@ -482,7 +482,7 @@ def start_run(
                 stdout=log_fh,
                 stderr=subprocess.STDOUT,
                 env=env,
-                creationflags=NO_WINDOW_NEW_GROUP,
+                creationflags=NEW_GROUP_NO_WINDOW,
                 close_fds=True,
             )
         except OSError as exc:

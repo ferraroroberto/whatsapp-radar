@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from src.subprocess_flags import NO_WINDOW
+from src.no_window import NO_WINDOW
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MOVED = ("launcher.py", "webapp.bat", "webapp_tunnel_named.bat")

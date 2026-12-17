@@ -28,8 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.tray import cloudflared_proc  # noqa: E402 — needs the repo root on sys.path
 from app.webapp.manager import WebappManager, webapp_manager_config  # noqa: E402
+from src.no_window import NEW_GROUP_NO_WINDOW  # noqa: E402
 from src.paths import PROJECT_ROOT  # noqa: E402
-from src.subprocess_flags import NO_WINDOW_NEW_GROUP  # noqa: E402
 
 DEFAULT_CONFIG = PROJECT_ROOT / "webapp" / "cloudflared.yml"
 SAMPLE_CONFIG = PROJECT_ROOT / "config" / "cloudflared.sample.yml"
@@ -53,7 +53,7 @@ def _spawn_cloudflared(config_path: Path) -> subprocess.Popen[str]:
         encoding="utf-8",
         errors="replace",
         bufsize=1,
-        creationflags=NO_WINDOW_NEW_GROUP,
+        creationflags=NEW_GROUP_NO_WINDOW,
     )
 
 

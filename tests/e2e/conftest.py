@@ -48,8 +48,8 @@ import pytest
 import requests
 from playwright.sync_api import Browser, BrowserContext, Page, Playwright, sync_playwright
 
+from src.no_window import NO_WINDOW
 from src.pooled_http import pooled_request
-from src.subprocess_flags import NO_WINDOW
 from tests.e2e._e2e_live_guard import require_disposable_instance
 from tests.e2e._port_pool import (  # noqa: F401 — the report hooks pytest looks for here
     pytest_runtest_makereport,

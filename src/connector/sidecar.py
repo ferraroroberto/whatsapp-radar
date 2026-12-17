@@ -40,10 +40,10 @@ from pathlib import Path
 from typing import Any
 
 from src.connector.linked_device import is_heartbeat_fresh, read_status_file
+from src.no_window import NEW_GROUP_NO_WINDOW
 from src.paths import PROJECT_ROOT
 from src.process_liveness import process_alive
 from src.runtime_files import make_dirs, open_for_write, save_text
-from src.subprocess_flags import NO_WINDOW_NEW_GROUP
 
 logger = logging.getLogger(__name__)
 
@@ -248,7 +248,7 @@ def launch_sidecar(
             stdout=log_fh,
             stderr=subprocess.STDOUT,
             env=child_env,
-            creationflags=NO_WINDOW_NEW_GROUP,
+            creationflags=NEW_GROUP_NO_WINDOW,
             close_fds=True,
         )
     except OSError as exc:

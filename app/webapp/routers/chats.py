@@ -38,7 +38,7 @@ from src.analysis import summarize as summarize_client
 from src.analysis.tripwire import scan_tripwire
 from src.config import load_config
 from src.db import store
-from src.subprocess_flags import NO_WINDOW
+from src.no_window import NO_WINDOW
 from src.task_os import client as task_os_client
 from src.webapp_config import WebappConfig
 

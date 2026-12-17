@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import os
+from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from app.webapp.manager import WebappManager, WebappManagerConfig, webapp_manager_config
+from src.no_window import NEW_GROUP_NO_WINDOW
 from src.remote_bind import STATE_OFF, Bind
 from src.webapp_config import BIND_STATE_ENV, load_webapp_config, save_webapp_config
 
@@ -68,3 +71,28 @@ def test_serve_foreground_refuses_a_disabled_webapp(monkeypatch: pytest.MonkeyPa
         "app.webapp.serve.main", lambda argv: pytest.fail("a disabled webapp must not serve")
     )
     assert WebappManager(WebappManagerConfig(enabled=False)).serve_foreground() == 1
+
+
+def test_start_sets_new_group_no_window_on_windows_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen_kwargs: dict[str, object] = {}
+
+    def fake_popen(cmd: list[str], **kwargs: object) -> SimpleNamespace:
+        seen_kwargs.clear()
+        seen_kwargs.update(kwargs)
+        return SimpleNamespace(pid=12345, poll=lambda: None)
+
+    monkeypatch.setattr("app.webapp.manager.cross_process_lock", lambda _name: nullcontext())
+    monkeypatch.setattr("app.webapp.manager.subprocess.Popen", fake_popen)
+    monkeypatch.setattr(WebappManager, "_resolve_bind", lambda self: LOOPBACK_BIND)
+    monkeypatch.setattr(WebappManager, "is_reachable", lambda self: False)
+    monkeypatch.setattr(WebappManager, "is_port_in_use", lambda self: False)
+
+    monkeypatch.setattr("app.webapp.manager.sys.platform", "win32")
+    WebappManager(WebappManagerConfig(port=18455)).start(wait=False)
+    assert seen_kwargs.get("creationflags") == NEW_GROUP_NO_WINDOW
+
+    monkeypatch.setattr("app.webapp.manager.sys.platform", "darwin")
+    WebappManager(WebappManagerConfig(port=18455)).start(wait=False)
+    assert "creationflags" not in seen_kwargs

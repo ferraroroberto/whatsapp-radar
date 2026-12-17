@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.subprocess_flags import NO_WINDOW  # noqa: E402
+from src.no_window import NO_WINDOW  # noqa: E402
 from tests.e2e.conftest import disposable_env  # noqa: E402
 
 logger = logging.getLogger("design_review_synthetic")

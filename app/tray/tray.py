@@ -37,8 +37,8 @@ from app.webapp.manager import WebappManager, WebappManagerConfig
 from src.config import Config, load_config
 from src.connector import sidecar
 from src.logging_setup import configure_file_logging
+from src.no_window import NEW_GROUP_NO_WINDOW, NO_WINDOW
 from src.paths import PROJECT_ROOT
-from src.subprocess_flags import NO_WINDOW, NO_WINDOW_NEW_GROUP
 from src.webapp_config import WebappConfig, append_auth_token, load_webapp_config
 
 logger = logging.getLogger(__name__)
@@ -174,7 +174,7 @@ def _start_tunnel(
         stderr=subprocess.DEVNULL,
     )
     if sys.platform == "win32":
-        kw["creationflags"] = NO_WINDOW_NEW_GROUP
+        kw["creationflags"] = NEW_GROUP_NO_WINDOW
     try:
         proc = subprocess.Popen(cmd, **kw)  # type: ignore[call-overload]
     except OSError as exc:

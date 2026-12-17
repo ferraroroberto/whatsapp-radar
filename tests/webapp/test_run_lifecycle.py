@@ -23,8 +23,8 @@ from app.cli import main as cli
 from src.analysis.pipeline import scan
 from src.db import runs as runs_module
 from src.db import store
+from src.no_window import NO_WINDOW
 from src.process_liveness import pid_state
-from src.subprocess_flags import NO_WINDOW
 from tests.helpers import chat_id_by_source, review_config
 
 REPO = Path(__file__).resolve().parents[2]

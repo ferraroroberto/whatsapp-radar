@@ -55,9 +55,9 @@ from src.db.transcription_status import (
 )
 from src.language_detect import detect_language_code
 from src.models import StoredMessage
+from src.no_window import NO_WINDOW
 from src.pooled_http import SESSION as POOLED_SESSION
 from src.progress import Progress, emit
-from src.subprocess_flags import NO_WINDOW
 
 logger = logging.getLogger(__name__)
 

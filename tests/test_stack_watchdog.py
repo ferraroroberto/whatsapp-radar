@@ -15,7 +15,7 @@ from pathlib import Path
 
 from app.cli import stack_watchdog
 from src.db.runs import FAMILY_KINDS
-from src.subprocess_flags import NO_WINDOW
+from src.no_window import NO_WINDOW
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

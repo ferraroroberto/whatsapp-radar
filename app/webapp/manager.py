@@ -26,9 +26,9 @@ import requests
 from app.tray import cloudflared_proc
 from app.tray.single_instance import cross_process_lock
 from src import remote_bind
+from src.no_window import NEW_GROUP_NO_WINDOW, NO_WINDOW
 from src.paths import PROJECT_ROOT
 from src.remote_bind import Bind
-from src.subprocess_flags import NO_WINDOW, NO_WINDOW_NEW_GROUP
 from src.webapp_config import BIND_STATE_ENV, load_webapp_config, sign_in_ready
 
 logger = logging.getLogger(__name__)
@@ -244,7 +244,7 @@ class WebappManager:
                     env=env,
                 )
                 if sys.platform == "win32":
-                    popen_kwargs["creationflags"] = NO_WINDOW_NEW_GROUP
+                    popen_kwargs["creationflags"] = NEW_GROUP_NO_WINDOW
                 self._proc = subprocess.Popen(cmd, **popen_kwargs)
             except FileNotFoundError as exc:
                 raise RuntimeError(f"❌ python launcher not found: {exc}") from exc

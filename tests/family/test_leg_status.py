@@ -34,7 +34,7 @@ from src.family.leg_status import (
     UNPRICED_LEG_STATUSES,
     count_legs,
 )
-from src.subprocess_flags import NO_WINDOW
+from src.no_window import NO_WINDOW
 
 # --------------------------------------------------------------- the vocabulary
 

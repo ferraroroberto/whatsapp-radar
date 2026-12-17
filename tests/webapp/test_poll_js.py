@@ -16,8 +16,8 @@ from typing import Any
 
 import pytest
 
+from src.no_window import NO_WINDOW
 from src.paths import PROJECT_ROOT
-from src.subprocess_flags import NO_WINDOW
 
 POLL_JS = PROJECT_ROOT / "app" / "webapp" / "static" / "_vendored" / "poll" / "poll.js"
 

@@ -26,6 +26,8 @@ echo [2/3] Installing Python requirements...
 
 echo [3/3] Generating PWA icons...
 set "SCAFFOLD_DIR=%PROJECT_SCAFFOLDING_DIR%"
+if "%SCAFFOLD_DIR%"=="" if exist "%USERPROFILE%\.fleet\root\project-scaffolding\scripts\brand_gen.py" set "SCAFFOLD_DIR=%USERPROFILE%\.fleet\root\project-scaffolding"
+REM machine-path-exempt: fallback for a machine without the fleet root link yet
 if "%SCAFFOLD_DIR%"=="" set "SCAFFOLD_DIR=E:\automation\project-scaffolding"
 if exist "%SCAFFOLD_DIR%\scripts\brand_gen.py" (
     "%VENV_PY%" scripts\gen_icons.py || exit /b 1

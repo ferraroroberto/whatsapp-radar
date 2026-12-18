@@ -5,7 +5,7 @@
 
 WhatsApp Radar classifies new WhatsApp chat messages and surfaces only actionable items through a separate notification channel. **Treat it as a sensitive-data project even though the repository is public.**
 
-Fleet standard layout (as in `E:\automation\app-launcher`): UI in `app/`, logic in `src/`, committed config in `config/`, docs in `docs/`, the read-only Node/Baileys connector in `src/sidecar/`. Runs from a checkout, never installed.
+Fleet standard layout (as in `~/.fleet/root/app-launcher`): UI in `app/`, logic in `src/`, committed config in `config/`, docs in `docs/`, the read-only Node/Baileys connector in `src/sidecar/`. Runs from a checkout, never installed.
 
 Folder by folder, and where new code goes: [`docs/layout.md`](docs/layout.md); the internal structure as a diagram: [`docs/architecture.mmd`](docs/architecture.mmd). In short: the argparse CLI is `app/cli/main.py`, the FastAPI admin PWA `app/webapp/`, the pystray tray `app/tray/`; the connector, store, classifier and notifiers live in `src/`; the Node/Baileys connector is `src/sidecar/` (own `package.json`, not Python). `src/family/travel_blocks_write.py` is the only path that deletes from calendars; `src/analysis/reminders.py` is the insert-only writer.
 
@@ -42,7 +42,7 @@ Update `docs/architecture.mmd` in the same PR as any material structural change 
 
 ## Fleet Integration
 
-- LLM calls go through `E:\automation\local-llm-hub`.
+- LLM calls go through `~/.fleet/root/local-llm-hub`.
 - App Launcher owns scheduling and launch surfaces: Jobs for periodic digest runs, Apps for the small admin UI.
 
 ## Implementation Conventions

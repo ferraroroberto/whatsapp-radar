@@ -10,7 +10,7 @@ Writes into ``app/webapp/static/``: ``icon-512.png``, ``icon-512-maskable.png``,
 ``whatsapp-radar.ico``. Into ``assets/stream-deck/``: ``whatsapp-radar-144.png``.
 
 Set ``PROJECT_SCAFFOLDING_DIR`` to point at a non-default checkout of
-``project-scaffolding``; defaults to ``E:\automation\project-scaffolding``.
+``project-scaffolding``; otherwise the fleet resolver locates it.
 
 Usage:
     python scripts/gen_icons.py
@@ -22,22 +22,30 @@ import os
 import sys
 from pathlib import Path
 
-SCAFFOLDING_DIR = Path(
-    os.environ.get(
-        "PROJECT_SCAFFOLDING_DIR",
-        # no-drive-path-exempt: owner-run dev script, env var overrides the fleet default
-        r"E:\automation\project-scaffolding",
-    )
-)
-SCAFFOLDING_SCRIPTS = SCAFFOLDING_DIR / "scripts"
-sys.path.insert(0, str(SCAFFOLDING_SCRIPTS))
-
-from brand_gen import render_set  # noqa: E402
-
 # scripts/ is sys.path[0] when run as a file — put the repo root on it too, so `src` resolves.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.fleet_paths import repo  # noqa: E402
 from src.paths import PROJECT_ROOT  # noqa: E402
+
+
+def _scaffolding_dir() -> Path:
+    """The env override, then the fleet resolver, then the pre-resolver location."""
+    override = os.environ.get("PROJECT_SCAFFOLDING_DIR")
+    if override:
+        return Path(override)
+    resolved = repo("project-scaffolding")
+    if resolved.path is not None:
+        return resolved.path
+    # machine-path-exempt: fallback for a machine the resolver cannot answer on yet
+    # no-drive-path-exempt: same fallback, owner-run dev script
+    return Path(r"E:\automation\project-scaffolding")
+
+
+SCAFFOLDING_DIR = _scaffolding_dir()
+sys.path.insert(0, str(SCAFFOLDING_DIR / "scripts"))
+
+from brand_gen import render_set  # noqa: E402
 
 STATIC_DIR = PROJECT_ROOT / "app" / "webapp" / "static"
 

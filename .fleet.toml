@@ -93,7 +93,8 @@ windows_only_ratchet = { src = "scripts/ratchets/windows_only_ratchet.py", sha =
 request_budget_probe = { src = "tests/e2e/budget/_request_budget.py", sha = "ce2242f45e2f844d7806cd04c2a275d245f8dae5", dest = "tests/e2e/budget/_request_budget.py" }
 webkit_budget_check = { src = "scripts/tools/webkit_budget_check.py", sha = "48d235419a5f2d3c52ebc6de75a52c279acedab3", dest = "scripts/tools/webkit_budget_check.py" }
 probe_fake_ratchet = { src = "scripts/ratchets/probe_fake_ratchet.py", sha = "ba5188e179daeb5032a0141cad6375731ed4fd5a", dest = "scripts/probe_fake_ratchet.py" }
-fleet_root = { src = "src/fleet_root.py", sha = "c89a673b2ef53cb417f321239b2276457d7736ce", dest = "src/fleet_root.py" }
+fleet_root = { src = "src/fleet_root.py", sha = "fad1f61d4cc401b6873df32d5e6423fc33375544", dest = "src/fleet_root.py" }
+fleet_paths = { src = "src/fleet_paths.py", sha = "fad1f61d4cc401b6873df32d5e6423fc33375544", dest = "src/fleet_paths.py" }
 google_oauth = { src = "src/google_oauth", sha = "c89a673b2ef53cb417f321239b2276457d7736ce", dest = "src/google_oauth" }
 google_connection_routes = { src = "src/google_connection_routes.py", sha = "e2858c49c1a9894f7dcd1ce3c441933e225f6dd0", dest = "src/google_connection_routes.py" }
 google-connection = { src = "app/webapp/static/_vendored/google-connection", sha = "e2858c49c1a9894f7dcd1ce3c441933e225f6dd0", dest = "app/webapp/static/_vendored/google-connection" }

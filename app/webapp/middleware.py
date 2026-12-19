@@ -15,12 +15,13 @@ import hmac
 import ipaddress
 import logging
 from collections.abc import Callable, Mapping
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
-from starlette.types import ASGIApp
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.remote_bind import requires_sign_in
 
@@ -48,6 +49,30 @@ def via_cloudflare(headers: Mapping[str, str]) -> bool:
     return any(h in headers for h in _CLOUDFLARE_HEADERS)
 
 
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+# Browsers set Sec-Fetch-Site themselves and a page cannot forge it. `same-site` is
+# refused too: it spans ports, so a page served from another local port on this PC
+# would otherwise reach a write.
+_CROSS_SITE_FETCH = frozenset({"cross-site", "same-site"})
+
+
+def cross_site_write(request: Request) -> bool:
+    """True for a write a page from another origin sent: the caller must refuse it.
+
+    The PC itself needs no token, so a page open in this PC's browser could otherwise
+    send writes as the PC. Reads are never refused here; a request with neither
+    header (a script, a probe) is not a browser page and passes.
+    """
+    if request.method in _SAFE_METHODS:
+        return False
+    if request.headers.get("sec-fetch-site", "").lower() in _CROSS_SITE_FETCH:
+        return True
+    origin = request.headers.get("origin", "")
+    if not origin:
+        return False
+    return urlsplit(origin).netloc != request.headers.get("host", "")
+
+
 def is_pc_itself(request: Request) -> bool:
     """True for a request from this PC: a loopback peer that did not come through the tunnel.
 
@@ -58,7 +83,7 @@ def is_pc_itself(request: Request) -> bool:
     return not requires_sign_in(client_host) and not via_cloudflare(request.headers)
 
 
-def client_in_tailnet(client_host: str, allowlist: list[str]) -> bool:
+def is_tailnet_client(client_host: str, allowlist: list[str]) -> bool:
     """True when the client IP is loopback, in the tailnet, or allowlisted."""
     try:
         ip = ipaddress.ip_address(client_host)
@@ -91,7 +116,7 @@ def passkey_http_gate(request: Request) -> JSONResponse | None:
         )
     cfg = request.app.state.webapp_config
     client_host = request.client.host if request.client else ""
-    if not client_in_tailnet(client_host, getattr(cfg, "tailnet_allowlist", [])):
+    if not is_tailnet_client(client_host, getattr(cfg, "tailnet_allowlist", [])):
         return JSONResponse(
             status_code=403,
             content={"detail": "passkey endpoints are Tailscale-only"},
@@ -128,6 +153,13 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
         is_loopback = is_pc_itself(request)
         path = request.url.path
 
+        if cross_site_write(request):
+            logger.warning("⚠️ refused a cross-site write to %s", path)
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "cross-site writes are refused"},
+            )
+
         # Passkey ceremonies are Tailscale-only, enforced even when no bearer
         # token is configured. The PC itself (loopback) is trusted and skips it.
         if not is_loopback:
@@ -157,12 +189,11 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
             request.state.auth_passed = True
             return await call_next(request)
 
+        # Header only: a token in a URL lands in logs, history and Referer headers.
         presented = ""
         auth_header = request.headers.get("authorization", "")
         if auth_header.lower().startswith("bearer "):
             presented = auth_header[7:].strip()
-        if not presented:
-            presented = request.query_params.get("token", "").strip()
 
         if presented and hmac.compare_digest(presented.encode("utf-8"), token.encode("utf-8")):
             request.state.auth_passed = True
@@ -173,3 +204,44 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
             content={"detail": "missing or invalid bearer token"},
             headers={"WWW-Authenticate": 'Bearer realm="whatsapp-radar"'},
         )
+
+
+# The frame policy, the sniffing guard and the Referer policy on every response. The
+# admin pages are never embedded, so framing is refused outright.
+_SECURITY_HEADERS = (
+    ("X-Frame-Options", "DENY"),
+    ("Content-Security-Policy", "frame-ancestors 'none'"),
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "no-referrer"),
+)
+
+
+class SecurityHeadersMiddleware:
+    """Add the frame, nosniff and Referrer-Policy headers to every HTTP response.
+
+    Pure ASGI, so a streamed body (the audio route) is not buffered. A header a route
+    already set is left alone.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                present = {name.lower() for name, _ in message.get("headers", [])}
+                message["headers"] = [
+                    *message.get("headers", []),
+                    *(
+                        (name.lower().encode("latin-1"), value.encode("latin-1"))
+                        for name, value in _SECURITY_HEADERS
+                        if name.lower().encode("latin-1") not in present
+                    ),
+                ]
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)

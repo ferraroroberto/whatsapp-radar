@@ -43,7 +43,11 @@ from starlette.responses import Response
 from starlette.types import Scope
 
 from app.webapp import runs
-from app.webapp.middleware import BearerTokenMiddleware, require_authenticated
+from app.webapp.middleware import (
+    BearerTokenMiddleware,
+    SecurityHeadersMiddleware,
+    require_authenticated,
+)
 from app.webapp.pools import HOT_POLL, run_in
 from app.webapp.routers import (
     audit,
@@ -323,6 +327,8 @@ def create_app() -> FastAPI:
         google_connection_router(google_connections(_cfg), guard=require_authenticated)
     )
 
+    # Outside the bearer gate, so its 401 and 403 answers carry the headers too.
+    app.add_middleware(SecurityHeadersMiddleware)
     # Every /api request gets a Server-Timing header and a log line when it is slow.
     app.add_middleware(RequestTimingMiddleware)
     # Added last so it is the outermost layer: a 401 or 304 passes through unchanged.

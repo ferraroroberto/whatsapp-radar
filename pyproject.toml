@@ -42,6 +42,9 @@ select = ["E", "F", "I", "UP", "B"]
 "src/google_oauth/*.py" = ["E501"]
 "src/js_bundle.py" = ["E501"]
 "src/remote_bind.py" = ["E501", "UP017"]
+"src/safe_outbound.py" = ["E501"]
+"src/webhook_replay.py" = ["E501"]
+"tests/security/_security_contract.py" = ["E501"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI's documented idiom evaluates Depends()/Query()/etc. in argument

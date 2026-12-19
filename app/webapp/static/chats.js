@@ -14,7 +14,7 @@
 
 import { els, state, CHATS_RENDER_CAP, TRIPWIRE_OPEN_KEY } from './state.js';
 import { LOAD_PHASE, VOICE_STATUS } from './statuses.js';
-import { jsonApi, readToken, toast } from './api.js';
+import { blobUrl, jsonApi, toast } from './api.js';
 import { actionRow, fmtLocalDateTime, fmtNum, fmtRelative } from './format.js';
 import { renderHeadStatus } from './_vendored/home-head/home-head.js';
 import { icon } from './_vendored/icons/icons.js';
@@ -522,17 +522,11 @@ function taskExportControl(id, existingExportedAt) {
   return wrap;
 }
 
-// URL for a voice note's retained audio. The token rides as ?token= so the
-// <audio> element (which can't set an Authorization header) authenticates; on
-// loopback there's no token and the endpoint bypasses auth anyway.
-function audioUrl(id) {
-  const t = readToken();
-  return '/api/messages/' + id + '/audio' + (t ? '?token=' + encodeURIComponent(t) : '');
-}
-
-// A tap-to-play/stop button for one voice note. The <audio> is created lazily on
-// first tap (so a long history doesn't open dozens of connections) and reset to
-// the start when stopped, so the next tap replays from the top.
+// A tap-to-play/stop button for one voice note. The audio is fetched lazily on first
+// tap (so a long history doesn't open dozens of connections) with the bearer header,
+// played from a blob, and reset to the start when stopped, so the next tap replays
+// from the top. The element is made inside the tap so a phone browser keeps the gesture
+// while the bytes load; if it still refuses the first play, the second tap plays.
 function voicePlayer(id) {
   const btn = document.createElement('button');
   btn.dataset.track = 'chats.voice-play';
@@ -545,14 +539,29 @@ function voicePlayer(id) {
   }
   face(false);
   let audio = null;
-  btn.addEventListener('click', function () {
+  let loaded = false;
+  let loading = false;
+  btn.addEventListener('click', async function () {
+    if (loading) return;
     if (!audio) {
-      audio = new Audio(audioUrl(id));
+      audio = new Audio();
       audio.addEventListener('ended', function () { face(false); });
       audio.addEventListener('error', function () {
         face(false);
         toast('Could not play this voice note.', 'error');
       });
+    }
+    if (!loaded) {
+      loading = true;
+      try {
+        audio.src = await blobUrl('/api/messages/' + id + '/audio');
+        loaded = true;
+      } catch (_) {
+        toast('Could not play this voice note.', 'error');
+        return;
+      } finally {
+        loading = false;
+      }
     }
     if (audio.paused) {
       audio.play().then(function () { face(true); }).catch(function () {});

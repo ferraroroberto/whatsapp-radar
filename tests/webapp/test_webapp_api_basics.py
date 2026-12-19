@@ -208,5 +208,6 @@ def test_non_ascii_password_and_token_are_compared_without_a_server_error() -> N
         ok = c.post("/api/login", json={"password": "contraseña"})
         assert ok.status_code == 200
         assert c.post("/api/login", json={"password": "contraseñá"}).status_code == 401
-        assert c.get("/api/version", params={"token": "tökén"}).status_code != 401
-        assert c.get("/api/version", params={"token": "tókén"}).status_code == 401
+        # A non-ASCII header value is refused cleanly, never a server error.
+        raw = "Bearer tókén".encode("latin-1")
+        assert c.get("/api/version", headers={"Authorization": raw}).status_code == 401

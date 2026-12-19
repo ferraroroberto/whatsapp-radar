@@ -1,13 +1,9 @@
-"""Structural guard (#435): every direct, non-fetch resource-URL builder in the
-webapp's static JS carries the bearer token.
+"""Structural guard: no webapp script puts the bearer token in a URL.
 
-An `<img>`/`Audio()` element can't set an `Authorization` header, so the token
-has to ride as `?token=`/`&token=` on the URL itself — `chats.js`'s `audioUrl`
-already does this; `execution.js`'s `qrSrc` didn't, and 401'd the phone
-re-pairing QR over Tailscale once the bearer gate was on. Scoped to functions
-named like a URL/src builder (`...Url`/`...Src`) that build a literal
-`/api/...` path, not every `/api/` string in the tree — `fetch`/`jsonApi`/
-`api()` call sites already carry the header and need no query-string token.
+An `<img>`/`Audio()` element cannot set an `Authorization` header, so the voice-note
+player and the pairing QR fetch their bytes through `api()` (which attaches the header)
+and show them from a blob URL. A token in a query string would sit in logs, browser
+history and Referer headers, and stay reusable.
 """
 
 from __future__ import annotations
@@ -17,36 +13,22 @@ from pathlib import Path
 
 STATIC_DIR = Path(__file__).resolve().parents[2] / "app" / "webapp" / "static"
 
-# `function xUrl(...) { ... }` / `function xSrc(...) { ... }` — matches to the
-# function's own closing brace at column 0, good enough for this tree's flat,
-# un-nested builder style.
-_BUILDER = re.compile(r"function\s+(\w*(?:Url|Src))\s*\([^)]*\)\s*\{(.*?)\n\}", re.DOTALL)
-_API_LITERAL = re.compile(r"['\"]/api/")
+# `?token=` / `&token=` building a URL. state/api read the one-time `?token=` the tray
+# bakes into the opened page, through URLSearchParams, so they never build one.
+_TOKEN_IN_URL = re.compile(r"[?&]token=")
+_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+_LINE_COMMENT = re.compile(r"^\s*//.*$", re.MULTILINE)
 
 
-def _api_url_builders() -> list[tuple[str, str, Path]]:
-    found = []
-    for path in STATIC_DIR.rglob("*.js"):
-        text = path.read_text(encoding="utf-8")
-        for match in _BUILDER.finditer(text):
-            name, body = match.group(1), match.group(2)
-            if _API_LITERAL.search(body):
-                found.append((name, body, path))
-    return found
+def _code(path: Path) -> str:
+    """The script's text without its comments, which may name `?token=` to explain it."""
+    text = _BLOCK_COMMENT.sub("", path.read_text(encoding="utf-8"))
+    return _LINE_COMMENT.sub("", text)
 
 
-def test_every_api_url_builder_carries_the_bearer_token() -> None:
-    builders = _api_url_builders()
-    # Guards the guard: if naming/structure drifts so the scan finds nothing,
-    # that's a silent pass, not a clean bill of health.
-    assert builders, (
-        "expected at least one *Url/*Src builder referencing a literal /api/ "
-        "path (e.g. chats.js's audioUrl) — update this test's scan if the "
-        "naming convention changed"
-    )
-    missing = [f"{path.name}:{name}" for name, body, path in builders if "readToken(" not in body]
-    assert not missing, (
-        "these resource-URL builders construct a literal /api/ path with no "
-        "readToken() call, so an <img>/Audio() request 401s once the bearer "
-        f"token is set: {missing}"
-    )
+def test_no_script_builds_a_url_carrying_the_token() -> None:
+    scripts = [p for p in STATIC_DIR.rglob("*.js") if "_vendored" not in p.parts]
+    # Guards the guard: an empty scan is a silent pass, not a clean bill of health.
+    assert scripts, "expected webapp scripts under app/webapp/static"
+    offenders = [p.name for p in scripts if _TOKEN_IN_URL.search(_code(p))]
+    assert not offenders, f"these scripts build a URL with the token in it: {offenders}"

@@ -42,6 +42,8 @@ def _free_port() -> int:
 
 def _healthy(base: str) -> bool:
     try:
+        # security-exempt: `base` is the free 127.0.0.1 port this script just
+        # bound, never a configured or supplied address
         with urllib.request.urlopen(f"{base}/healthz", timeout=2) as resp:  # noqa: S310
             return bool(resp.status == 200)
     except (urllib.error.URLError, OSError):

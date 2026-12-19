@@ -13,7 +13,7 @@
  * Chat names / message text go in via textContent only (privacy). */
 
 import { els, state } from './state.js';
-import { fetchQuiet, jsonApi, readToken, toast } from './api.js';
+import { blobUrl, fetchQuiet, jsonApi, toast } from './api.js';
 import { fmtLocalDateTime, fmtNum, kindLabel, sourceIcon, SOURCE_LABEL } from './format.js';
 import { setSwitch } from './_vendored/switch/switch.js';
 import { patchFamily } from './family.js';
@@ -152,14 +152,25 @@ export async function killRun(kind, runId) {
 // source is down, the card below grows a one-tap relaunch and — if a fresh QR
 // is needed — the pairing image, so the connection can be recovered from a
 // phone without a terminal. Refreshed with the poll.
-// Re-stamp the QR src at most every 20s (the pairing code rotates ~that often)
-// so the <img> doesn't flicker on every 1.5s poll. The token rides as
-// &token= (same as chats.js's audioUrl) since an <img> request can't set an
-// Authorization header, so a phone re-pairing over Tailscale with the bearer
-// gate on still gets the image.
-function qrSrc() {
-  const t = readToken();
-  return '/api/sidecar/qr?t=' + Math.floor(Date.now() / 20000) + (t ? '&token=' + encodeURIComponent(t) : '');
+// Re-fetch the QR at most every 20s (the pairing code rotates ~that often) so the
+// <img> doesn't flicker on every 1.5s poll. The image comes through the bearer header
+// and shows from a blob, so a phone re-pairing over Tailscale with the gate on gets it
+// without a token in the URL.
+const QR_REFRESH_MS = 20000;
+let qrSlot = -1;
+
+async function refreshQr() {
+  const slot = Math.floor(Date.now() / QR_REFRESH_MS);
+  if (slot === qrSlot) return;
+  qrSlot = slot;
+  try {
+    const next = await blobUrl('/api/sidecar/qr');
+    const old = els.execQr.src;
+    els.execQr.src = next;
+    if (old.startsWith('blob:')) URL.revokeObjectURL(old);
+  } catch (_) {
+    qrSlot = -1; // retry on the next poll
+  }
 }
 
 // Compact local timestamp for sync/health lines — the one shared formatter so
@@ -413,8 +424,7 @@ function renderReconnect(s) {
       'In WhatsApp, open Linked devices and choose Link a device, then scan this code.';
     els.execReconnectBtn.textContent = s.has_qr ? 'Refresh QR' : 'Start & show QR';
     if (s.has_qr) {
-      const next = qrSrc();
-      if (els.execQr.dataset.src !== next) { els.execQr.src = next; els.execQr.dataset.src = next; }
+      refreshQr();
       els.execQr.hidden = false;
     } else {
       els.execQr.hidden = true;

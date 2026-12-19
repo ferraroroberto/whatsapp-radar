@@ -332,7 +332,7 @@ async def message_audio(
     """Stream a voice note's retained audio for playback in the Chats overlay.
 
     Read-only and gated by the same bearer-token middleware as the rest of the API
-    (the ``<audio>`` element passes the token via ``?token=``; loopback bypasses).
+    (the player fetches it with the ``Authorization`` header and plays a blob; loopback bypasses).
     404s cleanly when the message has no retained audio — not a voice note, audio
     never downloaded, or swept past the retention window. The served path is
     confined to the linked-device buffer dir: a ``media_path`` that resolves outside

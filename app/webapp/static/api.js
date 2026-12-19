@@ -57,6 +57,15 @@ export async function jsonApi(path, opts) {
   return body;
 }
 
+// An <audio> or <img> request cannot set an Authorization header, and a token in its URL
+// would sit in logs and history. So the bytes come through api() and play from a blob URL.
+// The caller owns the URL and revokes it when it is done with it.
+export async function blobUrl(path) {
+  const res = await api(path);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return URL.createObjectURL(await res.blob());
+}
+
 // Every tab's "load my data" entry point repeated the same
 // try/jsonApi/catch-and-return-undefined scaffold: a 401 already flips
 // the sign-in sheet open in api(), so the catch here just needs to stay

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import atexit
 import os
+import shutil
 import sqlite3
 import tempfile
 from collections.abc import Iterator
@@ -31,11 +33,20 @@ os.environ["WR_STARTUP_UPDATE"] = "off"
 # must never see the live config/app_password.json: point it at a file that
 # does not exist. Assigned, not defaulted, so no outer value reaches the live
 # file; servers the suite spawns inherit it.
-_PASSWORD_DIR = Path(tempfile.mkdtemp(prefix="whatsapp-radar-password-"))
+def _session_temp_dir(prefix: str) -> Path:
+    """A temp dir created at import (the env vars below must precede any `app.webapp.server`
+    import) and removed when the test process exits, so a gate run leaves nothing in the
+    system temp folder. Best effort: a handle still open at exit must not fail the run."""
+    path = Path(tempfile.mkdtemp(prefix=prefix))
+    atexit.register(shutil.rmtree, path, ignore_errors=True)
+    return path
+
+
+_PASSWORD_DIR = _session_temp_dir("whatsapp-radar-password-")
 os.environ["APP_PASSWORD_FILE"] = str(_PASSWORD_DIR / "app_password.json")
 # Same reason for the usage log (#386): `create_app()` mounts it at import, and it must
 # not land in the real fleet runtime-data directory.
-_usage_dir = Path(tempfile.mkdtemp(prefix="wr-usage-"))
+_usage_dir = _session_temp_dir("wr-usage-")
 os.environ.setdefault("WR_USAGE_DB_PATH", str(_usage_dir / "usage.sqlite3"))
 
 

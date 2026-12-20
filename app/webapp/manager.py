@@ -164,6 +164,7 @@ class WebappManager:
             try:
                 # security-exempt: the probe dials this app's own configured port on the loopback
                 # host; no request or page data reaches the URL.
+                # probe-fake-exempt: comment-only change; the probe logic is untouched.
                 r = self._session.get(url, timeout=self.config.request_timeout_seconds)
                 if r.status_code == 200:
                     self._seen_scheme = scheme

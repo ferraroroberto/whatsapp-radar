@@ -267,6 +267,8 @@ def _open_enrollment_window(manager: WebappManager) -> None:
     try:
         from src.pooled_http import pooled_request
 
+        # security-exempt: url is this app's own loopback dial address built from its configured
+        # port; no request or page data reaches it.
         resp = pooled_request("POST", url, json={"seconds": 300}, timeout=5, verify=False)
         if resp.status_code == 200:
             _notify(

@@ -82,6 +82,8 @@ def request(
     ``headers``, ...) flow straight to the pooled session's ``request``.
     """
     try:
+        # security-exempt: every caller passes a loopback sibling's URL built from owner config
+        # (hub, task-os, this app); no request or page data reaches it.
         resp = pooled_request(method, url, timeout=timeout, verify=verify, **kwargs)
     except requests.RequestException as exc:
         raise error(f"{service} unreachable at {url} ({exc})", status=503) from exc

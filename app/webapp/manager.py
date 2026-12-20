@@ -162,8 +162,8 @@ class WebappManager:
         for scheme in ("https", "http"):
             url = _probe_url(scheme, self.config.port) + "/healthz"
             try:
-                # security-exempt: the probe dials this app's own configured port on the loopback host;
-                # no request or page data reaches the URL.
+                # security-exempt: the probe dials this app's own configured port on the loopback
+                # host; no request or page data reaches the URL.
                 r = self._session.get(url, timeout=self.config.request_timeout_seconds)
                 if r.status_code == 200:
                     self._seen_scheme = scheme

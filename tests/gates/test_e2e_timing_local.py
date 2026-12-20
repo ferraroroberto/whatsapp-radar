@@ -1,8 +1,8 @@
-"""The gate copies a green full-tier e2e JUnit report to the primary checkout.
+"""The gate keeps the e2e JUnit report inside the tree it runs from.
 
-A linked worktree is removed after its PR, so a report left inside it is a
-timing source the audit never sees. The helper block in the gate (between the
-`e2e-timing` markers) is run for real inside a throwaway repository with a
+A linked worktree's gate run must never write into the primary checkout, which
+another session or the live webapp owns. The timing block in the gate (between
+the `e2e-timing` markers) is run for real inside a throwaway repository with a
 linked worktree: no browser, no webapp, and nothing written outside it.
 """
 
@@ -33,12 +33,8 @@ pytestmark = [
 
 
 def _env() -> dict[str, str]:
-    # A caller's GIT_DIR (a hook, say) would point git at the real repository,
-    # and its publish switch would decide the outcome.
-    return {
-        k: v for k, v in os.environ.items()
-        if not k.startswith("GIT_") and k != "E2E_JUNIT_PUBLISH"
-    }
+    # A caller's GIT_DIR (a hook, say) would point git at the real repository.
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
 def _git(cwd: Path, *args: str) -> None:
@@ -60,17 +56,24 @@ def checkouts(tmp_path: Path) -> tuple[Path, Path]:
     return primary, linked
 
 
-def _publish(checkout: Path, publish_env: str | None = None) -> str:
+def _run_timing_block(checkout: Path) -> str:
+    """Run the gate's timing block from `checkout`, then its publish helper if one is left."""
     gate = GATE.read_text(encoding="utf-8").replace("\r\n", "\n")
     block = re.search(r"# e2e-timing:begin\n(.*?)# e2e-timing:end", gate, re.DOTALL)
     assert block, "the gate lost its e2e-timing block"
-    env = _env()
-    if publish_env is not None:
-        env["E2E_JUNIT_PUBLISH"] = publish_env
-    script = f'$ErrorActionPreference = "Stop"\n{block.group(1)}\nPublish-E2eJunit $e2eJunit\n'
+    # The gate passes $e2eJunit to pytest as `--junitxml=`, which resolves it
+    # against the working directory, so the block must give a relative path.
+    script = (
+        '$ErrorActionPreference = "Stop"\n'
+        f"{block.group(1)}\n"
+        "if ([IO.Path]::IsPathRooted($e2eJunit)) { throw 'the report path is not relative' }\n"
+        "if (Get-Command Publish-E2eJunit -ErrorAction Ignore) {\n"
+        "    Publish-E2eJunit $e2eJunit\n"
+        "}\n"
+    )
     run = subprocess.run(
         [str(POWERSHELL), "-NoProfile", "-NonInteractive", "-Command", script],
-        cwd=checkout, env=env, capture_output=True, text=True, encoding="utf-8",
+        cwd=checkout, env=_env(), capture_output=True, text=True, encoding="utf-8",
         errors="replace", stdin=subprocess.DEVNULL, creationflags=NO_WINDOW,
         timeout=120, check=False,
     )
@@ -78,35 +81,28 @@ def _publish(checkout: Path, publish_env: str | None = None) -> str:
     return run.stdout
 
 
-def _write_report(checkout: Path, body: str) -> None:
-    report = checkout / REPORT
-    report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(body, encoding="utf-8")
-
-
-def test_a_linked_worktrees_report_replaces_the_primarys(
+def test_a_linked_worktrees_report_never_reaches_the_primary(
     checkouts: tuple[Path, Path],
 ) -> None:
     primary, linked = checkouts
-    _write_report(primary, "old")
-    _write_report(linked, "new")
-    _publish(linked)
-    assert (primary / REPORT).read_text(encoding="utf-8") == "new"
-    assert [p.name for p in (primary / REPORT).parent.iterdir()] == ["e2e-junit.xml"]
+    report = linked / REPORT
+    report.parent.mkdir(parents=True)
+    report.write_text("new", encoding="utf-8")
+    _run_timing_block(linked)
+    assert report.read_text(encoding="utf-8") == "new"
+    assert not (primary / "data").exists()
 
 
-def test_publish_switched_off_keeps_the_report_local(
+def test_a_worktree_run_leaves_an_existing_primary_report_alone(
     checkouts: tuple[Path, Path],
 ) -> None:
     primary, linked = checkouts
-    _write_report(linked, "new")
-    _publish(linked, publish_env="0")
-    assert not (primary / REPORT).exists()
-
-
-def test_a_copy_that_cannot_be_made_warns_and_does_not_fail(
-    checkouts: tuple[Path, Path],
-) -> None:
-    _, linked = checkouts
-    out = _publish(linked)  # no report was written
-    assert "[WARN] e2e timing not copied" in out
+    old = primary / REPORT
+    old.parent.mkdir(parents=True)
+    old.write_text("old", encoding="utf-8")
+    report = linked / REPORT
+    report.parent.mkdir(parents=True)
+    report.write_text("new", encoding="utf-8")
+    _run_timing_block(linked)
+    assert old.read_text(encoding="utf-8") == "old"
+    assert [p.name for p in old.parent.iterdir()] == ["e2e-junit.xml"]

@@ -436,7 +436,7 @@ static_pytest_target = "tests/e2e/test_smoke.py"
 static_browsers       = ["chromium"]
 full_pytest_target    = "tests/e2e"
 # Timing source for fleet-config's /e2e-audit: the gate writes this JUnit XML on
-# every full-tier browser run and copies a green one to the primary checkout.
+# every full-tier browser run, under the tree the gate runs from.
 junit_xml             = "data/logs/e2e-junit.xml"
 # Ratchet at the current collected-node size (pytest --collect-only tests/e2e);
 # lower it as the suite trims, never raise it without deleting tests first.

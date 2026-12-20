@@ -14,7 +14,7 @@ depends_on  = ["home-automation", "local-llm-hub", "project-scaffolding", "task-
 
 [vendored]
 security_ratchet = { src = "scripts/ratchets/security_ratchet.py", sha = "ed092e26e7588cd77ae80a376ab73d7d0eb663cf", dest = "scripts/security_ratchet.py" }
-security_rules = { src = "scripts/ratchets/security_rules.yaml", sha = "e57295be17e9dc717f7844c338fb2caff84b65e9", dest = "scripts/security_rules.yaml" }
+security_rules = { src = "scripts/ratchets/security_rules.yaml", sha = "2283942d72dab46a26c91cca72d50b053d4e1c19", dest = "scripts/security_rules.yaml" }
 webhook_replay = { src = "src/webhook_replay.py", sha = "6eb88a26d3de361324c6af0d2e617a7de18a4b1c", dest = "src/webhook_replay.py" }
 security_contract_template = { src = "tests/security/test_security_contract.py.template", sha = "ed092e26e7588cd77ae80a376ab73d7d0eb663cf", dest = "tests/security/test_security_contract.py.template" }
 security_contract = { src = "tests/security/_security_contract.py", sha = "6eb88a26d3de361324c6af0d2e617a7de18a4b1c", dest = "tests/security/_security_contract.py" }
@@ -74,7 +74,7 @@ conventions_ratchet = { src = "scripts/ratchets/conventions_ratchet.py", sha = "
 conventions_readers = { src = "scripts/conventions_readers.py", sha = "6484c6aeb78e44610636af1662d9ce78969ca8bd", dest = "scripts/conventions_readers.py" }
 conventions_state = { src = "scripts/conventions_state.py", sha = "4d0b0ff30e23eb95c73c4b0b1517ec6a43d3a836", dest = "scripts/conventions_state.py" }
 paced_browser = { src = "tests/e2e/_paced_browser.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "tests/e2e/_paced_browser.py" }
-pooled_http = { src = "src/pooled_http.py", sha = "fe8cc1bdbd038ed65947186248df13072eceb25a", dest = "src/pooled_http.py" }
+pooled_http = { src = "src/pooled_http.py", sha = "2283942d72dab46a26c91cca72d50b053d4e1c19", dest = "src/pooled_http.py" }
 runtime_write_ratchet = { src = "scripts/ratchets/runtime_write_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/runtime_write_ratchet.py" }
 runtime_write_resolve = { src = "scripts/runtime_write_resolve.py", sha = "ce64203b017ba636c82737ee7f768c9ef6f422cd", dest = "scripts/runtime_write_resolve.py" }
 login_lockout = { src = "src/login_lockout.py", sha = "849acbe6f263a59799079863d6d5d6d1f4b78ba1", dest = "src/login_lockout.py" }

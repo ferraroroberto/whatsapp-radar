@@ -472,6 +472,8 @@ async def _open_speech_stream(
     upstream_url = tts_client.speech_url(base)
     # No read timeout: the PCM stream stays open for as long as the summary plays.
     client = httpx.AsyncClient(timeout=None)  # noqa: S113
+    # security-exempt: the URL is the owner-configured local hub base plus a fixed speech path; no
+    # request data reaches it.
     stream_cm = client.stream(
         "POST", upstream_url, json=payload,
         headers=hub_client.client_id_headers(hub_client.SPEAK),

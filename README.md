@@ -53,7 +53,7 @@ The connector path for personal and group chats is a WhatsApp Web linked-device 
 | [`docs/gmail-source.md`](docs/gmail-source.md) | Gmail source behaviour — whitelist, sender monitoring, child registry, calendar reminders |
 | [`docs/voice-and-summaries.md`](docs/voice-and-summaries.md) | voice-note transcription, playback, on-demand summaries and read-aloud |
 | [`docs/webapp.md`](docs/webapp.md) | the admin PWA tab by tab, its endpoints, running it, logs, usage log, the Tailscale HTTPS cert |
-| [`docs/ux-surfaces.yaml`](docs/ux-surfaces.yaml) | every tab, sheet, dialog, menu, Settings row and state in the admin PWA; `python scripts/ux_surface_map.py` writes it as a git-ignored checklist page with a diagram per area |
+| [`docs/ux-surfaces.yaml`](docs/ux-surfaces.yaml) | every tab, sheet, dialog, menu, Settings row and state in the admin PWA; `python -m fleet_ratchets.ux_surface_map` writes it as a git-ignored checklist page with a diagram per area |
 | [`docs/family-checks.md`](docs/family-checks.md) | the family checks and travel blocks in full — behaviour, every knob, and the rollout runbook |
 | [`docs/verification.md`](docs/verification.md) | e2e routing, the static ratchet, design capture, CI |
 | [`docs/status-vocabularies.md`](docs/status-vocabularies.md) | the declared lifecycle words (run, delivery, transcription), their owner modules and the copies the PWA and sidecar keep |
@@ -131,7 +131,7 @@ That wiring lives in App Launcher's gitignored runtime registries (`config/jobs.
 Run the gate from the repo root with the project venv:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\run_ratchets.py --tests .\.venv\Scripts\python.exe -m pytest   # every enabled ratchet, then the offline suite inside the runtime write probe
+.\.venv\Scripts\python.exe -m fleet_ratchets.run_ratchets --tests .\.venv\Scripts\python.exe -m pytest   # every enabled ratchet, then the offline suite inside the runtime write probe
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m mypy src app
 powershell -File scripts\verify-before-ship.ps1   # all of the above + the e2e slice the diff needs (Chromium + WebKit/iPhone)

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RUNNER = "scripts/run_ratchets.py"
+RUNNER = "fleet_ratchets.run_ratchets"
 
 
 def test_the_gate_script_calls_the_runner() -> None:

@@ -1,4 +1,4 @@
-# UX surface map: the single source. `python scripts/ux_surface_map.py` writes it as a readable,
+# UX surface map: the single source. `python -m fleet_ratchets.ux_surface_map` writes it as a readable,
 # git-ignored page.
 #
 # Every screen, drill-in, menu, sheet, dialog, popover, Settings row, state, gesture and key a person can

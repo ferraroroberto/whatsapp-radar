@@ -70,12 +70,12 @@ Update `docs/architecture.mmd` in the same PR as any material structural change 
 Gate, from the repo root, with the project venv:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\run_ratchets.py --tests .\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m fleet_ratchets.run_ratchets --tests .\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m mypy src app
 ```
 
-The gate runs offline on sanitized fixtures. `scripts/run_ratchets.py` runs every vendored ratchet a `.fleet.toml [<name>_ratchet]` table enables (baseline in `.ratchets/`), fails exit 3 as NOT CONFIRMED, and with `--tests` brackets the suite with the runtime write probe; the rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`, and the catalogue is [`docs/verification.md`](docs/verification.md). Baselines stay at zero: fix the flagged line.
+The gate runs offline on sanitized fixtures. `fleet_ratchets.run_ratchets` runs every ratchet a `.fleet.toml [<name>_ratchet]` table enables (baseline in `.ratchets/`), fails exit 3 as NOT CONFIRMED, and with `--tests` brackets the suite with the runtime write probe; the rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`, and the catalogue is [`docs/verification.md`](docs/verification.md). Baselines stay at zero: fix the flagged line.
 
 - `[static_ratchet]`: `docs/static-ratchet.md`. It needs Node, because the duplicate-block detector runs through `npx`.
 - `[comment_ratchet]`: `docs/comment-ratchet.md`.
@@ -103,4 +103,4 @@ The gate runs offline on sanitized fixtures. `scripts/run_ratchets.py` runs ever
 
 ## Naming
 
-Before naming anything, read the fleet glossary (`docs/fleet-glossary.md`) and this repo's `GLOSSARY.md`. The glossary ratchet (`scripts/glossary_ratchet.py`) in the gate fails a new use of a word either lists under _Avoid_.
+Before naming anything, read the fleet glossary (`docs/fleet-glossary.md`) and this repo's `GLOSSARY.md`. The glossary ratchet (`fleet_ratchets.glossary_ratchet`) in the gate fails a new use of a word either lists under _Avoid_.

@@ -64,7 +64,7 @@ Thumbs.db
 _local/
 .proof/
 
-# The UX surface map page, generated from docs/ux-surfaces.yaml (scripts/ux_surface_map.py)
+# The UX surface map page, generated from docs/ux-surfaces.yaml (fleet_ratchets.ux_surface_map)
 docs/ux-surface-map.md
 
 # The app password hash (src/password.py)

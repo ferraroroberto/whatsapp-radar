@@ -2,7 +2,7 @@
 #
 # Runs the full validation pipeline locally before a change is declared "done":
 # byte-compile, ruff, mypy (strict), every enabled gate ratchet and the offline
-# pytest suite (both through scripts/run_ratchets.py), then the Playwright e2e
+# pytest suite (both through fleet_ratchets.run_ratchets), then the Playwright e2e
 # suite (Chromium + WebKit/iPhone) against a
 # disposable webapp the script boots itself on a free port. The e2e stage is routed by
 # scripts/classify_e2e.py against the [e2e] table in .fleet.toml: nothing for a
@@ -143,13 +143,13 @@ try {
     # suite bracketed by the runtime write probe. Every stage reads the whole tree, so
     # none is path-routed. A stage's exit 3 fails as NOT CONFIRMED, never a pass or a skip.
     Write-Host "==> ratchets and pytest (offline unit suite)..." -ForegroundColor Cyan
-    & $python scripts/run_ratchets.py --tests $python -m pytest
+    & $python -m fleet_ratchets.run_ratchets --tests $python -m pytest
     if ($LASTEXITCODE -ne 0) { Fail "a ratchet or the unit suite failed or was NOT CONFIRMED (see the summary above)." }
 
     # The runner's probe covers the unit suite only; this pair covers the browser runs.
     $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"
     Write-Host "==> runtime write probe (snapshot, browser runs)..." -ForegroundColor Cyan
-    & $python scripts/runtime_write_ratchet.py --snapshot $runtimeSnapshot
+    & $python -m fleet_ratchets.runtime_write_ratchet --snapshot $runtimeSnapshot
     if ($LASTEXITCODE -ne 0) { Fail "runtime write probe could not take its snapshot (exit $LASTEXITCODE)." }
 
     if ($e2e.Tier -eq "skip") {
@@ -213,7 +213,7 @@ try {
 
     # Runtime write probe, second half: any file the browser runs left under a code folder.
     Write-Host "==> runtime write probe..." -ForegroundColor Cyan
-    & $python scripts/runtime_write_ratchet.py --probe $runtimeSnapshot
+    & $python -m fleet_ratchets.runtime_write_ratchet --probe $runtimeSnapshot
     $probeExit = $LASTEXITCODE
     if ($probeExit -eq 3) { Fail "runtime write probe NOT CONFIRMED (the snapshot could not be read)." }
     if ($probeExit -ne 0) { Fail "runtime write probe failed: the browser runs left a file under a code folder." }

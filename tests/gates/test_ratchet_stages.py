@@ -10,7 +10,7 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-from scripts import run_ratchets
+from fleet_ratchets import run_ratchets
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FLEET = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
@@ -38,13 +38,7 @@ def test_every_stage_has_its_baseline_and_vendored_script() -> None:
         hyphenated = stage.replace("_", "-")
         baseline = table.get("baseline", f".ratchets/{hyphenated}.json")
         assert (REPO_ROOT / baseline).is_file(), stage
-        dest = FLEET["vendored"][f"{stage}_ratchet"]["dest"]
-        assert dest == f"scripts/{stage}_ratchet.py"
-        assert (REPO_ROOT / dest).is_file(), stage
     for name in SIBLINGS:
-        dest = FLEET["vendored"][name]["dest"]
-        assert dest == f"scripts/{name}.py"
-        assert (REPO_ROOT / dest).is_file(), name
 
 
 def test_the_settings_a_stage_depends_on_are_kept() -> None:

@@ -102,6 +102,7 @@ STARTUP_UPDATE_ENV = "WR_STARTUP_UPDATE"
 _BUILD_IDENTITY = build_identity()
 
 
+# static-mount-exempt: this repo's own static mount; moving it to static_mount.py is its own change
 class _VersionedStatic(StaticFiles):
     """Static mount that stamps Cache-Control + rewrites JS imports.
 

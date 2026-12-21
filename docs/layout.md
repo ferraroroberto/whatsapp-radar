@@ -1,6 +1,6 @@
 # Layout
 
-Where code goes. The shape is `webapp-tray`, declared in `.fleet.toml`; the structure ratchet (`scripts/structure_ratchet.py`, run by the gate through `scripts/run_ratchets.py`) checks that the root folders match, that no new file passes 1,000 lines, no new function 100 lines and no directory 40 modules, and that nothing under `src/` imports `app/`. Offenders that predate the ratchet sit in `.structure-ratchet-baseline.json` at their size and may not grow; split them rather than raise the baseline.
+Where code goes. The shape is `webapp-tray`, declared in `.fleet.toml`; the structure ratchet (`fleet_ratchets.structure_ratchet`, run by the gate through `fleet_ratchets.run_ratchets`) checks that the root folders match, that no new file passes 1,000 lines, no new function 100 lines and no directory 40 modules, and that nothing under `src/` imports `app/`. Offenders that predate the ratchet sit in `.structure-ratchet-baseline.json` at their size and may not grow; split them rather than raise the baseline.
 
 ## Top-level folders
 

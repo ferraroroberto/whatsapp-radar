@@ -75,7 +75,7 @@ Gate, from the repo root, with the project venv:
 .\.venv\Scripts\python.exe -m mypy src app
 ```
 
-The gate runs offline on sanitized fixtures. `fleet_ratchets.run_ratchets` runs every vendored ratchet a `.fleet.toml [<name>_ratchet]` table enables (baseline in `.ratchets/`), fails exit 3 as NOT CONFIRMED, and with `--tests` brackets the suite with the runtime write probe; the rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`, and the catalogue is [`docs/verification.md`](docs/verification.md). Baselines stay at zero: fix the flagged line.
+The gate runs offline on sanitized fixtures. `fleet_ratchets.run_ratchets` runs every ratchet a `.fleet.toml [<name>_ratchet]` table enables (baseline in `.ratchets/`), fails exit 3 as NOT CONFIRMED, and with `--tests` brackets the suite with the runtime write probe; the rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`, and the catalogue is [`docs/verification.md`](docs/verification.md). Baselines stay at zero: fix the flagged line.
 
 - `[static_ratchet]`: `docs/static-ratchet.md`. It needs Node, because the duplicate-block detector runs through `npx`.
 - `[comment_ratchet]`: `docs/comment-ratchet.md`.

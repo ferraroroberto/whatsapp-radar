@@ -22,24 +22,16 @@ STAGES = [
     "conventions", "runtime_write", "usage_track", "ux_surface", "design_lint",
     "request_budget", "windows_only", "probe_fake", "personal_data", "glossary", "security",
 ]
-# Modules a stage loads from beside itself.
-SIBLINGS = [
-    "runtime_write_resolve", "usage_track_scan", "ux_surface_map", "request_budget_scan",
-]
-
-
 def test_every_stage_is_enabled() -> None:
     assert run_ratchets.enabled_stages(REPO_ROOT) == STAGES
 
 
-def test_every_stage_has_its_baseline_and_vendored_script() -> None:
+def test_every_stage_has_its_baseline() -> None:
     for stage in STAGES:
         table = FLEET[f"{stage}_ratchet"]
         hyphenated = stage.replace("_", "-")
         baseline = table.get("baseline", f".ratchets/{hyphenated}.json")
         assert (REPO_ROOT / baseline).is_file(), stage
-    for name in SIBLINGS:
-
 
 def test_the_settings_a_stage_depends_on_are_kept() -> None:
     assert FLEET["shape"] == "webapp-tray"
@@ -50,22 +42,14 @@ def test_the_settings_a_stage_depends_on_are_kept() -> None:
     ]
 
 
-def test_a_stage_that_cannot_run_is_not_confirmed(tmp_path: Path) -> None:
-    (tmp_path / "scripts").mkdir()
-    script = tmp_path / "scripts" / "static_ratchet.py"
-    script.write_text("raise SystemExit(3)\n", encoding="utf-8")
-    (tmp_path / ".fleet.toml").write_text("[static_ratchet]\nenabled = true\n", encoding="utf-8")
-    assert run_ratchets.run(tmp_path, None, 60) == run_ratchets.EXIT_NOT_CONFIRMED
-
-
 def test_the_gate_runs_the_runner_once_around_the_unit_suite() -> None:
     calls = [ln.strip() for ln in GATE_PS1.splitlines() if ln.lstrip().startswith("& ")]
-    assert calls.count("& $python scripts/run_ratchets.py --tests $python -m pytest") == 1
+    assert calls.count("& $python -m fleet_ratchets.run_ratchets --tests $python -m pytest") == 1
     assert not [c for c in calls if "_ratchet.py" in c and "runtime_write" not in c]
 
 
 def test_the_gate_brackets_the_browser_runs_with_the_runtime_write_probe() -> None:
-    snapshot = GATE_PS1.index("runtime_write_ratchet.py --snapshot")
+    snapshot = GATE_PS1.index("fleet_ratchets.runtime_write_ratchet --snapshot")
     browser = GATE_PS1.index("& $python -m pytest @e2eArgs")
-    probe = GATE_PS1.index("runtime_write_ratchet.py --probe")
+    probe = GATE_PS1.index("fleet_ratchets.runtime_write_ratchet --probe")
     assert snapshot < browser < probe

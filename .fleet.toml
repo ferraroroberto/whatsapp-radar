@@ -633,5 +633,5 @@ auto_merge = false
 forge      = "github"
 remote     = "origin"
 base       = "main"
-# The ignored file runs the ship gate, which needs ./.venv; the bot's temporary checkout has none.
+# The ignored file runs the gate, which needs ./.venv; the bot's temporary checkout has none.
 gate       = ["{python}", "-m", "pytest", "-q", "tests", "--ignore=tests/e2e", "--ignore=tests/test_gate_e2e_routing.py"]

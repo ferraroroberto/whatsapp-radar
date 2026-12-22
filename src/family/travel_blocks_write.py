@@ -170,7 +170,7 @@ class TravelBlockWriter:
         )
         result = self._client.delete_event(resource, calendar_id=block.calendar_id, reason=reason)
         self.backups.append(result.backup)
-        return result.backup
+        return result.backup  # type: ignore[no-any-return]
 
     def _adopt(self, block: ExistingBlock) -> Mapping[str, Any]:
         """Add the fleet marker to a block that carries only this app's own.
@@ -298,7 +298,7 @@ class ApplyResult:
 
 def _error_detail(exc: BaseException) -> str:
     """The persisted text for a failure: never the exception's own, which can name a calendar."""
-    return safe_error_detail(exc, "Calendar")
+    return safe_error_detail(exc, "Calendar")  # type: ignore[no-any-return]
 
 
 def _apply_deletes(

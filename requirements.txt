@@ -47,3 +47,6 @@ winotify>=1.1; sys_platform == "win32"
 # configured zone name; most Linux/macOS hosts already carry one, but this is
 # cheap and harmless there too.
 tzdata>=2024.1
+
+# The shared src/ helpers (project-scaffolding docs/helpers-package.md); src/__init__.py puts them on `src`.
+fleet-helpers @ https://github.com/ferraroroberto/project-scaffolding/releases/download/helpers-v1.0.1/fleet_helpers-1.0.1-py3-none-any.whl

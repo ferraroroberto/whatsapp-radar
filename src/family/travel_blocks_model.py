@@ -71,7 +71,7 @@ def is_travel_block(event: CalendarEvent) -> bool:
     ``events.list(privateExtendedProperty="wr_travel_block=1")``, which never
     goes through that seam.
     """
-    return event.extended_private.get(MARKER_KEY) == MARKER_VALUE
+    return event.extended_private.get(MARKER_KEY) == MARKER_VALUE  # type: ignore[no-any-return]
 
 
 

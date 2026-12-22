@@ -92,7 +92,7 @@ def _rendered_shell(request: Request, source: str) -> str:
         return str(cached[1])
     html = host.render_shell(source) if host is not None else expand_preloads(source, STATIC_DIR)
     request.app.state.shell_cache = (key, html)
-    return html
+    return html  # type: ignore[no-any-return]
 
 
 def _entry_etag(stamped: str, asset_hashes: dict[str, str]) -> str:

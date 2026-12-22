@@ -99,7 +99,7 @@ class EventsCalendar(Protocol):
     def close(self) -> None: ...
 
 
-class EventsCalendarClient(CalendarClient):
+class EventsCalendarClient(CalendarClient):  # type: ignore[misc]
     """The shared client plus :meth:`add_fleet_marker`.
 
     Travel blocks written before this app used the shared client carry only its

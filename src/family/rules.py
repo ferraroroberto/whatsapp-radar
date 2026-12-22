@@ -117,7 +117,7 @@ def physical_location(event: CalendarEvent) -> str | None:
     loc = event.location.strip()
     if not loc or _is_video_only(loc):
         return None
-    return loc
+    return loc  # type: ignore[no-any-return]
 
 
 # --------------------------------------------------------------- classification

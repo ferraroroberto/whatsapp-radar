@@ -17,7 +17,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app.webapp.middleware import is_pc_itself
 from app.webapp.routers._helpers import maybe_json
-from src import password
+from src import password  # type: ignore[attr-defined]
 from src.config import load_config
 from src.login_alert import build_login_alert
 from src.login_lockout import LoginLockout, retry_after_header

@@ -57,3 +57,38 @@ module = [
     "googleapiclient.*",
 ]
 ignore_missing_imports = true
+
+# The shared helpers come from the fleet-helpers package through src/__init__.py; mypy does not follow a
+# package path extended at run time.
+[[tool.mypy.overrides]]
+module = [
+    "fleet_helpers",
+    "src.build_info",
+    "src.compression",
+    "src.fleet_paths",
+    "src.fleet_root",
+    "src.google_connection_routes",
+    "src.google_oauth",
+    "src.health_routes",
+    "src.js_bundle",
+    "src.login_alert",
+    "src.login_lockout",
+    "src.no_window",
+    "src.notify",
+    "src.password",
+    "src.pooled_http",
+    "src.remote_bind",
+    "src.request_timing",
+    "src.restart_check",
+    "src.runtime_data",
+    "src.safe_outbound",
+    "src.schema_routes",
+    "src.security_routes",
+    "src.self_restart",
+    "src.self_update",
+    "src.usage_log",
+    "src.webhook_replay",
+    "src.google_oauth.*",
+    "src.notify.*",
+]
+ignore_missing_imports = true

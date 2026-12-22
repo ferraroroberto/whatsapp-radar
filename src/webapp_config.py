@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode, urlparse, urlunparse
 
-from src import password
+from src import password  # type: ignore[attr-defined]
 from src.atomic_write import atomic_write_text
 from src.paths import PROJECT_ROOT
 from src.remote_bind import remote_access_enabled

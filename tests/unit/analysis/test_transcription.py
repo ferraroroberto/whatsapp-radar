@@ -796,7 +796,7 @@ def test_default_model_is_glossary_free_auto_detect() -> None:
     assert TranscriptionConfig().model == "whisper-vanilla"
     assert TranscriptionConfig().language == "auto"  # send none → auto-detect
 
-    default_json = Path(__file__).resolve().parents[1] / "config" / "default.json"
+    default_json = Path(__file__).resolve().parents[3] / "config" / "default.json"
     tr_cfg = json.loads(default_json.read_text(encoding="utf-8"))["transcription"]
     assert tr_cfg["model"] == "whisper-vanilla"
     assert tr_cfg["language"] == "auto"

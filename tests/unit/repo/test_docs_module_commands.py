@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 _MODULE_COMMAND_RE = re.compile(r"-m\s+([A-Za-z_][A-Za-z0-9_.]*)")
 

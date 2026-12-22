@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-_CONFIG_DIR = Path(__file__).resolve().parent.parent / "src" / "config"
+_CONFIG_DIR = Path(__file__).resolve().parents[3] / "src" / "config"
 # Not one-dataclass-per-subsystem modules: __init__.py aggregates every
 # submodule's own parse(), _shared.py has no dataclass at all. Both are a
 # different shape from the per-subsystem convention #438 is about.

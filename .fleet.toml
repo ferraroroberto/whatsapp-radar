@@ -281,7 +281,7 @@ baseline     = ".ratchets/request-budget.json"
 handler_dirs = ["app/webapp/routers"]
 
 # [request_budget] -- the most API requests the main page may send in one visible minute, checked
-# by tests/e2e/test_request_budget.py on a frozen clock. 18 is what the page sends: four reads
+# by tests/e2e/webapp/test_request_budget.py on a frozen clock. 18 is what the page sends: four reads
 # each of the dashboard, audit runs, sidecar status and passkey status at their 15 s cadence,
 # plus one usage-log flush and one health read.
 [request_budget]
@@ -372,7 +372,7 @@ timeout_s = 900
 # already-recognized-as-narrow diff runs, never what an unmatched one runs.
 # Update in the same PR as any new e2e-relevant directory.
 [e2e]
-static_pytest_target = "tests/e2e/test_smoke.py"
+static_pytest_target = "tests/e2e/webapp/test_smoke.py"
 static_browsers       = ["chromium"]
 full_pytest_target    = "tests/e2e"
 # Timing source for fleet-config's /e2e-audit: the gate writes this JUnit XML on

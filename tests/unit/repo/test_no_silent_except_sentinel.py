@@ -29,7 +29,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 SCAN_DIRS = ("src", "app", "scripts")
 
 _BREADCRUMB_CALLS = {"print", "warning", "error", "info", "debug", "critical", "exception"}

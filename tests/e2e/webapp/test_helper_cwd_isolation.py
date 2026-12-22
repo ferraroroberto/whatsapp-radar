@@ -36,7 +36,7 @@ from tests.e2e._browser_sweep import (
 # Derived here rather than imported from `conftest`: pytest loads conftest.py
 # as a top-level `conftest` module, so importing it by package path would load
 # a second copy of it.
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _driver_pid(playwright: Any) -> int | None:

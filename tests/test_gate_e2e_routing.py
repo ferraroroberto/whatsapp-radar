@@ -115,11 +115,11 @@ def test_a_static_verdict_keeps_the_routers_narrow_browser(tmp_path: Path) -> No
     stub = _stub(
         tmp_path,
         "print('E2E_TIER=static')\nprint('E2E_BROWSERS=chromium')\n"
-        "print('E2E_PYTEST_TARGET=tests/e2e/test_smoke.py')\n"
+        "print('E2E_PYTEST_TARGET=tests/e2e/webapp/test_smoke.py')\n"
         "print('E2E_REASON=inert asset')\n",
     )
     out = _route(stub)
-    assert "tier=static target=tests/e2e/test_smoke.py browsers=chromium" in out
+    assert "tier=static target=tests/e2e/webapp/test_smoke.py browsers=chromium" in out
 
 
 @pytest.mark.parametrize(

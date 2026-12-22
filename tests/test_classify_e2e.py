@@ -72,12 +72,12 @@ def test_unmatched_path_is_fail_safe_full() -> None:
 def test_static_only_routes_static() -> None:
     cfg = _cfg(
         Rule(tier=Category.STATIC, prefix="static/", extensions=("svg",)),
-        static_pytest_target="tests/e2e/test_smoke.py",
+        static_pytest_target="tests/e2e/webapp/test_smoke.py",
         static_browsers=("chromium",),
     )
     r = classify(["static/a.svg"], cfg)
     assert r.tier == "static"
-    assert r.pytest_target == "tests/e2e/test_smoke.py"
+    assert r.pytest_target == "tests/e2e/webapp/test_smoke.py"
     assert r.browsers == ["chromium"]
 
 
@@ -160,7 +160,7 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("app/webapp/server.py") == "full"
     assert tier("app/tray/tray.py") == "full"
     assert tier("tests/e2e/conftest.py") == "full"
-    assert tier("tests/e2e/test_smoke.py") == "surface"
+    assert tier("tests/e2e/webapp/test_smoke.py") == "surface"
     # Support code outside tests/e2e/ that the suite imports or runs under.
     assert tier("tests/helpers.py") == "full"
     assert tier("tests/conftest.py") == "full"

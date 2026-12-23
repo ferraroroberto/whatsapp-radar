@@ -21,9 +21,9 @@
  * one-directional. `syncLinkPanel`/`resetLinkPanel` are the two extra calls
  * chats.js's own history-overlay open/close handlers make directly. */
 
-import { els, state, CHATS_RENDER_CAP } from './state.js';
-import { jsonApi, toast } from './api.js';
-import { actionRow, fmtLocalDateTime, fmtNum } from './format.js';
+import { els, state, CHATS_RENDER_CAP } from '../shared/state.js';
+import { jsonApi, toast } from '../shared/api.js';
+import { actionRow, fmtLocalDateTime, fmtNum } from '../shared/format.js';
 
 export function childrenOf(parentId) {
   return state.chats.filter(function (c) { return c.parent_chat_id === parentId; });

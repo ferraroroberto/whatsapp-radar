@@ -13,16 +13,16 @@
  * the next scan/traffic-check run picks them up with no restart. All values go
  * in via textContent/value only. */
 
-import { els, state } from './state.js';
-import { isFailed, isRunning } from './statuses.js';
-import { fetchQuiet, jsonApi, toast } from './api.js';
-import { fmtLocalDateTime, setMeta, travelStatusLabel } from './format.js';
-import { renderHeadStatus } from './_vendored/home-head/home-head.js';
-import { setSwitch } from './_vendored/switch/switch.js';
-import { icon } from './_vendored/icons/icons.js';
+import { els, state } from '../shared/state.js';
+import { isFailed, isRunning } from '../shared/statuses.js';
+import { fetchQuiet, jsonApi, toast } from '../shared/api.js';
+import { fmtLocalDateTime, setMeta, travelStatusLabel } from '../shared/format.js';
+import { renderHeadStatus } from '../_vendored/home-head/home-head.js';
+import { setSwitch } from '../_vendored/switch/switch.js';
+import { icon } from '../_vendored/icons/icons.js';
 import {
   buildSelect, el, fieldRow, setRowValue, sheetHost, switchRow, textInput, valueRow,
-} from './edit-sheet.js';
+} from '../shared/edit-sheet.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 

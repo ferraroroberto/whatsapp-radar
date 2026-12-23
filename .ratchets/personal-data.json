@@ -9,7 +9,7 @@
     {"key": "app/webapp/manager.py", "counts": {"term-app": 1}},
     {"key": "app/webapp/middleware.py", "counts": {"term-app": 1}},
     {"key": "app/webapp/server.py", "counts": {"term-app": 3}},
-    {"key": "app/webapp/static/execution.js", "counts": {"term-app": 1}},
+    {"key": "app/webapp/static/activity/execution.js", "counts": {"term-app": 1}},
     {"key": "config/cloudflared.sample.yml", "counts": {"term-app": 2}},
     {"key": "docs/architecture.mmd", "counts": {"term-app": 2}},
     {"key": "docs/bootstrapping.md", "counts": {"term-app": 6}},

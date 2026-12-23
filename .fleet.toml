@@ -558,13 +558,13 @@ derive = "awaiting_transcript"
 # drift); LOAD_PHASE is its own: the data-state of a panel that loads data.
 [[state_machines]]
 name   = "run-status-ui"
-module = "app/webapp/static/statuses.js"
+module = "app/webapp/static/shared/statuses.js"
 type   = "RUN_STATUS"
 derive = "isRunning"
 
 [[state_machines]]
 name   = "load-phase"
-module = "app/webapp/static/statuses.js"
+module = "app/webapp/static/shared/statuses.js"
 type   = "LOAD_PHASE"
 
 [[state_machines]]

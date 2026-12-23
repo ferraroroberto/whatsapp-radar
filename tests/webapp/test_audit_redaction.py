@@ -1,6 +1,6 @@
 """The Audit dump's whitelist must stay complete as the payload evolves (#285).
 
-`app/webapp/static/redact.js` withholds every payload key it does not
+`app/webapp/static/activity/redact.js` withholds every payload key it does not
 explicitly recognise. That is the right default — a field nobody has thought
 about yet is redacted rather than exposed — but it has a failure mode of its
 own: a genuinely diagnostic field added later would be silently withheld
@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-REDACT_JS = ROOT / "app/webapp/static/redact.js"
+REDACT_JS = ROOT / "app/webapp/static/activity/redact.js"
 
 #: The modules that build a family run payload. Deliberately only these: the
 #: `app/` modules that touch the payload also build the whole `/api/family`
@@ -179,7 +179,7 @@ def test_the_dump_is_the_only_generic_payload_serialiser_left_unredacted() -> No
     If a second `traceField(..., run.summary)`-shaped call appears, it needs the
     same treatment and this test is where that gets noticed.
     """
-    audit = (ROOT / "app/webapp/static/run-trace.js").read_text(encoding="utf-8")
+    audit = (ROOT / "app/webapp/static/activity/run-trace.js").read_text(encoding="utf-8")
     raw_dumps = re.findall(r"traceField\([^,]+,\s*(run\.summary|s)\)", audit)
     assert raw_dumps == [], f"un-redacted payload dump(s): {raw_dumps}"
     assert "redactPayload(run.summary)" in audit

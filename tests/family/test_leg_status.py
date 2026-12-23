@@ -233,7 +233,7 @@ def test_the_javascript_spelling_matches_the_python_one() -> None:
     lists agree", which no amount of DOM stubbing from Python can demonstrate.
     """
     root = Path(__file__).resolve().parents[2]
-    fmt = (root / "app/webapp/static/format.js").read_text(encoding="utf-8")
+    fmt = (root / "app/webapp/static/shared/format.js").read_text(encoding="utf-8")
     line = next(
         ln for ln in fmt.splitlines() if ln.startswith("const UNPRICED_LEG_STATUSES")
     )
@@ -244,8 +244,9 @@ def test_the_javascript_spelling_matches_the_python_one() -> None:
     static = root / "app/webapp/static"
     others = [
         path.name
-        for path in sorted(static.glob("*.js"))
-        if path.name != "format.js" and "anchor_in_the_past" in path.read_text(encoding="utf-8")
+        for path in sorted(static.rglob("*.js"))
+        if "_vendored" not in path.parts and path.name != "format.js"
+        and "anchor_in_the_past" in path.read_text(encoding="utf-8")
     ]
     assert others == [], f"the unpriced vocabulary is spelled again in {others}"
 

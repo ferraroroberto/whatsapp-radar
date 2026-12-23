@@ -8,7 +8,7 @@
  * text); for a family check, its structured payload. All chat names / message
  * text / prompts go in via textContent only — never innerHTML (privacy). */
 
-import { familyKindCells, fmtLocalDateTime, renderFunnelCells, renderSourceFunnels, travelStatusLabel } from './format.js';
+import { familyKindCells, fmtLocalDateTime, renderFunnelCells, renderSourceFunnels, travelStatusLabel } from '../shared/format.js';
 import { redactPayload, withheldKeys } from './redact.js';
 
 const FAMILY_KINDS = ['traffic-check', 'calendar-scan'];

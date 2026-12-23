@@ -6,10 +6,10 @@
  * install -> Passkeys sheet, and the header lines say when the tray's
  * enrollment window is open. */
 
-import { state } from './state.js';
-import { jsonApi, toast } from './api.js';
-import { icon } from './_vendored/icons/icons.js';
-import { el, fieldRow, textInput } from './edit-sheet.js';
+import { state } from '../shared/state.js';
+import { jsonApi, toast } from '../shared/api.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { el, fieldRow, textInput } from '../shared/edit-sheet.js';
 
 // ----------------------------------------------------------- b64url helpers
 function b64urlToBuf(s) {

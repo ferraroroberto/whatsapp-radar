@@ -6,7 +6,7 @@
  * to unlock a context that did not produce output during the original tap.
  */
 
-import { api, jsonApi } from './api.js';
+import { api, jsonApi } from '../shared/api.js';
 
 const playback = {
   ctx: null,

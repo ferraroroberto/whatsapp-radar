@@ -25,7 +25,7 @@ module in a clean subprocess and asserts no ``google*`` package landed in
 
 The JavaScript surfaces cannot import Python, so they carry the one unavoidable
 second spelling — also in exactly one place, ``legPricing()`` in
-``app/webapp/static/format.js``, which the Execution funnel and the Audit
+``app/webapp/static/shared/format.js``, which the Execution funnel and the Audit
 drill-down both call.
 """
 

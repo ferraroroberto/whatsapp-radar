@@ -5,8 +5,8 @@
  * standalone-PWA scroll reset, and the visualViewport pin. This module only
  * keeps state.tab in sync and forwards the per-tab refresh callback. */
 
-import { state } from './state.js';
-import { readToken } from './api.js';
+import { state } from './shared/state.js';
+import { readToken } from './shared/api.js';
 import { initNavTabs } from './_vendored/nav/nav-tabs.js';
 import { initUsageLog } from './_vendored/usage-log/usage-log.js';
 

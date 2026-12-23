@@ -62,7 +62,7 @@ def _build_icon() -> object:
     tray_ico = PROJECT_ROOT / "assets" / "tray" / "whatsapp-radar.ico"
     if tray_ico.exists():
         return Image.open(tray_ico)
-    icon_path = PROJECT_ROOT / "app" / "webapp" / "static" / "icon-512.png"
+    icon_path = PROJECT_ROOT / "app" / "webapp" / "static" / "icons" / "icon-512.png"
     if icon_path.exists():
         return Image.open(icon_path)
     return Image.new("RGB", (32, 32), (37, 211, 102))

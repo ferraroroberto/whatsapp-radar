@@ -12,13 +12,13 @@
  * values and the traffic group's Check-now rows.
  * Chat names / message text go in via textContent only (privacy). */
 
-import { els, state } from './state.js';
-import { blobUrl, fetchQuiet, jsonApi, toast } from './api.js';
-import { fmtLocalDateTime, fmtNum, kindLabel, sourceIcon, SOURCE_LABEL } from './format.js';
-import { setSwitch } from './_vendored/switch/switch.js';
-import { patchFamily } from './family.js';
-import { setRowValue } from './edit-sheet.js';
-import { singleFlight } from './_vendored/poll/poll.js';
+import { els, state } from '../shared/state.js';
+import { blobUrl, fetchQuiet, jsonApi, toast } from '../shared/api.js';
+import { fmtLocalDateTime, fmtNum, kindLabel, sourceIcon, SOURCE_LABEL } from '../shared/format.js';
+import { setSwitch } from '../_vendored/switch/switch.js';
+import { patchFamily } from '../family/family.js';
+import { setRowValue } from '../shared/edit-sheet.js';
+import { singleFlight } from '../_vendored/poll/poll.js';
 
 // Guards the brief window between firing a run and the server reporting it
 // active, so the poll loop never fires the next chained step twice.

@@ -12,17 +12,17 @@
  * typed. The prompt and keyword rules are read-only (edited in their files, by
  * design). */
 
-import { APP_PREFIX, els, state } from './state.js';
-import { fetchQuiet, jsonApi } from './api.js';
+import { APP_PREFIX, els, state } from '../shared/state.js';
+import { fetchQuiet, jsonApi } from '../shared/api.js';
 import {
   fetchSettingsHealth, rebuildCache, renderSourceRows, renderSyncs,
-} from './execution.js';
-import { bindTextSize } from './_vendored/text-size/text-size.js';
-import { initGoogleConnection } from './_vendored/google-connection/google-connection.js';
+} from '../activity/execution.js';
+import { bindTextSize } from '../_vendored/text-size/text-size.js';
+import { initGoogleConnection } from '../_vendored/google-connection/google-connection.js';
 import { initSettingsDataStructure } from './data-structure.js';
 import {
   buildSelect, el, fieldRow, setRowValue, sheetHost, switchRow, textInput, valueRow,
-} from './edit-sheet.js';
+} from '../shared/edit-sheet.js';
 import {
   onWebauthnChange, passkeyShape, passkeySummary, renderPasskeys, updatePasskeyStatus,
 } from './webauthn.js';

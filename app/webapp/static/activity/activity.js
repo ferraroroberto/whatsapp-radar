@@ -10,23 +10,23 @@
  * (/api/execution/runs/{kind}/{id}: status, Telegram text, raw output, Stop).
  * Chat names / message text go in via textContent only (privacy). */
 
-import { els, state } from './state.js';
+import { els, state } from '../shared/state.js';
 import {
   LOAD_PHASE, isAbandoned, isCompletedWithErrors, isFailed, isRunning,
-} from './statuses.js';
-import { jsonApi, toast } from './api.js';
+} from '../shared/statuses.js';
+import { jsonApi, toast } from '../shared/api.js';
 import {
   actionRow, fmtLocalDateTime, fmtRelative, kindIcon, kindLabel, legPricing,
   renderFunnelCells, renderSourceFunnels, statusChip,
-} from './format.js';
-import { renderHeadStatus } from './_vendored/home-head/home-head.js';
-import { icon } from './_vendored/icons/icons.js';
+} from '../shared/format.js';
+import { renderHeadStatus } from '../_vendored/home-head/home-head.js';
+import { icon } from '../_vendored/icons/icons.js';
 import {
   actionMeta, funnelCells, isFamilyKind, modeLabel, paramsSummary, renderFamilyTrace,
   renderMessageTrace,
 } from './run-trace.js';
 import { busyLine, fetchExecution, killRun, onExecutionChange, runSelection } from './execution.js';
-import { setTab } from './tabs.js';
+import { setTab } from '../tabs.js';
 
 function ax() { return state.activity; }
 

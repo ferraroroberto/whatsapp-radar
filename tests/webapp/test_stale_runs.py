@@ -211,11 +211,11 @@ def test_webapp_startup_reconciles_stale_rows(tmp_path: Path) -> None:
 
 
 def test_activity_view_gives_abandoned_its_own_badge() -> None:
-    js = (Path(__file__).resolve().parents[2] / "app/webapp/static/activity.js").read_text(
+    js = (Path(__file__).resolve().parents[2] / "app/webapp/static/activity/activity.js").read_text(
         encoding="utf-8"
     )
-    statuses = (Path(__file__).resolve().parents[2] / "app/webapp/static/statuses.js").read_text(
-        encoding="utf-8"
-    )
+    statuses = (
+        Path(__file__).resolve().parents[2] / "app/webapp/static/shared/statuses.js"
+    ).read_text(encoding="utf-8")
     assert "ABANDONED: 'abandoned'" in statuses
     assert "isAbandoned(item.status)) chips.push(statusChip('Abandoned'" in js

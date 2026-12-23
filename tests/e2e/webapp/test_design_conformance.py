@@ -346,7 +346,7 @@ def _every_pane_holds_its_geometry(page: Page, scaled: Callable[[float], int]) -
 
 
 _SHOW = """async ([message, kind]) => {
-    const { toast } = await import('/static/api.js');
+    const { toast } = await import('/static/shared/api.js');
     toast(message, kind);
     const el = document.getElementById('toast');
     const cs = getComputedStyle(el);

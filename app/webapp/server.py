@@ -305,7 +305,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router(
         service="whatsapp-radar",
         identity=_BUILD_IDENTITY,
-        extra={"asset_hash": asset_hash_for(asset_hashes, "styles.css") or ""},
+        extra={"asset_hash": asset_hash_for(asset_hashes, "styles/styles.css") or ""},
     ))
     app.include_router(auth.router)
     app.include_router(webauthn.router)

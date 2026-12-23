@@ -82,7 +82,7 @@ def test_served_index_hashes_match_disk(loopback: TestClient) -> None:
 
 
 def test_static_served(loopback: TestClient) -> None:
-    r = loopback.get("/static/styles.css")
+    r = loopback.get("/static/styles/styles.css")
     assert r.status_code == 200
 
 
@@ -96,7 +96,7 @@ def test_index_revalidated(loopback: TestClient) -> None:
 def test_static_assets_immutable(loopback: TestClient) -> None:
     # Hashed JS/CSS get a year-long immutable cache — safe because the ?v= stamp
     # changes whenever the bytes change.
-    for name in ("main.js", "styles.css"):
+    for name in ("main.js", "styles/styles.css"):
         cc = loopback.get(f"/static/{name}").headers.get("cache-control", "")
         assert "max-age=31536000" in cc and "immutable" in cc, name
 

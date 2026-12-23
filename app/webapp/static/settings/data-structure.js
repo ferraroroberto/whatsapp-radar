@@ -4,8 +4,8 @@
  * structure only, never a row of data). Read when Settings opens, never polled.
  */
 
-import { jsonApi } from './api.js';
-import { initDataStructure } from './_vendored/data-structure/data-structure.js';
+import { jsonApi } from '../shared/api.js';
+import { initDataStructure } from '../_vendored/data-structure/data-structure.js';
 
 // `writeText` needs a secure context and is refused over plain http. The
 // fallback copies a selected textarea, which has to sit inside the open sheet:

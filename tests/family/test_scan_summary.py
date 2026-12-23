@@ -80,7 +80,7 @@ def test_run_endpoints_serve_the_current_key_for_a_legacy_row(tmp_path: Path) ->
 #: browser's redaction whitelist, which names keys rather than reading them.
 _MAY_NAME_LEGACY_KEY = {
     Path("src/family/scan_summary.py"),
-    Path("app/webapp/static/redact.js"),
+    Path("app/webapp/static/activity/redact.js"),
 }
 
 

@@ -34,7 +34,7 @@ def _client() -> TestClient:
     return TestClient(app, client=LOOPBACK)
 
 
-@pytest.mark.parametrize("path", ["/", "/static/styles.css", "/static/main.js"])
+@pytest.mark.parametrize("path", ["/", "/static/styles/styles.css", "/static/main.js"])
 def test_text_assets_are_gzipped_for_a_gzip_client(path: str) -> None:
     with _client() as client:
         response = client.get(path, headers={"Accept-Encoding": "gzip"})

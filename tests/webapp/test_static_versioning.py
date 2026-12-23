@@ -61,10 +61,10 @@ def test_rewrite_js_imports_is_idempotent() -> None:
 
 
 def test_rewrite_index_html_stamps_css_and_js() -> None:
-    hashes = {"styles.css": "deadbeef", "main.js": "deadbeef"}
-    html = '<link href="/static/styles.css"><script src="/static/main.js"></script>'
+    hashes = {"styles/styles.css": "deadbeef", "main.js": "deadbeef"}
+    html = '<link href="/static/styles/styles.css"><script src="/static/main.js"></script>'
     out = rewrite_index_html(html, hashes)
-    assert "/static/styles.css?v=deadbeef" in out
+    assert "/static/styles/styles.css?v=deadbeef" in out
     assert "/static/main.js?v=deadbeef" in out
 
 

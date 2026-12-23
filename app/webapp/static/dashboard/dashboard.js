@@ -15,20 +15,20 @@
  * says so and opens the Passkeys sheet (the card lives in Settings). Chat names go in
  * via textContent only — never innerHTML. */
 
-import { els, state } from './state.js';
-import { LOAD_PHASE, isFailed, isRunning } from './statuses.js';
-import { fetchQuiet, jsonApi } from './api.js';
+import { els, state } from '../shared/state.js';
+import { LOAD_PHASE, isFailed, isRunning } from '../shared/statuses.js';
+import { fetchQuiet, jsonApi } from '../shared/api.js';
 import {
   actionRow, fmtLocalDateTime, fmtNum, fmtRelative, SOURCE_ICON, SOURCE_LABEL,
   sourceIcon, statusChip,
-} from './format.js';
-import { renderHeadStatus } from './_vendored/home-head/home-head.js';
-import { setTab } from './tabs.js';
-import { openRunInActivity, runRowFor } from './activity.js';
-import { fetchHealth } from './execution.js';
-import { openPasskeys } from './config.js';
-import { onWebauthnChange } from './webauthn.js';
-import { icon } from './_vendored/icons/icons.js';
+} from '../shared/format.js';
+import { renderHeadStatus } from '../_vendored/home-head/home-head.js';
+import { setTab } from '../tabs.js';
+import { openRunInActivity, runRowFor } from '../activity/activity.js';
+import { fetchHealth } from '../activity/execution.js';
+import { openPasskeys } from '../settings/config.js';
+import { onWebauthnChange } from '../settings/webauthn.js';
+import { icon } from '../_vendored/icons/icons.js';
 
 const GLANCE = ['whatsapp', 'gmail', 'calendar', 'traffic'];
 

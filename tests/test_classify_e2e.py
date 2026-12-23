@@ -152,7 +152,7 @@ def test_real_rules_route_representative_paths() -> None:
 
     # Real browser surface -> full.
     assert tier("app/webapp/static/main.js") == "full"
-    assert tier("app/webapp/static/styles.css") == "full"
+    assert tier("app/webapp/static/styles/styles.css") == "full"
     assert tier("app/webapp/static/index.html") == "full"
     assert tier("app/webapp/static/_vendored/nav/nav-tabs.css") == "full"
     assert tier("app/webapp/static/_vendored/nav/nav-tabs.js") == "full"
@@ -166,8 +166,8 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("tests/conftest.py") == "full"
 
     # Inert static assets -> static.
-    assert tier("app/webapp/static/favicon.ico") == "static"
-    assert tier("app/webapp/static/icon-192.png") == "static"
+    assert tier("app/webapp/static/icons/favicon.ico") == "static"
+    assert tier("app/webapp/static/icons/icon-192.png") == "static"
     assert tier("app/webapp/static/_vendored/icons/icons-sprite.html") == "static"
 
     # Backend / tooling / docs / meta -> skip (no browser impact of their own).

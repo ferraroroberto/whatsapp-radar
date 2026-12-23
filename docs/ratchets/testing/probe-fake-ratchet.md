@@ -4,7 +4,7 @@
 
 ## Why
 
-Every lane gates on Windows only. Code that reads processes, ports or listeners behaves differently on macOS, so a probe change that passes every Windows gate can reach `main` and turn the [Mac nightly](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/mac-runner.md) red a night later, one repo at a time. A fake per platform (a recorded or hand-built probe result, injected through a parameter, a monkeypatched function or a stub command runner) catches the macOS shape in the Windows gate, with no Mac.
+Every lane gates on Windows only. Code that reads processes, ports or listeners behaves differently on macOS, so a probe change that passes every Windows gate can reach `main` and turn the [Mac nightly](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/mac-runner.md) red a night later, one repo at a time. A fake per platform (a recorded or hand-built probe result, injected through a parameter, a monkeypatched function or a stub command runner) catches the macOS shape in the Windows gate, with no Mac.
 
 The fakes must cover the macOS differences that have reached `main` before:
 
@@ -103,7 +103,7 @@ test_paths = ["tests/**"]                       # default
 base_ref   = "origin/main"                      # default
 ```
 
-Then `scripts/tools/adopt_ratchets.py <target> --ratchets probe_fake` copies the script, records it under `[vendored]` and writes the first baseline, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)). The scaffold enables it for itself and declares its probes: the tray watchdog's pid check and tree kill, the installer's listener check, the resource sampler, the self-restart, the tests' port probe, and the e2e browser sweep, live-instance guard and paced browser.
+Then `scripts/tools/adopt_ratchets.py <target> --ratchets probe_fake` copies the script, records it under `[vendored]` and writes the first baseline, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)). The scaffold enables it for itself and declares its probes: the tray watchdog's pid check and tree kill, the installer's listener check, the resource sampler, the self-restart, the tests' port probe, and the e2e browser sweep, live-instance guard and paced browser.
 
 ## Tests
 

@@ -1,10 +1,10 @@
 # Glossary ratchet
 
-`scripts/glossary_ratchet.py` is a baseline-and-ratchet stage for the gate. It reads the fleet glossary and the repo's own `GLOSSARY.md` ([glossary.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/glossary.md) has the format), then checks the repo against them: **a new use of an avoided word fails**, and so does a glossary that is malformed, contradicts itself or defines a fleet term again.
+`scripts/glossary_ratchet.py` is a baseline-and-ratchet stage for the gate. It reads the fleet glossary and the repo's own `GLOSSARY.md` ([glossary.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/repo-standards/glossary.md) has the format), then checks the repo against them: **a new use of an avoided word fails**, and so does a glossary that is malformed, contradicts itself or defines a fleet term again.
 
 It exists so one thing keeps one name across every app. An agent arriving cold reaches for whatever word comes to mind; the glossary says which word is taken, and the ratchet stops a rejected synonym from spreading while the existing uses are burned down.
 
-It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file beside the shared `ratchet_baseline.py`, and it needs the vendored fleet glossary (manifest key `fleet_glossary`).
+It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file beside the shared `ratchet_baseline.py`, and it needs the vendored fleet glossary (manifest key `fleet_glossary`).
 
 ## Rules
 

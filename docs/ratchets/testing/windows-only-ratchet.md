@@ -2,9 +2,9 @@
 
 `scripts/windows_only_ratchet.py` is a baseline-and-ratchet stage for the pre-ship gate. It reads the test modules, finds tests that touch a Windows-only API without the `windows_only` marker, counts them per file and rule, and **fails when a file's count for a rule rises** above the committed baseline. Existing debt never blocks work; it cannot grow either.
 
-It enforces the convention of the [Mac nightly](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/mac-runner.md) ("The `[ci.nightly]` table"): a test that needs Windows carries `@pytest.mark.windows_only`, and the Mac unit leg leaves it out with `-m "not windows_only"`. Without the check, an unmarked test passes in the Windows gate where it was written and turns the Mac night red a day later. The ratchet moves that discovery to the gate, before the merge.
+It enforces the convention of the [Mac nightly](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/mac-runner.md) ("The `[ci.nightly]` table"): a test that needs Windows carries `@pytest.mark.windows_only`, and the Mac unit leg leaves it out with `-m "not windows_only"`. Without the check, an unmarked test passes in the Windows gate where it was written and turns the Mac night red a day later. The ratchet moves that discovery to the gate, before the merge.
 
-It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file with no sibling. Every rule is decided from source alone (`ast` and `tokenize`), so the same tree gives the same answer on every machine.
+It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file with no sibling. Every rule is decided from source alone (`ast` and `tokenize`), so the same tree gives the same answer on every machine.
 
 ## The rules
 
@@ -82,7 +82,7 @@ Tracked and untracked-but-not-ignored files (`git ls-files --cached --others --e
 
 ## Adopting it (opt-in per repo)
 
-Adopt it in a repo that declares `[ci.nightly]` ([mac-runner.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/mac-runner.md)), whose `pytest.ini` registers the marker:
+Adopt it in a repo that declares `[ci.nightly]` ([mac-runner.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/mac-runner.md)), whose `pytest.ini` registers the marker:
 
 ```toml
 [windows_only_ratchet]
@@ -94,7 +94,7 @@ test_paths = ["tests/**"]                          # default
 exclude    = ["tests/fixtures/**"]                 # globs; never scanned
 ```
 
-Then `scripts/tools/adopt_ratchets.py <target> --ratchets windows_only` copies the script, records it under `[vendored]` and writes the first baseline, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)). The scaffold enables it for itself to dogfood it, though its own `[ci.nightly]` is not declared.
+Then `scripts/tools/adopt_ratchets.py <target> --ratchets windows_only` copies the script, records it under `[vendored]` and writes the first baseline, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)). The scaffold enables it for itself to dogfood it, though its own `[ci.nightly]` is not declared.
 
 ## Tests
 

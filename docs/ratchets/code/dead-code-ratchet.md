@@ -2,9 +2,9 @@
 
 `scripts/dead_code_ratchet.py` is a baseline-and-ratchet stage for the pre-ship gate. It parses every Python file git lists (tracked, or untracked and not ignored) with the standard library's `ast`, collects each function, class and method, and fails when one that **nothing references** is not already recorded in the committed baseline. Existing debt never blocks work; it cannot grow either.
 
-The [static ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/static-ratchet.md) already stops unused imports and locals (`ruff` `F401`/`F841`). A helper nobody calls, a class nothing builds and a handler that lost its route are what `/codebase-audit` keeps finding by hand. Telling them apart from code a framework calls takes a list of entry points, and that list is most of this stage.
+The [static ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/code/static-ratchet.md) already stops unused imports and locals (`ruff` `F401`/`F841`). A helper nobody calls, a class nothing builds and a handler that lost its route are what `/codebase-audit` keeps finding by hand. Telling them apart from code a framework calls takes a list of entry points, and that list is most of this stage.
 
-It reuses the shape of the [doc references ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/doc-refs-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed". It is stdlib-only and imports nothing it scans.
+It reuses the shape of the [doc references ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/writing/doc-refs-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed". It is stdlib-only and imports nothing it scans.
 
 ## What counts as dead
 
@@ -35,7 +35,7 @@ Something outside the Python call graph runs these, so they are never reported:
 
 The built-in decorator globs: route verbs and routing on any object (`*.get`, `*.post`, `*.put`, `*.patch`, `*.delete`, `*.head`, `*.options`, `*.trace`, `*.route`, `*.api_route`, `*.websocket`, `*.websocket_route`), FastAPI hooks (`*.on_event`, `*.exception_handler`, `*.middleware`), CLI and plugin registration (`*.command`, `*.group`, `*.callback`, `*.register`, `*.hookimpl`, `*.hookspec`, `*.listens_for`, `*.task`, `*.receiver`), pytest fixtures, pydantic validators, serializers and computed fields, and MCP server tools, resources and prompts (`*.tool`, `*.resource`, `*.prompt`).
 
-Files under an adopter's `[vendored]` destinations are read for references but never reported: dead code in a vendored copy belongs to the repo it came from.
+Files under an adopter's `[vendored]` destinations are read for references but never reported: dead code in a vendored copy belongs to the repo it came from. The shared helpers a repo takes from the pinned `fleet-helpers` package are read the same way, so a test double whose methods only a helper calls is not dead.
 
 ## Confidence
 
@@ -91,7 +91,7 @@ A failing check prints `<path>:<line>: <kind> `<qualname>` is never referenced (
 
 Re-vendoring the script never breaks a repo that has not opted in: an absent `[dead_code_ratchet]` table, or `enabled = false`, prints `dead code ratchet: not enabled` and exits 0 (declared, not inferred).
 
-1. Vendor `scripts/dead_code_ratchet.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets dead_code` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md); inside the fleet, `/propagate-vendored dead_code_ratchet`; manifest key `dead_code_ratchet`) and declare it in the repo's `[vendored]` table. It needs Python 3.11+ (`tomllib`) and `git`; it parses code with the running interpreter's grammar, so run it with the interpreter the project targets.
+1. Vendor `scripts/dead_code_ratchet.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets dead_code` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md); inside the fleet, `/propagate-vendored dead_code_ratchet`; manifest key `dead_code_ratchet`) and declare it in the repo's `[vendored]` table. It needs Python 3.11+ (`tomllib`) and `git`; it parses code with the running interpreter's grammar, so run it with the interpreter the project targets.
 2. Add to the repo's own `.fleet.toml`:
 
    ```toml
@@ -107,7 +107,7 @@ Re-vendoring the script never breaks a repo that has not opted in: an absent `[d
 
 3. Declare every vendored copy in `[vendored]` first (an undeclared copy reports the vendor's unused API as yours). Then run `python scripts/dead_code_ratchet.py --init`, review the baseline, and commit it. Each entry is either dead code worth a follow-up deletion or an entry point worth an `allow` or `entry_decorators` line. **Adoption never requires the deletions first.**
 4. Add a gate stage that runs `python scripts/dead_code_ratchet.py` and fails on any non-zero exit. The scaffold's `scripts/verify-before-ship.ps1` places it after the doc references ratchet and before `mypy`. **Do not path-route it**: deleting the last caller in one file strands a definition in another.
-5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` and a matching assertion in `tests/test_classify_e2e.py`.
+5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` and a matching assertion in `tests/test_classify_e2e.py`.
 
 The script spawns `git` with `CREATE_NO_WINDOW`, derived locally (it is vendor-verbatim, so it cannot import `src/no_window.py`), and with `GIT_OPTIONAL_LOCKS=0`. It shares its config, glob and baseline helpers with the sibling ratchets by copy, because each vendored file must be self-contained.
 

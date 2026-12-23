@@ -2,13 +2,13 @@
 
 `scripts/request_budget_ratchet.py` is a baseline-and-ratchet stage for the pre-ship gate. It reads browser JavaScript and server Python, counts each rule's hits per file, and **fails when a file's count for a rule rises** above the committed baseline. Existing debt never blocks work; it cannot grow either.
 
-It holds the decision that polling web apps keep a request budget ([architecture decisions](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/architecture-decisions.md), "Polling web apps keep a request budget"). The rules and the reasons behind them are in [polling-budget.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/polling-budget.md); this page is the mechanism: what each rule reads, its scope, exit codes, baseline and modes.
+It holds the decision that polling web apps keep a request budget ([architecture decisions](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/architecture-decisions.md), "Polling web apps keep a request budget"). The rules and the reasons behind them are in [polling-budget.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/webapp/polling-budget.md); this page is the mechanism: what each rule reads, its scope, exit codes, baseline and modes.
 
-It has the shape of the [usage track ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/usage-track-ratchet.md): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is stdlib-only and loads one sibling, `scripts/request_budget_scan.py`, which holds the readers. Every rule is decided from source alone, so the same tree gives the same answer on every run and every machine.
+It has the shape of the [usage track ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/web/usage-track-ratchet.md): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is stdlib-only and loads one sibling, `scripts/request_budget_scan.py`, which holds the readers. Every rule is decided from source alone, so the same tree gives the same answer on every run and every machine.
 
 ## The rules
 
-Every rule is on unless `rules` narrows the list. The `RB` numbers are the ones [polling-budget.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/polling-budget.md) uses.
+Every rule is on unless `rules` narrows the list. The `RB` numbers are the ones [polling-budget.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/webapp/polling-budget.md) uses.
 
 ### `fixed-rate-poll`
 
@@ -54,7 +54,7 @@ RB4. A directory scan inside a request-handler module: a call named `walk` on `o
 
 ### `default-pool`
 
-RB5. `asyncio.to_thread(...)` (or a bare `to_thread(...)`) and `run_in_executor(None, ...)`: work submitted to the event loop's one shared default pool. New work goes to a named pool for its class (`TimedExecutor("hot-poll", 4)` from the vendored [request-timing middleware](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/polling-budget.md#the-request-timing-middleware)); large existing counts burn down over time.
+RB5. `asyncio.to_thread(...)` (or a bare `to_thread(...)`) and `run_in_executor(None, ...)`: work submitted to the event loop's one shared default pool. New work goes to a named pool for its class (`TimedExecutor("hot-poll", 4)` from the vendored [request-timing middleware](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/webapp/polling-budget.md#the-request-timing-middleware)); large existing counts burn down over time.
 
 ### `timing-middleware`
 
@@ -73,8 +73,8 @@ Write `request-budget-exempt: <reason>` in a comment (`//`, `/* */` or `<!-- -->
 - **Method calls.** `this.refresh()` or `api.get()` inside a callback is not followed; only bare-name calls and the server-call tokens are. A fetch behind a method in another object is missed. A callback that is itself a method reference counts, conservatively.
 - **Other files.** A function imported from another module is not opened; calling it counts (it cannot be ruled out), which is the safe direction.
 - **Template-literal expressions.** Code inside `${...}` is blanked with the template, so a `fetch` there is not seen.
-- **Self-scheduling `setTimeout` polls.** They do not overlap, so RB1 does not count them; the browser probe ([polling-budget.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/polling-budget.md#the-runtime-check)) catches one that keeps polling while hidden.
-- **Run-time behaviour.** The ratchet reads source. How many requests a page really makes in a minute, visible and hidden, is the job of the [runtime check](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/polling-budget.md#the-runtime-check).
+- **Self-scheduling `setTimeout` polls.** They do not overlap, so RB1 does not count them; the browser probe ([polling-budget.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/webapp/polling-budget.md#the-runtime-check)) catches one that keeps polling while hidden.
+- **Run-time behaviour.** The ratchet reads source. How many requests a page really makes in a minute, visible and hidden, is the job of the [runtime check](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/webapp/polling-budget.md#the-runtime-check).
 
 ## Scope
 

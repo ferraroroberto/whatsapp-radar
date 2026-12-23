@@ -2,7 +2,7 @@
 
 `scripts/comment_ratchet.py` is a baseline-and-ratchet stage for the pre-ship gate. It counts `#NNN` issue references inside product-code **comments**, per file, compares them with a committed baseline, and **fails when a file's count rises**. Two more rules are opt-in per adopter: `#NNN` references inside Python **docstrings**, and a short curated list of **history phrases** in comments and docstrings. Existing history comments never block work; they cannot grow either.
 
-The convention it enforces (a comment states why the code is the way it is now; how it got there lives in the issue, the PR and `git log`) is owned by the fleet-wide global instructions. This page does not restate the rule text; it documents the mechanism. It reuses the shape of the [static-analysis ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/static-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed".
+The convention it enforces (a comment states why the code is the way it is now; how it got there lives in the issue, the PR and `git log`) is owned by the fleet-wide global instructions. This page does not restate the rule text; it documents the mechanism. It reuses the shape of the [static-analysis ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/code/static-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed".
 
 ## What is counted
 
@@ -111,7 +111,7 @@ A failing check names each file with its count and baseline, and lists every ref
 
 Re-vendoring the script never breaks a repo that has not opted in: an absent `[comment_ratchet]` table, or `enabled = false`, prints `comment ratchet: not enabled` and exits 0 (declared, not inferred).
 
-1. Vendor `scripts/comment_ratchet.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets comment` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md); inside the fleet, `/propagate-vendored comment_ratchet`; manifest key `comment_ratchet`), and declare it in the repo's `[vendored]` table. It is stdlib-only and needs Python 3.11+ (`tomllib`).
+1. Vendor `scripts/comment_ratchet.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets comment` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md); inside the fleet, `/propagate-vendored comment_ratchet`; manifest key `comment_ratchet`), and declare it in the repo's `[vendored]` table. It is stdlib-only and needs Python 3.11+ (`tomllib`).
 2. Add to the repo's own `.fleet.toml`:
 
    ```toml
@@ -128,7 +128,7 @@ Re-vendoring the script never breaks a repo that has not opted in: an absent `[c
    `exclude` globs are anchored at the repo root; `**/` means "any depth".
 3. Run `python scripts/comment_ratchet.py --init` and commit the baseline. Review it: the first baseline records all existing debt.
 4. Add a gate stage that runs `python scripts/comment_ratchet.py` and fails on any non-zero exit. The scaffold's `scripts/verify-before-ship.ps1` places it after the static ratchet and before `mypy`. **Do not path-route it**: a count needs the whole tree.
-5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` (the file at the repo root otherwise fails safe to the full browser suite) and a matching assertion in `tests/test_classify_e2e.py`.
+5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` (the file at the repo root otherwise fails safe to the full browser suite) and a matching assertion in `tests/test_classify_e2e.py`.
 
 The script spawns `git` with `CREATE_NO_WINDOW`, derived locally (it is vendor-verbatim, so it cannot import `src/no_window.py`).
 

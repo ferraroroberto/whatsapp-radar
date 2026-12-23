@@ -4,7 +4,7 @@
 
 It exists for repositories that are shared with other people: absolute local paths, a personal email address, the owner's GitHub handle used as a default and the names of private apps are cheap to write and hard to notice in review. It catches that kind of leak. It is not a secret scanner, and a pass says nothing about git history.
 
-It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file beside the shared `ratchet_baseline.py`.
+It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file beside the shared `ratchet_baseline.py`.
 
 **The output never quotes what it found.** A finding is the file, the line and the rule, because gate logs get copied into pull requests and CI. A listed term inside a printed path or exemption reason is masked as `***`. The baseline holds paths and counts only.
 
@@ -151,9 +151,12 @@ enabled  = true
 baseline = ".ratchets/personal-data.json"  # default
 rules    = ["user-path", "personal-email", "handle-default", "term-name", "term-handle", "term-email", "term-domain", "term-app", "bare-exempt"]  # default: all
 exclude  = ["third_party/**"]              # globs; never scanned
+switch_on = []                             # warn-first rules made to fail; none exists yet
 ```
 
-Then `scripts/tools/adopt_ratchets.py <target> --ratchets personal_data` copies the script, records it under `[vendored]` and writes the first baseline, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)).
+A rule added after the ratchets package's 1.0.0 is warn-first: its hits print as a warning and stay out of the baseline until it is listed in `switch_on` ([ratchets-package.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/ratchets-package.md)).
+
+Then `scripts/tools/adopt_ratchets.py <target> --ratchets personal_data` copies the script, records it under `[vendored]` and writes the first baseline, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)).
 
 The scaffold enables it for itself with the pattern rules only, so its gate needs no machine-local file.
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.analysis.keywords import has_actionable_signal, matched_rules
+from src.analysis.classify.keywords import has_actionable_signal, matched_rules
 from src.models import StoredMessage
 
 

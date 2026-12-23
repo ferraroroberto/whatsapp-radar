@@ -9,7 +9,7 @@ Two implementations:
   opt-in (``WR_CLASSIFIER=hub``).
 
 Both report a raw JSON *string* (``ClassificationOutcome.raw_output``); the scan
-pipeline always validates it through :func:`src.analysis.contract.parse_analysis`,
+pipeline always validates it through :func:`src.analysis.classify.contract.parse_analysis`,
 so a malformed hub response is handled exactly like any other contract violation.
 """
 
@@ -21,9 +21,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
-from src import hub_client
 from src.analysis.prompts import load_prompt
 from src.config import ChildProfile, HubConfig
+from src.hub import hub_client
 from src.models import StoredMessage
 
 # Keywords that deterministically mark a message as actionable for the stub.
@@ -136,7 +136,7 @@ class ClassificationOutcome:
 class ClassifierUnavailable(RuntimeError):
     """Stage 2 could not reach the LLM hub at all (transport, timeout, API error).
 
-    Deliberately distinct from :class:`~src.analysis.contract.ContractError`,
+    Deliberately distinct from :class:`~src.analysis.classify.contract.ContractError`,
     which means the hub *answered* with something the contract rejects — a
     per-chat failure the run isolates, traces, and retries next time. An
     unreachable hub is a whole-run condition: every remaining monitored chat

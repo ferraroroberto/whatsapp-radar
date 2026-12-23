@@ -172,7 +172,7 @@ def test_real_rules_route_representative_paths() -> None:
 
     # Backend / tooling / docs / meta -> skip (no browser impact of their own).
     assert tier("app/cli/main.py") == "skip"
-    assert tier("src/analysis/classifier.py") == "skip"
+    assert tier("src/analysis/classify/classifier.py") == "skip"
     assert tier("src/db/store.py") == "skip"
     assert tier("src/google_oauth/calendar_client.py") == "skip"
     assert tier("src/google_access.py") == "skip"

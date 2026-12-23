@@ -7,10 +7,10 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from src.analysis.classifier import HubClassifier
+from src.analysis.classify.classifier import HubClassifier
+from src.analysis.classify.keywords import has_actionable_signal
 from src.analysis.gmail_survey import parse_survey_proposal, run_gmail_survey
-from src.analysis.keywords import has_actionable_signal
-from src.analysis.pipeline import scan
+from src.analysis.scanning.pipeline import scan
 from src.config import (
     Config,
     GmailConfig,

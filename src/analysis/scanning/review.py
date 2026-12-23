@@ -1,6 +1,6 @@
 """Review-engine primitives shared by the scan pipeline.
 
-Per-chat analysis has a single implementation: :mod:`src.analysis.pipeline`'s
+Per-chat analysis has a single implementation: :mod:`src.analysis.scanning.pipeline`'s
 traced ``scan`` loop (the ``wr review`` verb is ``scan(mode="process")``). This
 module holds only the pieces the ``live``/``dry_run``/``process`` modes
 share: the cursor-advance invariant
@@ -16,15 +16,15 @@ import json
 import sqlite3
 from datetime import datetime
 
-from src.analysis.classifier import ClassifierUnavailable
-from src.analysis.contract import AnalysisResult
-from src.analysis.source_funnel import SourceFunnel, ensure_source_funnel
+from src.analysis.classify.classifier import ClassifierUnavailable
+from src.analysis.classify.contract import AnalysisResult
+from src.analysis.scanning.source_funnel import SourceFunnel, ensure_source_funnel
 from src.analysis.transcription import hold_back_untranscribed
 from src.config import Config
 from src.db import store
 from src.delivery.alert import send_alert
 from src.models import StoredMessage
-from src.progress import Progress, emit
+from src.runs.progress import Progress, emit
 
 
 def send_classifier_abort_alert(

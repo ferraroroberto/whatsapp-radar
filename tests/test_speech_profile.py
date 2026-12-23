@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from src import speech_profile
 from src.config import TtsConfig
+from src.hub import speech_profile
 
 _EN = "Please remember to bring the signed permission form tomorrow morning."
 _ES = "Recuerda traer el formulario de permiso firmado mañana por la mañana."

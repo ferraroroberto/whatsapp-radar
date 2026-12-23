@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src.static_versioning import (
+from src.web.static_versioning import (
     asset_hash_for,
     compute_asset_hashes,
     fleet_hash_of,

@@ -17,7 +17,7 @@ from starlette.testclient import TestClient
 
 from app.webapp import runs
 from app.webapp.server import create_app
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 
 @pytest.fixture

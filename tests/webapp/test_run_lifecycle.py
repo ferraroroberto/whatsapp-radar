@@ -20,11 +20,11 @@ from typing import Any
 import pytest
 
 from app.cli import main as cli
-from src.analysis.pipeline import scan
+from src.analysis.scanning.pipeline import scan
 from src.db import runs as runs_module
 from src.db import store
 from src.no_window import NO_WINDOW
-from src.process_liveness import pid_state
+from src.runs.process_liveness import pid_state
 from tests.helpers import chat_id_by_source, review_config
 
 REPO = Path(__file__).resolve().parents[2]
@@ -60,7 +60,7 @@ def test_every_status_is_declared_and_only_running_may_move() -> None:
 def test_no_run_status_literal_is_left_in_the_pipeline_or_the_cli() -> None:
     """The pipeline and the CLI spell run statuses through the declared constants."""
     literal = re.compile(r"""["'](running|completed|completed_with_errors|abandoned)["']""")
-    for rel in ("src/analysis/pipeline.py", "app/cli/main.py"):
+    for rel in ("src/analysis/scanning/pipeline.py", "app/cli/main.py"):
         lines = (REPO / rel).read_text(encoding="utf-8").splitlines()
         hits = [
             f"{rel}:{n}: {line.strip()}"
@@ -281,7 +281,7 @@ def test_the_webapp_startup_sweep_uses_the_owner_rule(
     from starlette.testclient import TestClient
 
     from app.webapp.server import create_app
-    from src.webapp_config import WebappConfig
+    from src.web.webapp_config import WebappConfig
 
     _fake_pid_state(monkeypatch)
     db = tmp_path / "startup.sqlite3"

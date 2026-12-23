@@ -19,7 +19,7 @@ from datetime import UTC, datetime, timedelta
 
 from src.db.connection import _now, _rowid
 from src.db.delivery_status import DELIVERY_SENT, DELIVERY_STATUSES, require_send_status
-from src.process_liveness import pid_state
+from src.runs.process_liveness import pid_state
 
 logger = logging.getLogger(__name__)
 

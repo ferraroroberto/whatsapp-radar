@@ -13,7 +13,7 @@ from starlette.testclient import TestClient
 
 from app.webapp.server import create_app
 from src import password
-from src.webapp_config import WebappConfig, load_webapp_config
+from src.web.webapp_config import WebappConfig, load_webapp_config
 
 LOOPBACK = ("127.0.0.1", 5555)
 REMOTE = ("203.0.113.5", 5555)
@@ -23,7 +23,9 @@ NEW_PASSWORD = "correct horse battery"
 @pytest.fixture(autouse=True)
 def isolated_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(password.ENV_VAR, str(tmp_path / "app_password.json"))
-    monkeypatch.setattr("src.webapp_config.DEFAULT_CONFIG_PATH", tmp_path / "webapp_config.json")
+    monkeypatch.setattr(
+        "src.web.webapp_config.DEFAULT_CONFIG_PATH", tmp_path / "webapp_config.json"
+    )
 
 
 def _client(peer: tuple[str, int], *, token: str = "", legacy: str = "") -> TestClient:

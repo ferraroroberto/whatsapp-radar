@@ -16,7 +16,7 @@ __all__ = ["TelegramConfig", "parse"]
 
 def parse(raw: dict[str, Any]) -> TelegramConfig:
     # Imported lazily to avoid a config import cycle.
-    from src.webapp_config import load_webapp_config
+    from src.web.webapp_config import load_webapp_config
 
     wcfg = load_webapp_config()
     bot_default = wcfg.telegram_bot_token or raw.get("bot_token", "")

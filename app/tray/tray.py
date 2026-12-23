@@ -36,10 +36,10 @@ from app.tray.single_instance import SingleInstance
 from app.webapp.manager import WebappManager, WebappManagerConfig
 from src.config import Config, load_config
 from src.connector import sidecar
+from src.files.paths import PROJECT_ROOT
 from src.logging_setup import configure_file_logging
 from src.no_window import NEW_GROUP_NO_WINDOW, NO_WINDOW
-from src.paths import PROJECT_ROOT
-from src.webapp_config import WebappConfig, append_auth_token, load_webapp_config
+from src.web.webapp_config import WebappConfig, append_auth_token, load_webapp_config
 
 logger = logging.getLogger(__name__)
 

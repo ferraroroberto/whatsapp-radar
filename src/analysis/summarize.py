@@ -22,7 +22,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from src import _loopback_http, hub_client
+from src.hub import _loopback_http, hub_client
 
 logger = logging.getLogger(__name__)
 

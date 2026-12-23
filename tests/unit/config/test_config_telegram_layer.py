@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.config import load_config
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 
 def _root_with_default(tmp_path: Path, bot: str, chat: str) -> Path:
@@ -22,7 +22,7 @@ def _root_with_default(tmp_path: Path, bot: str, chat: str) -> Path:
 
 def _patch_webapp(monkeypatch: pytest.MonkeyPatch, bot: str, chat: str) -> None:
     monkeypatch.setattr(
-        "src.webapp_config.load_webapp_config",
+        "src.web.webapp_config.load_webapp_config",
         lambda: WebappConfig(telegram_bot_token=bot, telegram_chat_id=chat),
     )
 
@@ -73,7 +73,7 @@ def test_public_base_url_precedence(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 
     def webapp(**fields: str) -> None:
         monkeypatch.setattr(
-            "src.webapp_config.load_webapp_config", lambda: WebappConfig(**fields)
+            "src.web.webapp_config.load_webapp_config", lambda: WebappConfig(**fields)
         )
 
     webapp()
@@ -87,7 +87,7 @@ def test_public_base_url_precedence(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 
 
 def test_public_base_url_must_be_http(tmp_path: Path) -> None:
-    from src.webapp_config import load_webapp_config
+    from src.web.webapp_config import load_webapp_config
 
     path = tmp_path / "webapp_config.json"
     path.write_text(json.dumps({"public_base_url": "ftp://x"}), encoding="utf-8")

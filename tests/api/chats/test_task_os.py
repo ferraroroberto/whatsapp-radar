@@ -1,6 +1,6 @@
 """task-os Inbox export (#307): client logic + the webapp endpoint.
 
-Fully offline. The client tests stub :func:`src._loopback_http.request`; the
+Fully offline. The client tests stub :func:`src.hub._loopback_http.request`; the
 endpoint tests inject a fake exporter via ``app.state.task_os_exporter`` so
 task-os is never dialled. Mirrors ``tests/webapp/test_summarize.py``'s pattern.
 """
@@ -14,12 +14,12 @@ import pytest
 from starlette.testclient import TestClient
 
 from app.webapp.server import create_app
-from src import _loopback_http
 from src.config import TaskOsConfig
 from src.db import store
+from src.hub import _loopback_http
 from src.models import ChatRecord, MessageRecord, TaskExportContext
 from src.task_os import client as task_os_client
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 from tests.helpers import insert_message
 
 LOOPBACK = ("127.0.0.1", 5555)

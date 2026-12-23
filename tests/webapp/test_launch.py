@@ -12,7 +12,7 @@ import pytest
 from app.webapp.manager import WebappManager, WebappManagerConfig, webapp_manager_config
 from src.no_window import NEW_GROUP_NO_WINDOW
 from src.remote_bind import STATE_OFF, Bind
-from src.webapp_config import BIND_STATE_ENV, load_webapp_config, save_webapp_config
+from src.web.webapp_config import BIND_STATE_ENV, load_webapp_config, save_webapp_config
 
 LOOPBACK_BIND = Bind("127.0.0.1", 18455, STATE_OFF)
 
@@ -42,7 +42,7 @@ def test_manager_config_reads_webapp_config_and_the_port_env_override(
 ) -> None:
     path = tmp_path / "webapp_config.json"
     path.write_text('{"port": 9001, "server": "uvicorn", "remote_access": false}', encoding="utf-8")
-    monkeypatch.setattr("src.webapp_config.DEFAULT_CONFIG_PATH", path)
+    monkeypatch.setattr("src.web.webapp_config.DEFAULT_CONFIG_PATH", path)
     monkeypatch.delenv("WR_WEBAPP_PORT", raising=False)
     cfg = webapp_manager_config()
     assert (cfg.port, cfg.server, cfg.enabled, cfg.remote_access) == (9001, "uvicorn", True, False)

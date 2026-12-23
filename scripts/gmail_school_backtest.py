@@ -30,13 +30,13 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from src.analysis.classifier import HubClassifier, TracedClassifier
-from src.analysis.contract import ContractError, parse_analysis
+from src.analysis.classify.classifier import HubClassifier, TracedClassifier
+from src.analysis.classify.contract import ContractError, parse_analysis
 from src.config import Config, load_config
 from src.connector.gmail import build_gmail_read_client
+from src.files.runtime_files import open_for_write
 from src.google_oauth import GmailLabel, GmailMailbox, GmailSearch, GmailSender, NormalizedEmail
 from src.models import StoredMessage
-from src.runtime_files import open_for_write
 
 Progress = Callable[[str], None]
 

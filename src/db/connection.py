@@ -17,8 +17,8 @@ from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
 
+from src.files.runtime_files import checked, make_dirs
 from src.models import StoredMessage
-from src.runtime_files import checked, make_dirs
 
 _MESSAGE_COLUMNS = (
     "id, chat_id, source_message_id, message_timestamp, text, sender_label, "

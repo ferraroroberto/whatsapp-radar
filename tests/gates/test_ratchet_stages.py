@@ -38,7 +38,7 @@ def test_the_settings_a_stage_depends_on_are_kept() -> None:
     assert (REPO_ROOT / FLEET["ux_surface_ratchet"]["map"]).is_file()
     assert "LICENSE" in FLEET["personal_data_ratchet"]["exclude"]
     assert FLEET["probe_fake_ratchet"]["probes"] == [
-        "app/webapp/manager.py", "src/process_liveness.py",
+        "app/webapp/manager.py", "src/runs/process_liveness.py",
     ]
 
 

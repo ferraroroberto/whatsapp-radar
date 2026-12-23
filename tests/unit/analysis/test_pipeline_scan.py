@@ -15,12 +15,12 @@ from typing import Any
 
 import pytest
 
-from src.analysis.classifier import (
+from src.analysis.classify.classifier import (
     ClassificationOutcome,
     ClassifierUnavailable,
     StubClassifier,
 )
-from src.analysis.pipeline import scan, scan_outcome_to_dict
+from src.analysis.scanning.pipeline import scan, scan_outcome_to_dict
 from src.config import Config, FamilyConfig, HubConfig, TelegramConfig, TripwireConfig
 from src.connector.fixture import FixtureConnector
 from src.db import store
@@ -570,7 +570,7 @@ def test_tripwire_weekly_nudge_is_opt_in_and_cadenced(
         alerts.append(text)
         return "sent", None
 
-    monkeypatch.setattr("src.analysis.pipeline.send_alert", fake_alert)
+    monkeypatch.setattr("src.analysis.scanning.pipeline.send_alert", fake_alert)
     base = _config(tmp_path)
     now = datetime.now(UTC).isoformat(timespec="seconds")
     insert_message(
@@ -707,7 +707,7 @@ def test_live_scan_aborts_when_classifier_is_unreachable(
         return "sent", None
 
     # The abort path is shared with `wr review`, so it alerts through review.py.
-    monkeypatch.setattr("src.analysis.review.send_alert", fake_alert)
+    monkeypatch.setattr("src.analysis.scanning.review.send_alert", fake_alert)
     stage2 = _UnavailableTraced()
 
     outcome = scan(
@@ -789,8 +789,8 @@ def test_classifier_abort_still_delivers_alerts_saved_before_it(
         alerts.append(text)
         return "sent", None
 
-    monkeypatch.setattr("src.analysis.pipeline.deliver_digest", fake_deliver)
-    monkeypatch.setattr("src.analysis.review.send_alert", fake_alert)
+    monkeypatch.setattr("src.analysis.scanning.pipeline.deliver_digest", fake_deliver)
+    monkeypatch.setattr("src.analysis.scanning.review.send_alert", fake_alert)
     stage2 = _HubDiesAfterFirstChat("Class 4A Group")
 
     outcome = scan(

@@ -44,7 +44,6 @@ from pathlib import Path
 
 import requests
 
-from src import hub_client
 from src.config import Config, TranscriptionConfig
 from src.db import store
 from src.db.transcription_status import (
@@ -53,11 +52,12 @@ from src.db.transcription_status import (
     TRANSCRIPTION_SKIPPED_OLD,
     awaiting_transcript,
 )
-from src.language_detect import detect_language_code
+from src.hub import hub_client
+from src.hub.language_detect import detect_language_code
 from src.models import StoredMessage
 from src.no_window import NO_WINDOW
 from src.pooled_http import SESSION as POOLED_SESSION
-from src.progress import Progress, emit
+from src.runs.progress import Progress, emit
 
 logger = logging.getLogger(__name__)
 
@@ -259,7 +259,7 @@ def detect_chat_language(conn: sqlite3.Connection, chat_id: int) -> str | None:
     prior for the language of a voice note in it — used as the Whisper ``language``
     hint so a note transcribes in its real language regardless of any backend
     auto-detect bias. Placeholder rows (``[voice note]``, ``[image]``, …) are
-    excluded; below :data:`~src.language_detect.MIN_DETECT_CHARS` of text we return
+    excluded; below :data:`~src.hub.language_detect.MIN_DETECT_CHARS` of text we return
     ``None`` (too little to be sure) and let the backend auto-detect.
     """
     rows = conn.execute(

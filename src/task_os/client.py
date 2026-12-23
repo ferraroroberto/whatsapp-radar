@@ -2,7 +2,7 @@
 
 One public seam, :func:`export_message`, over task-os's ``POST /api/tasks``
 (the "WhatsApp side" of task-os's task creation). Mirrors ``src/analysis/summarize.py``'s shape —
-same shared :mod:`src._loopback_http` plumbing (a same-host sibling service, per
+same shared :mod:`src.hub._loopback_http` plumbing (a same-host sibling service, per
 that module's own docstring), same "typed error the router re-raises as its own
 HTTP status" contract — rather than reinventing it.
 
@@ -18,8 +18,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from src import _loopback_http
 from src.config import TaskOsConfig
+from src.hub import _loopback_http
 from src.models import TaskExportContext
 
 # The `actor` task-os stores as a task's `created_by` — distinct from any human

@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from src import atomic_write
-from src.atomic_write import atomic_write_text
+from src.files import atomic_write
+from src.files.atomic_write import atomic_write_text
 
 
 @pytest.fixture

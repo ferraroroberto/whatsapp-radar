@@ -14,9 +14,9 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
-from src.analysis.classifier import ClassificationOutcome
-from src.analysis.pipeline import scan
-from src.analysis.review import format_recent_alerts, recent_alert_context
+from src.analysis.classify.classifier import ClassificationOutcome
+from src.analysis.scanning.pipeline import scan
+from src.analysis.scanning.review import format_recent_alerts, recent_alert_context
 from src.config import Config, HubConfig, TelegramConfig
 from src.connector.fixture import FixtureConnector
 from src.db import store

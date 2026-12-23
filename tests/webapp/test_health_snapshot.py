@@ -23,8 +23,8 @@ from src.config.gmail import GmailConfig
 from src.connector.base import ConnectorStatus
 from src.connector.factory import ConnectorBinding
 from src.db import store
-from src.demand_snapshot import DemandSnapshot
-from src.webapp_config import WebappConfig
+from src.web.demand_snapshot import DemandSnapshot
+from src.web.webapp_config import WebappConfig
 
 LOOPBACK = ("127.0.0.1", 5555)
 

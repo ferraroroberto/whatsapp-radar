@@ -17,7 +17,7 @@ from starlette.testclient import TestClient
 from app.webapp.routers._helpers import STATIC_DIR
 from app.webapp.server import create_app
 from src.usage_log import ID_PATTERN
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 LOOPBACK = ("127.0.0.1", 5555)
 REMOTE = ("203.0.113.5", 5555)

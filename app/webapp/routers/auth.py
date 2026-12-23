@@ -19,12 +19,12 @@ from app.webapp.middleware import is_pc_itself
 from app.webapp.routers._helpers import maybe_json
 from src import password  # type: ignore[attr-defined]
 from src.config import load_config
+from src.files.paths import PROJECT_ROOT
+from src.files.runtime_files import file_handler, make_dirs
 from src.login_alert import build_login_alert
 from src.login_lockout import LoginLockout, retry_after_header
 from src.notify import Notifier, build_notifier
-from src.paths import PROJECT_ROOT
-from src.runtime_files import file_handler, make_dirs
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 logger = logging.getLogger(__name__)
 auth_logger = logging.getLogger("whatsapp_radar.auth")

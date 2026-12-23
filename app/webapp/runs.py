@@ -12,7 +12,7 @@ operator *validates* the very command App Launcher Jobs will schedule
 (``python scripts/launcher.py scan|resync|reprocess``). Running the identical process
 here means what you watch is byte-for-byte what runs there. The structured
 outcome (funnel / counts) rides back on the ``__WR_RESULT__`` sentinel line the
-CLI prints last (see :mod:`src.runresult`).
+CLI prints last (see :mod:`src.runs.runresult`).
 
 Single-flight: only one run at a time, because every action shares the one
 SQLite store and connector buffer. A second request while one is in flight is
@@ -33,12 +33,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import IO, Any
 
-from src.atomic_write import atomic_write_text
 from src.db.runs import STATUS_COMPLETED, STATUS_FAILED, STATUS_RUNNING
+from src.files.atomic_write import atomic_write_text
+from src.files.paths import PROJECT_ROOT
+from src.files.runtime_files import make_dirs, open_for_write
 from src.no_window import NEW_GROUP_NO_WINDOW
-from src.paths import PROJECT_ROOT
-from src.runresult import parse_result, strip_result_line
-from src.runtime_files import make_dirs, open_for_write
+from src.runs.runresult import parse_result, strip_result_line
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +184,7 @@ def get_run(kind: str, run_id: str, *, with_output: bool = True) -> dict[str, An
     """One run's record (run.json) plus its live output tail, or None if absent.
 
     ``output_tail`` is filtered for display: the result sentinel line the
-    webapp itself parses (:func:`~src.runresult.parse_result`) carries the
+    webapp itself parses (:func:`~src.runs.runresult.parse_result`) carries the
     whole result payload verbatim — calendar ids and street addresses for a
     family check — and this is the only surface that echoed it raw into the
     DOM. Stripped here, not in :func:`read_output_tail`, which

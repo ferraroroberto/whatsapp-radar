@@ -12,9 +12,9 @@ import sqlite3
 from dataclasses import asdict
 from typing import Any
 
-from src.analysis.classifier import ClassificationOutcome
-from src.analysis.contract import AnalysisResult
-from src.analysis.keywords import KeywordSignal, matched_rules
+from src.analysis.classify.classifier import ClassificationOutcome
+from src.analysis.classify.contract import AnalysisResult
+from src.analysis.classify.keywords import KeywordSignal, matched_rules
 from src.db import store
 from src.models import StoredMessage
 

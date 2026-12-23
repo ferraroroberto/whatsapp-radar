@@ -21,10 +21,10 @@ from typing import Any
 from urllib.parse import urlencode, urlparse, urlunparse
 
 from src import password  # type: ignore[attr-defined]
-from src.atomic_write import atomic_write_text
-from src.paths import PROJECT_ROOT
+from src.files.atomic_write import atomic_write_text
+from src.files.paths import PROJECT_ROOT
+from src.files.runtime_files import make_dirs
 from src.remote_bind import remote_access_enabled
-from src.runtime_files import make_dirs
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +70,7 @@ class WebappConfig:
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     # Per-sender voice-gender preference for summary read-aloud, keyed by
-    # the normalized sender label (src.speech_profile.normalize_sender) with a
+    # the normalized sender label (src.hub.speech_profile.normalize_sender) with a
     # value of "female" or "male". An unmapped sender falls back to
     # default_voice_gender. Never inferred from a name — explicit mappings only.
     sender_voice_genders: dict[str, str] = field(default_factory=dict)

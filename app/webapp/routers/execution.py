@@ -42,8 +42,8 @@ from src.connector.factory import ConnectorBinding, build_connectors
 from src.connector.gmail import GmailConnector
 from src.db import store
 from src.db.runs import FAMILY_KINDS, KIND_CALENDAR_SCAN
-from src.demand_snapshot import DemandSnapshot
 from src.family.scan_summary import normalize_scan_summary
+from src.web.demand_snapshot import DemandSnapshot
 
 router = APIRouter()
 

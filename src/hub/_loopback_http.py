@@ -1,6 +1,6 @@
 """Shared plumbing for loopback hub HTTP clients.
 
-Mirrors ``app-launcher/src/_loopback_http.py`` so the two repos stay convergent
+Mirrors ``app-launcher/src/hub/_loopback_http.py`` so the two repos stay convergent
 (per CLAUDE.md: route LLM calls through the local-llm-hub, no per-app
 reinvention). Every loopback call to a same-host service makes the *same* three
 decisions: a transport failure (``requests.RequestException``) maps to a 503, a

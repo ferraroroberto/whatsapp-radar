@@ -20,8 +20,8 @@ from pathlib import Path
 import pytest
 
 from src.analysis import transcription as tr
-from src.analysis.classifier import StubClassifier
-from src.analysis.pipeline import scan
+from src.analysis.classify.classifier import StubClassifier
+from src.analysis.scanning.pipeline import scan
 from src.analysis.transcription import TranscriptionError, run_transcription_phase, transcribe_file
 from src.config import Config, HubConfig, TelegramConfig, TranscriptionConfig
 from src.db import store
@@ -820,7 +820,7 @@ def _scan_with_transcriber(conn: sqlite3.Connection, cfg: Config, transcriber: o
     phase to thread the fake transcriber through — keeping the test offline while
     exercising the real ordering (transcribe → analyse) inside ``scan``.
     """
-    import src.analysis.pipeline as pipeline
+    import src.analysis.scanning.pipeline as pipeline
     from src.analysis import transcription as tr
 
     real_phase = tr.run_transcription_phase

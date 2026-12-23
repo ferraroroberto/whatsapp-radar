@@ -28,8 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.tray import cloudflared_proc  # noqa: E402 — needs the repo root on sys.path
 from app.webapp.manager import WebappManager, webapp_manager_config  # noqa: E402
+from src.files.paths import PROJECT_ROOT  # noqa: E402
 from src.no_window import NEW_GROUP_NO_WINDOW  # noqa: E402
-from src.paths import PROJECT_ROOT  # noqa: E402
 
 DEFAULT_CONFIG = PROJECT_ROOT / "webapp" / "cloudflared.yml"
 SAMPLE_CONFIG = PROJECT_ROOT / "config" / "cloudflared.sample.yml"
@@ -59,7 +59,7 @@ def _spawn_cloudflared(config_path: Path) -> subprocess.Popen[str]:
 
 def _read_auth_token() -> str:
     try:
-        from src.webapp_config import load_webapp_config
+        from src.web.webapp_config import load_webapp_config
 
         return (load_webapp_config().auth_token or "").strip()
     except Exception as exc:

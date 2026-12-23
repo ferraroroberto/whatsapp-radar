@@ -18,7 +18,7 @@ from scripts.gmail_school_backtest import (
     resolve_whitelist,
     run_backtest,
 )
-from src.analysis.classifier import ClassificationOutcome, StubClassifier
+from src.analysis.classify.classifier import ClassificationOutcome, StubClassifier
 from src.config import Config, GmailConfig, HubConfig, TelegramConfig
 from src.config import GmailSender as ConfigGmailSender
 from src.google_oauth import GmailMailbox, GmailSender

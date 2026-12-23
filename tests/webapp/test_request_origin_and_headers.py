@@ -9,7 +9,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from app.webapp.server import create_app
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 LOOPBACK = ("127.0.0.1", 50000)
 REMOTE = ("203.0.113.7", 50000)

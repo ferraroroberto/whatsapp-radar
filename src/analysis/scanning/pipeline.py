@@ -36,14 +36,15 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
-from src.analysis.classifier import (
+from src.analysis.classify.classifier import (
     ClassificationOutcome,
     ClassifierUnavailable,
     TracedClassifier,
     build_stage2_classifier,
 )
-from src.analysis.contract import AnalysisResult, ContractError, parse_analysis
-from src.analysis.keywords import KeywordSignal, has_actionable_signal
+from src.analysis.classify.contract import AnalysisResult, ContractError, parse_analysis
+from src.analysis.classify.keywords import KeywordSignal, has_actionable_signal
+from src.analysis.classify.tripwire import TripwireScan, scan_tripwire
 from src.analysis.reminders import (
     build_client as build_calendar_client,
 )
@@ -51,7 +52,7 @@ from src.analysis.reminders import (
     create_reminder_event,
     is_eligible,
 )
-from src.analysis.review import (
+from src.analysis.scanning.review import (
     advance_family_cursors,
     hold_back_if_transcribing,
     note_delta_funnel,
@@ -59,16 +60,15 @@ from src.analysis.review import (
     recent_alert_context,
     send_classifier_abort_alert,
 )
-from src.analysis.source_funnel import (
+from src.analysis.scanning.source_funnel import (
     SourceFunnel,
     ensure_source_funnel,
     source_funnels_dict,
     source_funnels_json,
     sync_status_of,
 )
-from src.analysis.trace import write_trace
+from src.analysis.scanning.trace import write_trace
 from src.analysis.transcription import run_transcription_phase
-from src.analysis.tripwire import TripwireScan, scan_tripwire
 from src.config import Config
 from src.connector.base import ConnectorStatus, MessageConnector
 from src.connector.factory import ConnectorBinding, build_connectors
@@ -86,8 +86,8 @@ from src.delivery.alert import send_alert
 from src.delivery.digest import deliver_digest
 from src.google_access import EventsCalendar
 from src.models import StoredMessage
-from src.progress import Progress, emit
 from src.report.digest import Digest, DigestItem, build_digest, render_item
+from src.runs.progress import Progress, emit
 from src.task_os.auto_export import export_actionable
 
 logger = logging.getLogger(__name__)

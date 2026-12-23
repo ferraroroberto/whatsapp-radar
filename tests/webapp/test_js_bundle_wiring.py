@@ -20,8 +20,8 @@ from app.webapp.routers._helpers import STATIC_DIR
 from app.webapp.routers.misc import JS_BUNDLE_ENV, SHELL_ENTRY, build_js_bundle_host
 from app.webapp.server import create_app
 from src.js_bundle import BUNDLE_DIR, JsBundle, static_import_closure
-from src.static_versioning import compute_asset_hashes, fleet_hash_of, rewrite_index_html
-from src.webapp_config import WebappConfig
+from src.web.static_versioning import compute_asset_hashes, fleet_hash_of, rewrite_index_html
+from src.web.webapp_config import WebappConfig
 
 JS = "text/javascript; charset=utf-8"
 CHUNK = "chunk-ABCD1234.js"

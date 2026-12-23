@@ -5,7 +5,7 @@ The Chats overlay sends an ephemeral summary to the hub's OpenAI-shape
 browser, which plays it progressively through Web Audio so iOS Safari does not
 have to decode the hub's open-ended streaming WAV container.
 
-This mirrors App Launcher's ``src/tts_client.py`` rather than introducing a
+This mirrors App Launcher's ``src/hub/tts_client.py`` rather than introducing a
 second subprocess or provider integration. The hub remains the single owner of
 model loading, routing, and observability.
 """
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from src import _loopback_http
+from src.hub import _loopback_http
 
 # The hub's current explicit expressive TTS id and documented default voice.
 # Pin the registry id rather than the rotating ``audio_speech`` role so summary

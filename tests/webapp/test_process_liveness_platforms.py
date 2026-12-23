@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from src import process_liveness
-from src.process_liveness import pid_state, process_alive
+from src.runs import process_liveness
+from src.runs.process_liveness import pid_state, process_alive
 
 PID = 4242
 HANDLE = 77

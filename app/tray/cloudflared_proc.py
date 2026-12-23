@@ -18,9 +18,9 @@ from typing import Any
 
 import yaml
 
-from src.paths import PROJECT_ROOT
-from src.runtime_files import make_dirs, save_text
-from src.webapp_config import append_auth_token
+from src.files.paths import PROJECT_ROOT
+from src.files.runtime_files import make_dirs, save_text
+from src.web.webapp_config import append_auth_token
 
 logger = logging.getLogger(__name__)
 

@@ -18,10 +18,10 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-import src.analysis.keywords as keywords
+import src.analysis.classify.keywords as keywords
 from src.analysis.prompts import load_prompt
 from src.config import load_config, save_local_overrides
-from src.webapp_config import load_webapp_config, update_webapp_config
+from src.web.webapp_config import load_webapp_config, update_webapp_config
 
 router = APIRouter()
 

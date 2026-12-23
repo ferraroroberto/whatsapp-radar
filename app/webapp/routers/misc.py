@@ -14,11 +14,15 @@ from fastapi.responses import HTMLResponse, Response
 
 from app.webapp.routers._helpers import STATIC_DIR
 from src import remote_bind
+from src.files.paths import PROJECT_ROOT
 from src.js_bundle import BUNDLE_DIR, JsBundleHost, expand_preloads
 from src.no_window import NO_WINDOW
-from src.paths import PROJECT_ROOT
-from src.static_versioning import IMMUTABLE_CACHE_CONTROL, inline_index_partials, rewrite_index_html
-from src.webapp_config import BIND_STATE_UNKNOWN, started_bind_state
+from src.web.static_versioning import (
+    IMMUTABLE_CACHE_CONTROL,
+    inline_index_partials,
+    rewrite_index_html,
+)
+from src.web.webapp_config import BIND_STATE_UNKNOWN, started_bind_state
 
 _log = logging.getLogger(__name__)
 

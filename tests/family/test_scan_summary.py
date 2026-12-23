@@ -10,7 +10,7 @@ from starlette.testclient import TestClient
 from app.webapp.server import create_app
 from src.db import store
 from src.family.scan_summary import normalize_scan_summary, scan_counts
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 LOOPBACK = ("127.0.0.1", 50000)
 LEGACY = {"conflicts": [{"a": 1}], "unknown_locations": [{"event": "x"}, {"event": "y"}]}

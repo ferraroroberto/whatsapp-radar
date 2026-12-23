@@ -1,4 +1,4 @@
-"""Run-record infra (app/webapp/runs.py) + the result sentinel (src/runresult.py).
+"""Run-record infra (app/webapp/runs.py) + the result sentinel (src/runs/runresult.py).
 
 Covers the pure helpers (write/read/tail/list, sentinel round-trip) plus one
 real end-to-end spawn: launch ``launcher.py scan --dry-run`` against a fixture
@@ -17,7 +17,7 @@ from app.webapp import runs
 from src.connector.fixture import FixtureConnector
 from src.db import store
 from src.db.sync import resync
-from src.runresult import RESULT_SENTINEL, format_result, parse_result, strip_result_line
+from src.runs.runresult import RESULT_SENTINEL, format_result, parse_result, strip_result_line
 
 # --- result sentinel -------------------------------------------------------
 

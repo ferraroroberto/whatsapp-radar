@@ -20,7 +20,7 @@ from starlette.testclient import TestClient
 from app.cli import main as cli
 from app.webapp.server import create_app
 from src.db import store
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 NOW = datetime(2026, 10, 14, 12, 0, 0, tzinfo=UTC)
 

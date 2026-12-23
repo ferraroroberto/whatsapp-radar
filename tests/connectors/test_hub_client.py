@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-from src import _loopback_http, hub_client
 from src.analysis import gmail_survey, summarize, transcription
-from src.analysis.classifier import ClassifierUnavailable, HubClassifier
+from src.analysis.classify.classifier import ClassifierUnavailable, HubClassifier
 from src.config import HubConfig
+from src.hub import _loopback_http, hub_client
 
 # Taken at import, before the suite-wide fixture replaces it for each test.
 _REAL_SERVED_MODELS = hub_client.served_models

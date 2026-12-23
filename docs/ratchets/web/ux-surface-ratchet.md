@@ -8,7 +8,7 @@ It holds the convention that the map and the code name the same surfaces:
 
 The map is only useful while it is complete. A surface added without an entry, an entry left behind when its surface goes, or one id on two surfaces each make the map wrong without anyone noticing; this stage makes each of them a gate failure in the PR that causes it.
 
-It has the shape of the [usage track ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/usage-track-ratchet.md): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It reads JS through that ratchet's tokenizer, `scripts/usage_track_scan.py`, so the two read strings, templates, comments and blocks the same way; it reads and renders the map through `scripts/ux_surface_map.py`, the generator, so the ratchet and the page read the same file the same way. It is stdlib-only and imports nothing it scans.
+It has the shape of the [usage track ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/web/usage-track-ratchet.md): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It reads JS through that ratchet's tokenizer, `scripts/usage_track_scan.py`, so the two read strings, templates, comments and blocks the same way; it reads and renders the map through `scripts/ux_surface_map.py`, the generator, so the ratchet and the page read the same file the same way. It is stdlib-only and imports nothing it scans.
 
 ## The rules
 

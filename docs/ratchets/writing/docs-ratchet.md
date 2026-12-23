@@ -1,8 +1,8 @@
 # Docs ratchet
 
-`scripts/docs_ratchet.py` is a baseline-and-ratchet stage for the pre-ship gate. It enforces the [README and docs convention](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/readme-and-docs.md) with two measures, both per file: the **size of the root `README.md`** in bytes, and the number of **markers** in `README.md` and `docs/**/*.md`: history markers, plus fenced commands that call bare `python` or `pip` in a repo that uses a `.venv`. It fails when either **rises** above a committed baseline. Existing debt never blocks work; it cannot grow either.
+`scripts/docs_ratchet.py` is a baseline-and-ratchet stage for the pre-ship gate. It enforces the [README and docs convention](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/repo-standards/readme-and-docs.md) with two measures, both per file: the **size of the root `README.md`** in bytes, and the number of **markers** in `README.md` and `docs/**/*.md`: history markers, plus fenced commands that call bare `python` or `pip` in a repo that uses a `.venv`. It fails when either **rises** above a committed baseline. Existing debt never blocks work; it cannot grow either.
 
-It reuses the shape of the [static-analysis ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/static-ratchet.md) and the [comment ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/comment-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed". It is a separate script from the comment ratchet because the scanner differs (a Markdown line scan, not four language comment extractors), the measures differ, and a repo can adopt one without the other.
+It reuses the shape of the [static-analysis ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/code/static-ratchet.md) and the [comment ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/code/comment-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed". It is a separate script from the comment ratchet because the scanner differs (a Markdown line scan, not four language comment extractors), the measures differ, and a repo can adopt one without the other.
 
 ## What is counted
 
@@ -58,6 +58,16 @@ Each hit adds one to the file's marker count, so it is baselined and ratcheted l
 
 Files come from `git ls-files --cached --others --exclude-standard`, spawned with `GIT_OPTIONAL_LOCKS=0` (tracked files and new untracked ones, never ignored ones): the root `README.md` plus `docs/**/*.md` (the `include` default is `["README.md", "docs/"]`). Always excluded: `node_modules`, `.venv`, `venv`, files whose first five lines contain `DO NOT EDIT` or `@generated` (case-sensitive), `exclude` globs, and every `dest` in the adopter's own `[vendored]` table. `CLAUDE.md`, nested READMEs and `tests/` are out of scope. There is no size budget on `docs/` files; only the root README is measured.
 
+## A repo's own docs guard
+
+A repo's own test that reads its Markdown (a retired name, a procedure that must live on one page) takes the file list from this script, which leaves out every `[vendored]` copy: that text belongs to the publisher and cannot be edited in the adopter, so a local rule that trips on it has no fix there. The list does not depend on the `[docs_ratchet]` table, `include` or `exclude`.
+
+```python
+from scripts.docs_ratchet import own_markdown
+
+stale = [path for path in own_markdown(ROOT) if "old-name" in (ROOT / path).read_text(encoding="utf-8")]
+```
+
 ## README size
 
 Bytes of the working-tree file with CRLF normalised to LF, so a Windows checkout and CI agree.
@@ -109,7 +119,7 @@ A failing check names each file with its count, its baseline and every marker wi
 
 Re-vendoring the script never breaks a repo that has not opted in: an absent `[docs_ratchet]` table, or `enabled = false`, prints `docs ratchet: not enabled` and exits 0 (declared, not inferred).
 
-1. Vendor `scripts/docs_ratchet.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets docs` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md); inside the fleet, `/propagate-vendored docs_ratchet`; manifest key `docs_ratchet`) and declare it in the repo's `[vendored]` table. It is stdlib-only and needs Python 3.11+ (`tomllib`).
+1. Vendor `scripts/docs_ratchet.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets docs` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md); inside the fleet, `/propagate-vendored docs_ratchet`; manifest key `docs_ratchet`) and declare it in the repo's `[vendored]` table. It is stdlib-only and needs Python 3.11+ (`tomllib`).
 2. Add to the repo's own `.fleet.toml`:
 
    ```toml
@@ -124,7 +134,7 @@ Re-vendoring the script never breaks a repo that has not opted in: an absent `[d
 
 3. Run `python scripts/docs_ratchet.py --init` and commit the baseline. Review it: the first baseline records all existing debt, and an oversized README is recorded at today's size. **Adoption never requires the split first.**
 4. Add a gate stage that runs `python scripts/docs_ratchet.py` and fails on any non-zero exit. The scaffold's `scripts/verify-before-ship.ps1` places it after the comment ratchet and before `mypy`. **Do not path-route it**: a count needs the whole tree.
-5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` (a root file otherwise fails safe to the full browser suite) and a matching assertion in `tests/test_classify_e2e.py`.
+5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` (a root file otherwise fails safe to the full browser suite) and a matching assertion in `tests/test_classify_e2e.py`.
 
 The script spawns `git` with `CREATE_NO_WINDOW`, derived locally (it is vendor-verbatim, so it cannot import `src/no_window.py`).
 

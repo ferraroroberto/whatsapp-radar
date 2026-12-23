@@ -6,9 +6,9 @@ It holds the decision that every UX control is tracked in the usage log ([archit
 
 > every interactive control carries a constant tracking id; every sheet, dialog and drawer records its view on open and returns to the previous view on close, so time-spent stays exact; every fleet web app initialises `usage-log` and mounts its routes; ids are constants, never built from content.
 
-The usage log only sees what the markup names. A tap on a control with no `data-track` is invisible to a design review; a sheet that records no view bills its minutes to the tab under it; an id built from content breaks the privacy contract (`docs/webapp-pwa-conventions.md`, "Usage log"). This stage makes each of those a gate failure the day it is written.
+The usage log only sees what the markup names. A tap on a control with no `data-track` is invisible to a design review; a sheet that records no view bills its minutes to the tab under it; an id built from content breaks the privacy contract (`docs/webapp/webapp-pwa-conventions.md`, "Usage log"). This stage makes each of those a gate failure the day it is written.
 
-It has the shape of the [conventions ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/conventions-ratchet.md): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". Only its perimeter differs: HTML and JS instead of Python. It is stdlib-only and imports nothing it scans.
+It has the shape of the [conventions ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/code/conventions-ratchet.md): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". Only its perimeter differs: HTML and JS instead of Python. It is stdlib-only and imports nothing it scans.
 
 ## The rules
 
@@ -75,7 +75,7 @@ A parameter, a property (`e.detail.tab`), a concatenation, a table lookup or a l
 
 > every fleet web app initialises `usage-log` and mounts its routes
 
-A repo-level check, never baselined, run in the check mode only: it passes when `[vendored]` declares both `usage-log` (the client) and `usage_log` (the server), a file in `paths` calls `initUsageLog(`, and a tracked Python file (vendored copies and tests aside) calls `usage_router(`. The one vendored file that counts is the Starlette adapter, when `[vendored]` declares `usage_log_starlette` and its file calls `usage_router(`: an app without FastAPI mounts the log through it and has no call of its own. Each missing piece is printed on its own line and fails the gate, whatever the baseline says. Like the structure ratchet's root layout, it cannot be baselined away.
+A repo-level check, never baselined, run in the check mode only: it passes when `[vendored]` declares both `usage-log` (the client) and `usage_log` (the server), a file in `paths` calls `initUsageLog(`, and a tracked Python file (vendored copies and tests aside) calls `usage_router(`. The one vendored file that counts is the Starlette adapter, when `[vendored]` declares `usage_log_starlette` and its file calls `usage_router(`: an app without FastAPI mounts the log through it and has no call of its own. A repo that pins the installed `fleet-helpers` package declares the server half by that pin, and there a call of the adapter's `usage_route(` counts too. Each missing piece is printed on its own line and fails the gate, whatever the baseline says. Like the structure ratchet's root layout, it cannot be baselined away.
 
 A repo declares itself a web app by enabling this table; the table is the declaration. The fleet-wide cross-check that every repo whose `## UX surface` says `design spec applies: yes` has it enabled belongs to `fleet-config`'s drift test, not to this stage.
 
@@ -83,7 +83,7 @@ A repo declares itself a web app by enabling this table; the table is the declar
 
 > every fleet web app answers `GET /healthz` and `GET /api/version` through the vendored health routes
 
-A repo-level check, never baselined, run in the check mode only, beside `usage-log-wired`: it passes when `[vendored]` declares `health_routes` and a tracked Python file outside the vendored copies and tests calls `health_router(`. A hand-wired `@app.get("/healthz")` does not count: the routes drift when each app writes its own, which is why the component exists. It lives in this stage because every fleet web app already runs it. The component and its options (`authorize`, `extra`, `version=False` for an app whose own `/api/version` is richer) are described in `docs/webapp-pwa-conventions.md`, "Webapp PWA required surfaces".
+A repo-level check, never baselined, run in the check mode only, beside `usage-log-wired`: it passes when `[vendored]` or the pinned `fleet-helpers` package declares `health_routes` and a tracked Python file outside the vendored copies and tests calls `health_router(`. A hand-wired `@app.get("/healthz")` does not count: the routes drift when each app writes its own, which is why the component exists. It lives in this stage because every fleet web app already runs it. The component and its options (`authorize`, `extra`, `version=False` for an app whose own `/api/version` is richer) are described in `docs/webapp/webapp-pwa-conventions.md`, "Webapp PWA required surfaces".
 
 ### Exempting one hit
 
@@ -163,7 +163,7 @@ A failing check prints every hit of the risen rule in the file, as `<path>:<line
 
 Re-vendoring the script never breaks a repo that has not opted in: an absent `[usage_track_ratchet]` table, or `enabled = false`, prints `usage track ratchet: not enabled` and exits 0.
 
-1. Vendor `scripts/usage_track_ratchet.py` and its sibling reader `scripts/usage_track_scan.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets usage_track` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md); inside the fleet, `/propagate-vendored usage_track_ratchet,usage_track_scan`; manifest keys `usage_track_ratchet` and `usage_track_scan`), together with the current `usage-log` client, whose sheet watch the `untracked-sheet` rule relies on. Declare all three in `[vendored]`. The ratchet loads the sibling by path and exits 3 when it is missing. It needs Python 3.11+ (`tomllib`) and `git`.
+1. Vendor `scripts/usage_track_ratchet.py` and its sibling reader `scripts/usage_track_scan.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets usage_track` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md); inside the fleet, `/propagate-vendored usage_track_ratchet,usage_track_scan`; manifest keys `usage_track_ratchet` and `usage_track_scan`), together with the current `usage-log` client, whose sheet watch the `untracked-sheet` rule relies on. Declare all three in `[vendored]`. The ratchet loads the sibling by path and exits 3 when it is missing. It needs Python 3.11+ (`tomllib`) and `git`.
 2. Add to the repo's own `.fleet.toml`:
 
    ```toml
@@ -179,7 +179,7 @@ Re-vendoring the script never breaks a repo that has not opted in: an absent `[u
    A fleet web app lists all five rules.
 3. Run `python scripts/usage_track_ratchet.py --init`, review the baseline and commit it. **Adoption never requires the fixes first.**
 4. Add a gate stage that runs `python scripts/usage_track_ratchet.py` and fails on any non-zero exit. The scaffold's `scripts/verify-before-ship.ps1` places it after the runtime write ratchet and before `mypy`. **Do not path-route it**: it is cheap, and the wiring rule must see the whole tree.
-5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` and a matching assertion in its `test_classify_e2e.py`.
+5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` and a matching assertion in its `test_classify_e2e.py`.
 6. Burn the baseline down: give each control its id and each `<dialog>` its `data-track-view`, then lower it with `--update-baseline`. Remove any hand-written `trackView` call for a sheet at the same time; the client now records it.
 
 The script spawns `git` with `CREATE_NO_WINDOW`, derived locally (it is vendor-verbatim, so it cannot import `src/no_window.py`), and with `GIT_OPTIONAL_LOCKS=0`. It shares its config, glob and baseline helpers with the sibling ratchets by copy, because each vendored ratchet must be self-contained. Its HTML and JS readers (an `html.parser` subclass and a small JS tokenizer) live in `usage_track_scan.py`, which keeps both files under the structure limits, the same split as `structure_layout.py` beside the structure ratchet.

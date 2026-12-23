@@ -77,23 +77,23 @@ Gate, from the repo root, with the project venv:
 
 The gate runs offline on sanitized fixtures. `fleet_ratchets.run_ratchets` runs every ratchet a `.fleet.toml [<name>_ratchet]` table enables (baseline in `.ratchets/`), fails exit 3 as NOT CONFIRMED, and with `--tests` brackets the suite with the runtime write probe; the rule, its exit codes and how to fix a hit are in `docs/<name>-ratchet.md`, and the catalogue is [`docs/verification.md`](docs/verification.md). Baselines stay at zero: fix the flagged line.
 
-- `[static_ratchet]`: `docs/static-ratchet.md`. It needs Node, because the duplicate-block detector runs through `npx`.
-- `[comment_ratchet]`: `docs/comment-ratchet.md`.
-- `[docs_ratchet]`: `docs/docs-ratchet.md`.
-- `[structure_ratchet]`: `docs/structure-ratchet.md`. New code goes where `docs/layout.md` says.
-- `[instruction_ratchet]`: `docs/instruction-ratchet.md`.
-- `[doc_refs_ratchet]`: `docs/doc-refs-ratchet.md`.
-- `[dead_code_ratchet]`: `docs/dead-code-ratchet.md`.
-- `[conventions_ratchet]`: `docs/conventions-ratchet.md`.
-- `[runtime_write_ratchet]`: `docs/runtime-write-ratchet.md`. `code_folders = ["src", "app", "scripts"]`.
-- `[usage_track_ratchet]`: `docs/usage-track-ratchet.md`.
-- `[ux_surface_ratchet]`: `docs/ux-surface-ratchet.md`. `[design_lint_ratchet]`: `docs/design-lint-ratchet.md`.
-- `[request_budget_ratchet]`: `docs/request-budget-ratchet.md`.
-- `[windows_only_ratchet]`: `docs/windows-only-ratchet.md`.
-- `[probe_fake_ratchet]`: `docs/probe-fake-ratchet.md`. Report a `MAC_NIGHTLY: unverified` line as unverified, never as part of the pass.
-- `[personal_data_ratchet]`: `docs/personal-data-ratchet.md`. The one baseline not at zero; it only shrinks.
-- `[glossary_ratchet]`: `docs/glossary-ratchet.md`.
-- `[security_ratchet]`: `docs/security-ratchet.md`. semgrep and pip-audit are isolated tools on `PATH`.
+- `[static_ratchet]`: `docs/ratchets/code/static-ratchet.md`. It needs Node, because the duplicate-block detector runs through `npx`.
+- `[comment_ratchet]`: `docs/ratchets/code/comment-ratchet.md`.
+- `[docs_ratchet]`: `docs/ratchets/writing/docs-ratchet.md`.
+- `[structure_ratchet]`: `docs/ratchets/code/structure-ratchet.md`. New code goes where `docs/layout.md` says.
+- `[instruction_ratchet]`: `docs/ratchets/writing/instruction-ratchet.md`.
+- `[doc_refs_ratchet]`: `docs/ratchets/writing/doc-refs-ratchet.md`.
+- `[dead_code_ratchet]`: `docs/ratchets/code/dead-code-ratchet.md`.
+- `[conventions_ratchet]`: `docs/ratchets/code/conventions-ratchet.md`.
+- `[runtime_write_ratchet]`: `docs/ratchets/safety/runtime-write-ratchet.md`. `code_folders = ["src", "app", "scripts"]`.
+- `[usage_track_ratchet]`: `docs/ratchets/web/usage-track-ratchet.md`.
+- `[ux_surface_ratchet]`: `docs/ratchets/web/ux-surface-ratchet.md`. `[design_lint_ratchet]`: `docs/ratchets/web/design-lint-ratchet.md`.
+- `[request_budget_ratchet]`: `docs/ratchets/web/request-budget-ratchet.md`.
+- `[windows_only_ratchet]`: `docs/ratchets/testing/windows-only-ratchet.md`.
+- `[probe_fake_ratchet]`: `docs/ratchets/testing/probe-fake-ratchet.md`. Report a `MAC_NIGHTLY: unverified` line as unverified, never as part of the pass.
+- `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`. The one baseline not at zero; it only shrinks.
+- `[glossary_ratchet]`: `docs/ratchets/writing/glossary-ratchet.md`.
+- `[security_ratchet]`: `docs/ratchets/safety/security-ratchet.md`. semgrep and pip-audit are isolated tools on `PATH`.
 ## CI expectations
 
 - No hosted workflow: the Mac nightly (project-scaffolding's `nightly-mac`, configured by `.fleet.toml` `[ci.nightly]`) is the one CI. A PR or a push starts no run, so `/issue-finish` has none to wait on. When it runs and what it covers: [`docs/verification.md`](docs/verification.md).

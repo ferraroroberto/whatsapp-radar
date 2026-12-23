@@ -37,11 +37,11 @@ The bar for a code: a new hit is something a reviewer fixes rather than argues w
 | `S603`, `S607` subprocess call / partial executable path (350, 148) | fires on every subprocess call; the injection risk is `shell=True`, which `S602` covers |
 | `B904` raise without `from` (369) | traceback-chaining style, not a defect |
 | `S110`, `S112` `try`-`except`-`pass`/`continue` (230, 43) | the sampled hits were deliberate best-effort cleanup |
-| `S608` SQL built from strings (151) | the sampled hits interpolate column lists or `?` placeholders with the values bound; the [security ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/security-ratchet.md) runs a sharper rule instead |
+| `S608` SQL built from strings (151) | the sampled hits interpolate column lists or `?` placeholders with the values bound; the [security ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/safety/security-ratchet.md) runs a sharper rule instead |
 | `S311` non-crypto `random` (133) | games, jitter and sampling, not secrets |
 | `B905` `zip` without `strict=` (112) | style; adding `strict=True` changes behaviour |
 | `S310` `urlopen` with a variable URL (74) | fires on every urllib call |
-| `S104` binding all interfaces (54) | LAN-served apps bind `0.0.0.0` on purpose; the [security ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/security-ratchet.md) runs it, with a marker for a deliberate bind |
+| `S104` binding all interfaces (54) | LAN-served apps bind `0.0.0.0` on purpose; the [security ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/safety/security-ratchet.md) runs it, with a marker for a deliberate bind |
 | `B023` loop variable captured by a closure (41) | every sampled closure was called inside the same iteration |
 | `B007` unused loop variable (38) | style |
 | `S105`, `S106`, `S107` hardcoded password (21, 15, 0) | fires on names containing "token" or "password": CLI flags, status constants |
@@ -118,7 +118,7 @@ Normal use can only shrink the baseline. Adding entries needs `--allow-additions
 
 Re-vendoring the script never breaks a repo that has not opted in: an absent `[static_ratchet]` table, or `enabled = false`, prints `static ratchet: not enabled` and exits 0 (declared, not inferred).
 
-1. Vendor `scripts/static_ratchet.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets static` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md); inside the fleet, `/propagate-vendored static_ratchet`; manifest key `static_ratchet`), and declare it in the repo's `[vendored]` table.
+1. Vendor `scripts/static_ratchet.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets static` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md); inside the fleet, `/propagate-vendored static_ratchet`; manifest key `static_ratchet`), and declare it in the repo's `[vendored]` table.
 2. Make sure `npx` (Node) and `ruff` (in the venv that runs the gate) are available; on CI, install both before the gate. Where one cannot be installed (a locked-down machine, no network for `npx`), turn its half off with `duplicates = false` or `ruff = false` below: the run then prints `duplicates: OFF ... not checked, not clean` on every pass and keeps that half's baselined entries untouched. Without the switch a missing tool stays exit 3; both switches off is a configuration error.
 3. Add to the repo's own `.fleet.toml`:
 
@@ -141,7 +141,7 @@ Re-vendoring the script never breaks a repo that has not opted in: an absent `[s
 
    **An existing adopter re-vendoring the script** keeps its baseline: `dup:` and `unused:` keys are unchanged, and nothing in `.fleet.toml` has to change (an absent `ruff_rules` means the curated set). Its first check reports today's curated hits as new `lint:` and `order:` findings. Run `ruff check --select I001 --fix` first (the `order:` hits are mechanical), then `python scripts/static_ratchet.py --update-baseline --allow-additions` once and commit the added `lint:` lines in the re-vendor PR; that diff is the review of the inherited debt. A repo that is not ready sets `ruff_rules = []` instead.
 5. Add a gate stage that runs `python scripts/static_ratchet.py` and fails on any non-zero exit. The scaffold's `scripts/verify-before-ship.ps1` places it after `ruff` and before `mypy`; a Python acceptance runner calls the same script. **Do not path-route it**: duplication needs the whole tree.
-6. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` (the file at the repo root otherwise fails safe to the full browser suite) and a matching assertion in `tests/test_classify_e2e.py`.
+6. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` (the file at the repo root otherwise fails safe to the full browser suite) and a matching assertion in `tests/test_classify_e2e.py`.
 
 The script spawns `npx` and ruff with `CREATE_NO_WINDOW`, derived locally (it is vendor-verbatim, so it cannot import `src/no_window.py`).
 

@@ -2,7 +2,7 @@
 
 `scripts/instruction_ratchet.py` is a baseline-and-ratchet stage for the pre-ship gate. It runs the deterministic, lint-tier rules of the fleet's weekly prompt audit over a repo's instruction files, per file and per rule, and fails when a count **rises** above a committed baseline, or when a file passes its size cap. Existing debt never blocks work; it cannot grow either. A finding the weekly audit would file as a violation is refused at ship time instead of costing a cleanup issue a week later.
 
-It reuses the shape of the [docs ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/docs-ratchet.md) and the [structure ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/structure-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed". It is stdlib-only.
+It reuses the shape of the [docs ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/writing/docs-ratchet.md) and the [structure ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/code/structure-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed". It is stdlib-only.
 
 "What is counted" below summarises what each rule catches. The rules come from the fleet's own prompt audit, whose full rule text is not public; this page covers the mechanism, and the summary is enough to fix a hit.
 
@@ -127,7 +127,7 @@ A failing check names each file, the rule and its title, the count against its b
 
 Re-vendoring the script never breaks a repo that has not opted in: an absent `[instruction_ratchet]` table, or `enabled = false`, prints `instruction ratchet: not enabled` and exits 0 (declared, not inferred).
 
-1. Vendor `scripts/instruction_ratchet.py` and its siblings `scripts/instruction_frontmatter.py` and `scripts/instruction_repeats.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets instruction` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md); inside the fleet, `/propagate-vendored instruction_ratchet,instruction_frontmatter,instruction_repeats`; manifest keys of the same names) and declare all three in the repo's `[vendored]` table. A script without `instruction_frontmatter` exits 3, never a pass; without `instruction_repeats` it exits 3 only once `repeated_text_words` is set. It needs Python 3.11+ (`tomllib`).
+1. Vendor `scripts/instruction_ratchet.py` and its siblings `scripts/instruction_frontmatter.py` and `scripts/instruction_repeats.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets instruction` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md); inside the fleet, `/propagate-vendored instruction_ratchet,instruction_frontmatter,instruction_repeats`; manifest keys of the same names) and declare all three in the repo's `[vendored]` table. A script without `instruction_frontmatter` exits 3, never a pass; without `instruction_repeats` it exits 3 only once `repeated_text_words` is set. It needs Python 3.11+ (`tomllib`).
 2. Add to the repo's own `.fleet.toml`:
 
    ```toml
@@ -147,7 +147,7 @@ Re-vendoring the script never breaks a repo that has not opted in: an absent `[i
    A repo that ships skills from another folder lists it in `skill_dirs` (for example `["skills", ".claude/skills"]`, with `extra_files = ["global-CLAUDE.md"]`).
 3. Run `python scripts/instruction_ratchet.py --init` and commit the baseline. Review it: it records every existing violation-cap hit and every over-cap file at today's size. **Adoption never requires the cleanup first**; burn-down issues lower it.
 4. Add a gate stage that runs `python scripts/instruction_ratchet.py` and fails on any non-zero exit. The scaffold's `scripts/verify-before-ship.ps1` places it after the structure ratchet and before `mypy`. **Do not path-route it**: the reader of one file depends on another (`AGENTS.md`), and a skill's reference docs live outside its folder.
-5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` and a matching assertion in `tests/test_classify_e2e.py`.
+5. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` and a matching assertion in `tests/test_classify_e2e.py`.
 
 The script spawns `git` with `CREATE_NO_WINDOW`, derived locally (it is vendor-verbatim, so it cannot import `src/no_window.py`).
 

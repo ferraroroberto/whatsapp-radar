@@ -3,7 +3,8 @@
 The behavioural checks in `fleet_ratchets.security_contract` need a code path to drive. This
 app has no URL-following fetch, no webhook route and no WebSocket route, so each control carries a
 reasoned exemption the security ratchet reads, and the tests below fail the moment a surface
-appears so an exemption cannot go stale. Contract: docs/security-ratchet.md ("Safe remote control").
+appears so an exemption cannot go stale. Contract:
+docs/ratchets/safety/security-ratchet.md ("Safe remote control").
 """
 
 # security-contract-exempt: redirect: no URL a request, payload or chat message names is fetched;

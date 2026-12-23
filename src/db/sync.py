@@ -25,7 +25,7 @@ from src.connector.base import ConnectorStatus, MessageConnector
 from src.connector.factory import ConnectorBinding
 from src.connector.preflight import ConnectorOffline, ensure_connected
 from src.db import store
-from src.progress import Progress, emit
+from src.runs.progress import Progress, emit
 
 logger = logging.getLogger(__name__)
 

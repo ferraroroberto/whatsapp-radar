@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from src.analysis.tripwire import scan_tripwire
+from src.analysis.classify.tripwire import scan_tripwire
 from src.config import TripwireConfig
 from src.db import store
 from src.models import ChatRecord, MessageRecord

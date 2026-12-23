@@ -8,8 +8,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from src.analysis.classifier import ClassificationOutcome
-from src.analysis.pipeline import scan, scan_outcome_to_dict
+from src.analysis.classify.classifier import ClassificationOutcome
+from src.analysis.scanning.pipeline import scan, scan_outcome_to_dict
 from src.config import Config, HubConfig, TelegramConfig
 from src.connector.base import ConnectorStatus
 from src.connector.factory import ConnectorBinding
@@ -175,7 +175,7 @@ def test_scan_consolidates_two_sources_into_one_delivery(
         calls.append(run_id)
         return "sent", ""
 
-    monkeypatch.setattr("src.analysis.pipeline.deliver_digest", fake_deliver)
+    monkeypatch.setattr("src.analysis.scanning.pipeline.deliver_digest", fake_deliver)
     outcome = scan(
         conn,
         _config(tmp_path),

@@ -14,7 +14,7 @@ The store refuses a word outside its set: `record_notification` and `RunFunnel` 
 
 Two readers cannot import the Python module, so each holds a copy that a test keeps equal:
 
-- The PWA's `app/webapp/static/statuses.js` holds `RUN_STATUS`, `VOICE_STATUS` and `SYNC_STATUS` (the words of `SYNC_STATUSES` in `src/analysis/source_funnel.py`). A view imports the constant or the `isRunning` / `isFailed` helpers.
+- The PWA's `app/webapp/static/statuses.js` holds `RUN_STATUS`, `VOICE_STATUS` and `SYNC_STATUS` (the words of `SYNC_STATUSES` in `src/analysis/scanning/source_funnel.py`). A view imports the constant or the `isRunning` / `isFailed` helpers.
 - The sidecar's `src/sidecar/voice-status.js` holds the voice words it writes into the NDJSON buffer.
 
 `tests/webapp/test_status_vocabulary.py` fails when either copy drifts from the Python set. `LOAD_PHASE` in `statuses.js` is the PWA's own vocabulary: the `data-state` of a panel that loads data (`loading`, `ready`, `empty`, `stale`, `error`), where `stale` keeps the last good rows after a failed refresh.

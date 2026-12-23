@@ -10,7 +10,7 @@ This lives at the top of ``src`` rather than inside ``src/analysis`` because all
 three layers emit progress — ``src.analysis`` (pipeline, review, transcription),
 ``src.connector`` (preflight) and ``src.db`` (sync) — and the lower two must not
 import the analysis package to say so. Dependency-free by design, exactly
-like :mod:`src.paths`.
+like :mod:`src.files.paths`.
 """
 
 from __future__ import annotations

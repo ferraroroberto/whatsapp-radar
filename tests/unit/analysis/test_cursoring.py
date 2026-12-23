@@ -6,9 +6,13 @@ import json
 import sqlite3
 from pathlib import Path
 
-from src.analysis.classifier import ClassificationOutcome, ClassifierUnavailable, StubClassifier
-from src.analysis.contract import ContractError
-from src.analysis.pipeline import scan
+from src.analysis.classify.classifier import (
+    ClassificationOutcome,
+    ClassifierUnavailable,
+    StubClassifier,
+)
+from src.analysis.classify.contract import ContractError
+from src.analysis.scanning.pipeline import scan
 from src.config import Config, HubConfig, TelegramConfig
 from src.db import store
 from src.db.delivery_status import DELIVERY_CLASSIFIER_OFFLINE
@@ -157,7 +161,7 @@ def test_cursor_not_advanced_on_contract_error(
     assert recovered.messages_processed == 3
 
     # The raised error type is ContractError under the hood.
-    from src.analysis.contract import parse_analysis
+    from src.analysis.classify.contract import parse_analysis
 
     try:
         parse_analysis("{ not valid json")

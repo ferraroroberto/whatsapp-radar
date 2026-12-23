@@ -20,7 +20,7 @@ from app.webapp.routers import chats
 from app.webapp.server import create_app
 from src.db import store
 from src.models import ChatRecord, MessageRecord
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 from tests.helpers import insert_message
 
 LOOPBACK = ("127.0.0.1", 5555)

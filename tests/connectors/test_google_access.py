@@ -31,7 +31,7 @@ from src.google_oauth import (
     MissingScopeError,
     load_credentials,
 )
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 SECRET = "never-show-this"
 LOOPBACK = ("127.0.0.1", 50000)

@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from src.analysis.source_funnel import SYNC_STATUSES
+from src.analysis.scanning.source_funnel import SYNC_STATUSES
 from src.connector.sidecar import STATE_CONNECTING, STATE_RUNNING, SidecarStateInfo
 from src.db.runs import RUN_STATUSES
 from src.db.transcription_status import TRANSCRIPTION_STATUSES

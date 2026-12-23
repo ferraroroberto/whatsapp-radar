@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from src import runtime_files
+from src.files import runtime_files
 
 
 def test_checked_refuses_each_code_folder() -> None:

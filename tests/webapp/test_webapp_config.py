@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src.webapp_config import WebappConfig, load_webapp_config, save_webapp_config
+from src.web.webapp_config import WebappConfig, load_webapp_config, save_webapp_config
 
 
 def test_missing_file_yields_defaults(tmp_path: Path) -> None:

@@ -5,8 +5,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from src.analysis.classifier import StubClassifier
-from src.analysis.pipeline import ScanOutcome, scan
+from src.analysis.classify.classifier import StubClassifier
+from src.analysis.scanning.pipeline import ScanOutcome, scan
 from src.config import Config, HubConfig, TelegramConfig
 from src.connector.base import ConnectorStatus
 from src.connector.fixture import FixtureConnector

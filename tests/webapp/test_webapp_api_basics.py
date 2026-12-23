@@ -16,8 +16,8 @@ from starlette.testclient import TestClient
 from app.webapp.routers._helpers import STATIC_DIR
 from app.webapp.server import create_app
 from src import password
-from src.static_versioning import compute_asset_hashes
-from src.webapp_config import WebappConfig
+from src.web.static_versioning import compute_asset_hashes
+from src.web.webapp_config import WebappConfig
 
 LOOPBACK = ("127.0.0.1", 5555)
 TAILNET = ("100.64.0.1", 5555)

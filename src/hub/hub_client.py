@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from src import _loopback_http
+from src.hub import _loopback_http
 
 logger = logging.getLogger(__name__)
 

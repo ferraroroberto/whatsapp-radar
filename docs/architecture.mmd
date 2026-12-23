@@ -49,7 +49,7 @@ flowchart TB
   STATIC --> ROUTERS
   ROUTERS --> RUNS
 
-  subgraph pipeline["src/analysis/pipeline.py — scan (the one callable App Launcher's Jobs tab fires)"]
+  subgraph pipeline["src/analysis/scanning/pipeline.py — scan (the one callable App Launcher's Jobs tab fires)"]
     SCAN["scan(mode: live | dry_run | process)"]
     TRANSCRIBE["transcription.py — voice notes -> hub Whisper"]
     KEYWORDS["keywords.py — Stage 1 prefilter"]

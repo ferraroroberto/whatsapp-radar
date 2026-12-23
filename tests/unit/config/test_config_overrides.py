@@ -244,7 +244,7 @@ def test_every_classifier_the_settings_accept_builds() -> None:
     # The settings validation list and the classifier factory are two views of one
     # set of names; a name accepted by one and rejected by the other fails a scan.
     from app.webapp.routers.config import _VALID_CLASSIFIERS
-    from src.analysis.classifier import build_stage2_classifier
+    from src.analysis.classify.classifier import build_stage2_classifier
 
     for name in _VALID_CLASSIFIERS:
         build_stage2_classifier(name, config.HubConfig())

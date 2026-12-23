@@ -42,10 +42,10 @@ from webauthn.helpers.structs import (
     UserVerificationRequirement,
 )
 
-from src.atomic_write import atomic_write_text
-from src.paths import PROJECT_ROOT
-from src.runtime_files import make_dirs
-from src.webapp_config import WebappConfig
+from src.files.atomic_write import atomic_write_text
+from src.files.paths import PROJECT_ROOT
+from src.files.runtime_files import make_dirs
+from src.web.webapp_config import WebappConfig
 
 logger = logging.getLogger(__name__)
 

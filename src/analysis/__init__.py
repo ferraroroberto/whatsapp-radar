@@ -1,14 +1,14 @@
 """Analysis boundary: LLM JSON contract, classifiers, and the review engine."""
 
-from .classifier import (
+from src.analysis.classify.classifier import (
     ClassificationOutcome,
     HubClassifier,
     StubClassifier,
     TracedClassifier,
     build_stage2_classifier,
 )
-from .contract import AnalysisResult, ContractError, parse_analysis
-from .pipeline import ScanOutcome, scan
+from src.analysis.classify.contract import AnalysisResult, ContractError, parse_analysis
+from src.analysis.scanning.pipeline import ScanOutcome, scan
 
 __all__ = [
     "AnalysisResult",

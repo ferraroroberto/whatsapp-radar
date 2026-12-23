@@ -16,7 +16,7 @@ from app.webapp import manager
 from app.webapp.manager import WebappManager, WebappManagerConfig, resolve_app_bind
 from app.webapp.server import create_app
 from src import password, remote_bind
-from src.webapp_config import (
+from src.web.webapp_config import (
     BIND_STATE_ENV,
     WebappConfig,
     load_webapp_config,
@@ -33,7 +33,9 @@ REMOTE = ("203.0.113.5", 5555)
 def isolated_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Password hash, webapp config and certificate folder under ``tmp_path``; the folder."""
     monkeypatch.setenv(password.ENV_VAR, str(tmp_path / "app_password.json"))
-    monkeypatch.setattr("src.webapp_config.DEFAULT_CONFIG_PATH", tmp_path / "webapp_config.json")
+    monkeypatch.setattr(
+        "src.web.webapp_config.DEFAULT_CONFIG_PATH", tmp_path / "webapp_config.json"
+    )
     cert_dir = tmp_path / "certificates"
     real_resolve = remote_bind.resolve_bind
 

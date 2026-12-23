@@ -26,10 +26,10 @@ import requests
 from app.tray import cloudflared_proc
 from app.tray.single_instance import cross_process_lock
 from src import remote_bind
+from src.files.paths import PROJECT_ROOT
 from src.no_window import NEW_GROUP_NO_WINDOW, NO_WINDOW
-from src.paths import PROJECT_ROOT
 from src.remote_bind import Bind
-from src.webapp_config import BIND_STATE_ENV, load_webapp_config, sign_in_ready
+from src.web.webapp_config import BIND_STATE_ENV, load_webapp_config, sign_in_ready
 
 logger = logging.getLogger(__name__)
 

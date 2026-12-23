@@ -17,7 +17,7 @@ from starlette.testclient import TestClient
 
 from app.webapp.server import STARTUP_UPDATE_ENV, create_app
 from src.self_restart import StartupCheck
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 LOOPBACK = ("127.0.0.1", 5555)
 ORIGIN = {"Origin": "http://testserver"}

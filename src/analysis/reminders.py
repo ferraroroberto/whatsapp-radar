@@ -16,7 +16,7 @@ import sqlite3
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from src.analysis.contract import AnalysisResult
+from src.analysis.classify.contract import AnalysisResult
 from src.config import CalendarConfig, FamilyConfig
 from src.db import store
 from src.google_access import EventsCalendar, build_events_calendar

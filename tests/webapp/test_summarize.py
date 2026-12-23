@@ -1,6 +1,6 @@
 """On-demand message summarize (#86 Part B): client logic + the webapp endpoint.
 
-Fully offline. The client tests stub :func:`src._loopback_http.request`; the
+Fully offline. The client tests stub :func:`src.hub._loopback_http.request`; the
 endpoint tests inject a fake summarizer via ``app.state.summarizer`` so no hub is
 ever dialled. Mirrors App Launcher's hub-client pattern (reused, not rebuilt).
 """
@@ -14,11 +14,11 @@ import pytest
 from starlette.testclient import TestClient
 
 from app.webapp.server import create_app
-from src import _loopback_http
 from src.analysis import summarize as summarize_client
 from src.db import store
+from src.hub import _loopback_http
 from src.models import ChatRecord, MessageRecord
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 from tests.helpers import insert_message
 
 LOOPBACK = ("127.0.0.1", 5555)

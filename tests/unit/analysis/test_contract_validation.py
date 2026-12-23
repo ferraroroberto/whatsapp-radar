@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from src.analysis.contract import ContractError, parse_analysis
+from src.analysis.classify.contract import ContractError, parse_analysis
 
 
 def test_valid_payload_parses() -> None:

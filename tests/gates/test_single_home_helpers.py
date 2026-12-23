@@ -1,17 +1,17 @@
 """Two mechanisms have exactly one implementation, so they cannot drift apart.
 
 Language detection (threshold, seed, failure handling) lives in
-``src/language_detect.py``; additive column migrations of the main store go
+``src/hub/language_detect.py``; additive column migrations of the main store go
 through ``_add_missing_columns`` in ``src/db/connection.py``. A second copy of
 either is a parallel implementation, so the scan fails on it.
 """
 
 from __future__ import annotations
 
-from src.paths import PROJECT_ROOT
+from src.files.paths import PROJECT_ROOT
 
 _SRC = PROJECT_ROOT / "src"
-_LANGUAGE_HOME = _SRC / "language_detect.py"
+_LANGUAGE_HOME = _SRC / "hub" / "language_detect.py"
 _STORE_CONNECTION = _SRC / "db" / "connection.py"
 
 
@@ -30,7 +30,7 @@ def test_langdetect_is_imported_only_by_the_shared_helper() -> None:
         for rel, text in _runtime_sources()
         if rel != home and ("import langdetect" in text or "from langdetect" in text)
     ]
-    assert not offenders, f"call src.language_detect.detect_language_code instead: {offenders}"
+    assert not offenders, f"call src.hub.language_detect.detect_language_code instead: {offenders}"
 
 
 def test_store_columns_are_added_by_one_table_driven_helper() -> None:

@@ -76,16 +76,16 @@ from src.request_timing import RequestTimingMiddleware, default_executor
 from src.runtime_data import runtime_data_dir, runtime_db_path
 from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
-from src.static_versioning import (
+from src.usage_log import usage_router
+from src.web.static_versioning import (
     IMMUTABLE_CACHE_CONTROL,
     asset_hash_for,
     compute_asset_hashes,
     fleet_hash_of,
     rewrite_js_imports,
 )
-from src.usage_log import usage_router
-from src.webapp_config import load_webapp_config, started_bind_state, update_webapp_config
-from src.webauthn_gate import WebAuthnGate
+from src.web.webapp_config import load_webapp_config, started_bind_state, update_webapp_config
+from src.web.webauthn_gate import WebAuthnGate
 
 _log = logging.getLogger(__name__)
 

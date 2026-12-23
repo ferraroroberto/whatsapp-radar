@@ -30,8 +30,8 @@ import os
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from src.paths import PROJECT_ROOT
-from src.runtime_files import make_dirs, rotating_file_handler
+from src.files.paths import PROJECT_ROOT
+from src.files.runtime_files import make_dirs, rotating_file_handler
 
 LOG_DIR_ENV = "WR_LOG_DIR"
 DEFAULT_LOG_DIR = PROJECT_ROOT / "webapp"

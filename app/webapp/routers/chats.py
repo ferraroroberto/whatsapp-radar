@@ -33,14 +33,14 @@ from app.webapp.routers._helpers import (
     task_os_config,
     tts_profiles,
 )
-from src import hub_client, speech_profile, tts_client
 from src.analysis import summarize as summarize_client
-from src.analysis.tripwire import scan_tripwire
+from src.analysis.classify.tripwire import scan_tripwire
 from src.config import load_config
 from src.db import store
+from src.hub import hub_client, speech_profile, tts_client
 from src.no_window import NO_WINDOW
 from src.task_os import client as task_os_client
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 logger = logging.getLogger(__name__)
 

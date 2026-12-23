@@ -13,8 +13,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from src import hub_client
-from src.analysis.keywords import load_keyword_rules, normalize, roots_file_path
+from src.analysis.classify.keywords import load_keyword_rules, normalize, roots_file_path
 from src.config import Config
 from src.connector.gmail import build_gmail_read_client
 from src.google_oauth import (
@@ -24,7 +23,8 @@ from src.google_oauth import (
     GmailSource,
     NormalizedEmail,
 )
-from src.progress import Progress
+from src.hub import hub_client
+from src.runs.progress import Progress
 
 _BUCKET_NAME = re.compile(r"^[a-z][a-z0-9_-]{1,31}$")
 _EMAIL_ADDRESS = re.compile(r"\b[^\s@]+@[^\s@]+\.[^\s@]+\b")

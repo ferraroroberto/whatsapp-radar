@@ -11,7 +11,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from src.paths import PROJECT_ROOT
+from src.files.paths import PROJECT_ROOT
 
 RUNTIME_DIRS = ("src", "app")
 LONG_TIMEOUT_SECONDS = 10

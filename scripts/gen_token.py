@@ -23,7 +23,7 @@ from pathlib import Path
 # scripts/ is sys.path[0] when run as a file — put the repo root on it too, so `src` resolves.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.webapp_config import (  # noqa: E402
+from src.web.webapp_config import (  # noqa: E402
     DEFAULT_CONFIG_PATH,
     load_webapp_config,
     save_webapp_config,

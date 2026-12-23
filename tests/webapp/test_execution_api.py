@@ -21,7 +21,7 @@ from app.webapp.server import create_app
 from src.config import Config, GmailConfig, GmailSender, HubConfig, TelegramConfig
 from src.connector.factory import ConnectorBinding
 from src.connector.gmail import GmailConnector
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 
 LOOPBACK = ("127.0.0.1", 5555)
 

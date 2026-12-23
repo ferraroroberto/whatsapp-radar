@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-from src.analysis.classifier import StubClassifier
+from src.analysis.classify.classifier import StubClassifier
 from src.db import store
 from src.report.digest import DigestItem, build_digest, render_item
 from tests.helpers import chat_id_by_source, review

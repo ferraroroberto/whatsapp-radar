@@ -21,7 +21,7 @@ from src.db import store
 from src.db.reprocess import reprocess
 from src.db.sync import resync
 from src.models import ChatRecord, MessageRecord
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 from tests.helpers import chat_id_by_source, insert_message, review
 
 LOOPBACK = ("127.0.0.1", 5555)

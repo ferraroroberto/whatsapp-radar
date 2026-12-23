@@ -14,8 +14,8 @@ from typing import Any
 
 import pytest
 
-from src.analysis.classifier import StubClassifier
-from src.analysis.pipeline import scan, scan_outcome_to_dict
+from src.analysis.classify.classifier import StubClassifier
+from src.analysis.scanning.pipeline import scan, scan_outcome_to_dict
 from src.config import Config, TaskOsConfig
 from src.config import task_os as task_os_config
 from src.db import store

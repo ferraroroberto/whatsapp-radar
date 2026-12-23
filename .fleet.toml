@@ -202,7 +202,7 @@ baseline = ".ratchets/dead-code.json"
 #   logging-not-print -- library code under app/ and src/ logs; CLI modules print by design.
 #   password-input-vendored -- the only password input is the vendored sign-in sheet.
 #   login-lockout  -- the password route answers 429 + Retry-After after repeated wrong passwords.
-#   hub-client-id  -- every local-llm-hub call and client names its caller in X-Client-Id (src/hub_client.py).
+#   hub-client-id  -- every local-llm-hub call and client names its caller in X-Client-Id (src/hub/hub_client.py).
 # secret-compare and git-wrapper stay off: this repo has no constant-time-compare helper and
 # no git wrapper for them to enforce. Procedure + limits:
 # project-scaffolding docs/ratchets/code/conventions-ratchet.md.
@@ -220,8 +220,8 @@ why    = "src/db/connection.py is the one SQLite connection helper (WAL, schema,
 # A raw replace skips the unique temp name and the cleanup on a failed write.
 [[conventions_ratchet.must_use]]
 call   = "os.replace"
-helper = ["src/atomic_write.py"]
-why    = "src/atomic_write.py is the one atomic file writer (unique temp, cleanup on failure)"
+helper = ["src/files/atomic_write.py"]
+why    = "src/files/atomic_write.py is the one atomic file writer (unique temp, cleanup on failure)"
 
 # Outbound HTTP goes through the pooled session, not a bare requests call.
 [[conventions_ratchet.must_use]]
@@ -313,7 +313,7 @@ interval_s = 1
 why        = "a run waits for the history backfill to stop growing before it reads the buffer, capped by its timeout"
 
 [[request_budget.loops]]
-path       = "src/demand_snapshot.py"
+path       = "src/web/demand_snapshot.py"
 function   = "DemandSnapshot._tick"
 interval_s = 60
 why        = "refreshes a slow read only while a reader came back within the demand window, then ends the thread"
@@ -338,7 +338,7 @@ exclude  = ["tests/fixtures/**"]
 # docs/ratchets/testing/probe-fake-ratchet.md.
 [probe_fake_ratchet]
 enabled = true
-probes  = ["app/webapp/manager.py", "src/process_liveness.py"]
+probes  = ["app/webapp/manager.py", "src/runs/process_liveness.py"]
 
 # /design-review's e2e capture (tests/e2e/_surface.py) flips light/dark in place on an open
 # surface; this app stamps html[data-theme] at load from wa-radar.theme (else the OS

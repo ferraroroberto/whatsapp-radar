@@ -25,8 +25,8 @@ from pathlib import Path
 # scripts/ is sys.path[0] when run as a file — put the repo root on it too, so `src` resolves.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.files.paths import PROJECT_ROOT  # noqa: E402
 from src.fleet_paths import repo  # noqa: E402
-from src.paths import PROJECT_ROOT  # noqa: E402
 
 
 def _scaffolding_dir() -> Path:

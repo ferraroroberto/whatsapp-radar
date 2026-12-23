@@ -39,7 +39,7 @@ from typing import IO, TextIO, cast
 
 from app.webapp import runs
 from src.db.runs import FAMILY_KINDS, STATUS_RUNNING
-from src.runtime_files import open_for_write
+from src.files.runtime_files import open_for_write
 
 logger = logging.getLogger(__name__)
 

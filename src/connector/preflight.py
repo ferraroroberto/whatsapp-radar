@@ -19,7 +19,7 @@ from __future__ import annotations
 from src.config import Config
 from src.connector.base import ConnectorStatus, MessageConnector
 from src.connector.sidecar import SidecarLaunchError, ensure_running, wait_for_settled
-from src.progress import Progress, emit
+from src.runs.progress import Progress, emit
 
 
 class ConnectorOffline(RuntimeError):

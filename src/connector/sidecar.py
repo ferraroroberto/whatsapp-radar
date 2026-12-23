@@ -40,10 +40,10 @@ from pathlib import Path
 from typing import Any
 
 from src.connector.linked_device import is_heartbeat_fresh, read_status_file
+from src.files.paths import PROJECT_ROOT
+from src.files.runtime_files import make_dirs, open_for_write, save_text
 from src.no_window import NEW_GROUP_NO_WINDOW
-from src.paths import PROJECT_ROOT
-from src.process_liveness import process_alive
-from src.runtime_files import make_dirs, open_for_write, save_text
+from src.runs.process_liveness import process_alive
 
 logger = logging.getLogger(__name__)
 

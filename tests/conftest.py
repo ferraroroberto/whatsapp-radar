@@ -13,9 +13,9 @@ from pathlib import Path
 import pytest
 
 from app.webapp import runs as webapp_runs
-from src import hub_client
 from src.connector.fixture import FixtureConnector
 from src.db import store
+from src.hub import hub_client
 from tests.helpers import ingest_all
 
 # Set at conftest import time — before any test module imports `app.webapp.server`

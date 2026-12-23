@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from datetime import datetime
 
-from src.analysis.classifier import HubClassifier, _extract_json_object
-from src.analysis.contract import parse_analysis
+from src.analysis.classify.classifier import HubClassifier, _extract_json_object
+from src.analysis.classify.contract import parse_analysis
 from src.config import ChildProfile, HubConfig
 from src.models import StoredMessage
 

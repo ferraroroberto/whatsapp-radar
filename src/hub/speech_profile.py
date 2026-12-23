@@ -3,20 +3,20 @@
 Picks one of four logical voice profiles — ``{en,es}_{female,male}`` — for a
 message's summary. Language is detected deterministically from the message's
 own *original* text (never the summary, which can be short or in a different
-register), using the same :func:`src.language_detect.detect_language_code` the
+register), using the same :func:`src.hub.language_detect.detect_language_code` the
 Whisper language hint uses. Gender comes from an explicit per-sender mapping in the
 gitignored webapp config, falling back to a single configured default — never
 a name-based guess (an unofficial/uncertain signal the issue explicitly rules
 out).
 
-``src/tts_client.py`` stays a thin HTTP client with no opinion on which
+``src/hub/tts_client.py`` stays a thin HTTP client with no opinion on which
 profile to use; this module owns the *selection*, and ``src/config/tts.py``'s
 ``TtsConfig`` owns the concrete model/voice each profile key maps to.
 """
 
 from __future__ import annotations
 
-from src.language_detect import detect_language_code
+from src.hub.language_detect import detect_language_code
 
 LANGUAGES = ("en", "es")
 GENDERS = ("female", "male")

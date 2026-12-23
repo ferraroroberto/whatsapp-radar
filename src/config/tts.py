@@ -18,7 +18,7 @@ class VoiceProfile:
 class TtsConfig:
     """Model/voice pairs behind the four summary read-aloud profiles.
 
-    Keyed by ``"{language}_{gender}"``; :func:`src.speech_profile.resolve_profile_key`
+    Keyed by ``"{language}_{gender}"``; :func:`src.hub.speech_profile.resolve_profile_key`
     picks which one applies to a given message. English uses the
     expressive ``orpheus-tts`` voices shared with App Launcher; Spanish uses the
     hub's ``kokoro-tts`` model, whose bundled voice pack ships a stable

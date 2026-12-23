@@ -12,7 +12,7 @@ import os
 
 def parse() -> str:
     # Imported lazily to avoid a config import cycle.
-    from src.webapp_config import load_webapp_config
+    from src.web.webapp_config import load_webapp_config
 
     wcfg = load_webapp_config()
     base = os.environ.get("WR_PUBLIC_BASE_URL") or wcfg.public_base_url or wcfg.webauthn_origin

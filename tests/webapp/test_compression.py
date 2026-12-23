@@ -20,7 +20,7 @@ from starlette.types import Message
 
 from app.webapp.routers import chats as chats_router
 from app.webapp.server import create_app
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 from tests.api.chats.test_tts import FakeClient, FakeStream, _app_with_db, _seed_message
 
 LOOPBACK = ("127.0.0.1", 5555)

@@ -13,9 +13,9 @@ import os
 from pathlib import Path
 from typing import Any
 
-from src.atomic_write import atomic_write_text
-from src.paths import PROJECT_ROOT
-from src.runtime_files import make_dirs
+from src.files.atomic_write import atomic_write_text
+from src.files.paths import PROJECT_ROOT
+from src.files.runtime_files import make_dirs
 
 
 def project_root() -> Path:

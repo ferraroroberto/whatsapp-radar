@@ -14,8 +14,8 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app.webapp.middleware import LOOPBACK_HOSTS
 from app.webapp.routers._helpers import client_ip, maybe_json
-from src.webapp_config import WebappConfig
-from src.webauthn_gate import WebAuthnGate
+from src.web.webapp_config import WebappConfig
+from src.web.webauthn_gate import WebAuthnGate
 
 logger = logging.getLogger(__name__)
 

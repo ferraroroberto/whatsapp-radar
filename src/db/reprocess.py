@@ -37,7 +37,7 @@ from src.connector.factory import ConnectorBinding
 from src.connector.preflight import ensure_connected
 from src.db import store
 from src.db.sync import PrepareSource, resync
-from src.runtime_files import copy_file
+from src.files.runtime_files import copy_file
 
 
 @dataclass

@@ -11,7 +11,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from src.analysis.keywords import matched_rules
+from src.analysis.classify.keywords import matched_rules
 from src.config import TripwireConfig
 from src.db.tripwire import recent_discovered_messages, tripwire_dismissals
 

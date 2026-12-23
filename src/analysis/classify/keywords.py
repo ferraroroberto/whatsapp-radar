@@ -28,7 +28,7 @@ def roots_file_path(source: str = "whatsapp") -> Path:
         filename = _ROOTS_FILES[source]
     except KeyError as exc:
         raise ValueError(f"unsupported classification source: {source!r}") from exc
-    return Path(__file__).with_name("prompts") / filename
+    return Path(__file__).resolve().parents[1] / "prompts" / filename
 
 
 @dataclass(frozen=True)

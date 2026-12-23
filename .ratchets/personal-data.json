@@ -33,7 +33,7 @@
     {"key": "src/sidecar/package-lock.json", "counts": {"term-app": 2}},
     {"key": "src/sidecar/package.json", "counts": {"term-app": 1}},
     {"key": "src/task_os/client.py", "counts": {"term-app": 1}},
-    {"key": "src/webauthn_gate.py", "counts": {"term-app": 2}},
+    {"key": "src/web/webauthn_gate.py", "counts": {"term-app": 2}},
     {"key": "tests/conftest.py", "counts": {"term-app": 2}},
     {"key": "tests/connectors/test_linked_device_connector.py", "counts": {"personal-email": 32}},
     {"key": "tests/e2e/conftest.py", "counts": {"term-app": 1}},

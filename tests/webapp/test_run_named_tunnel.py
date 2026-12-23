@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from src.paths import PROJECT_ROOT
+from src.files.paths import PROJECT_ROOT
 
 
 def _load_script() -> ModuleType:

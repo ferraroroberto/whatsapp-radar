@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.language_detect import MIN_DETECT_CHARS, detect_language_code
+from src.hub.language_detect import MIN_DETECT_CHARS, detect_language_code
 
 _ES = "Recuerda traer el formulario de permiso firmado mañana por la mañana."
 _EN = "Please remember to bring the signed permission form tomorrow morning."

@@ -25,9 +25,9 @@ import time
 from datetime import datetime
 
 from app.cli import runlog, stack_watchdog
-from src.analysis.classifier import build_stage2_classifier
+from src.analysis.classify.classifier import build_stage2_classifier
 from src.analysis.gmail_survey import run_gmail_survey
-from src.analysis.pipeline import Mode, scan, scan_outcome_to_dict
+from src.analysis.scanning.pipeline import Mode, scan, scan_outcome_to_dict
 from src.config import Config, load_config
 from src.connector.factory import ConnectorBinding, build_connectors
 from src.connector.preflight import ConnectorOffline, preflight
@@ -48,7 +48,7 @@ from src.family.leg_status import count_legs
 from src.family.travel_blocks_report import format_travel_blocks_progress
 from src.logging_setup import configure_file_logging
 from src.report.digest import Digest, build_digest
-from src.runresult import format_result
+from src.runs.runresult import format_result
 
 logger = logging.getLogger(__name__)
 

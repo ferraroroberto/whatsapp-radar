@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from src.analysis.contract import AnalysisResult
+from src.analysis.classify.contract import AnalysisResult
 from src.analysis.reminders import build_reminder_event, create_reminder_event, is_eligible
 from src.config import FamilyConfig
 from src.db import store

@@ -1,7 +1,7 @@
 """The one ``langdetect`` wrapper: threshold, seed and failure handling live here.
 
 Both the Whisper language hint (:mod:`src.analysis.transcription`) and the
-read-aloud voice profile (:mod:`src.speech_profile`) need "what language is this
+read-aloud voice profile (:mod:`src.hub.speech_profile`) need "what language is this
 text, or don't guess"; owning the answer in one place keeps them from drifting.
 """
 

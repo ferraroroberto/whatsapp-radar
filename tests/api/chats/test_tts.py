@@ -11,11 +11,11 @@ from starlette.testclient import TestClient
 
 from app.webapp.routers import chats as chats_router
 from app.webapp.server import create_app
-from src import _loopback_http, hub_client, tts_client
 from src.config import TtsConfig, VoiceProfile
 from src.db import store
+from src.hub import _loopback_http, hub_client, tts_client
 from src.models import ChatRecord, MessageRecord
-from src.webapp_config import WebappConfig
+from src.web.webapp_config import WebappConfig
 from tests.helpers import insert_message
 
 LOOPBACK = ("127.0.0.1", 5555)

@@ -1,14 +1,14 @@
 /* Four-tab switcher: Home | Activity | Inbox | Family.
  *
- * Thin adapter over the vendored _vendored/nav/nav-tabs.js — that file owns
+ * Thin adapter over the vendored _vendored/shell/nav/nav-tabs.js — that file owns
  * tab/pane discovery, ARIA + roving tabindex, localStorage persistence, the
  * standalone-PWA scroll reset, and the visualViewport pin. This module only
  * keeps state.tab in sync and forwards the per-tab refresh callback. */
 
 import { state } from './shared/state.js';
 import { readToken } from './shared/api.js';
-import { initNavTabs } from './_vendored/nav/nav-tabs.js';
-import { initUsageLog } from './_vendored/usage-log/usage-log.js';
+import { initNavTabs } from './_vendored/shell/nav/nav-tabs.js';
+import { initUsageLog } from './_vendored/data/usage-log/usage-log.js';
 
 let nav = null;
 

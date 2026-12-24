@@ -8,7 +8,7 @@
 
 import { state } from '../shared/state.js';
 import { jsonApi, toast } from '../shared/api.js';
-import { icon } from '../_vendored/icons/icons.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 import { el, fieldRow, textInput } from '../shared/edit-sheet.js';
 
 // ----------------------------------------------------------- b64url helpers

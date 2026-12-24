@@ -69,16 +69,16 @@ def test_rewrite_index_html_stamps_css_and_js() -> None:
 
 
 def _static_with_vendored(tmp_path: Path) -> Path:
-    vendored_nav = tmp_path / "_vendored" / "nav"
+    vendored_nav = tmp_path / "_vendored" / "shell" / "nav"
     vendored_nav.mkdir(parents=True)
     (vendored_nav / "nav-tabs.css").write_text(".nav{}", encoding="utf-8")
-    vendored_icons = tmp_path / "_vendored" / "icons"
+    vendored_icons = tmp_path / "_vendored" / "shell" / "icons"
     vendored_icons.mkdir(parents=True)
     (vendored_icons / "icons.js").write_text("export const icon = () => {};\n", encoding="utf-8")
-    vendored_empty_state = tmp_path / "_vendored" / "empty-state"
+    vendored_empty_state = tmp_path / "_vendored" / "surfaces" / "empty-state"
     vendored_empty_state.mkdir(parents=True)
     (vendored_empty_state / "empty-state.js").write_text(
-        "import { icon } from '../icons/icons.js';\n", encoding="utf-8"
+        "import { icon } from '../../shell/icons/icons.js';\n", encoding="utf-8"
     )
     return tmp_path
 
@@ -86,9 +86,9 @@ def _static_with_vendored(tmp_path: Path) -> Path:
 def test_compute_hashes_keys_by_relpath_for_subdirectory_assets(tmp_path: Path) -> None:
     hashes = compute_asset_hashes(_static_with_vendored(tmp_path))
     assert set(hashes) == {
-        "_vendored/nav/nav-tabs.css",
-        "_vendored/icons/icons.js",
-        "_vendored/empty-state/empty-state.js",
+        "_vendored/shell/nav/nav-tabs.css",
+        "_vendored/shell/icons/icons.js",
+        "_vendored/surfaces/empty-state/empty-state.js",
     }
     # Single fleet hash shared by every file, subdirectory ones included.
     assert len(set(hashes.values())) == 1
@@ -105,24 +105,24 @@ def test_compute_hashes_same_basename_in_different_dirs_does_not_collide(tmp_pat
 
 
 def test_rewrite_index_html_stamps_vendored_subdirectory_css() -> None:
-    hashes = {"_vendored/nav/nav-tabs.css": "cafebabe"}
-    html = '<link rel="stylesheet" href="/static/_vendored/nav/nav-tabs.css">'
+    hashes = {"_vendored/shell/nav/nav-tabs.css": "cafebabe"}
+    html = '<link rel="stylesheet" href="/static/_vendored/shell/nav/nav-tabs.css">'
     out = rewrite_index_html(html, hashes)
-    assert "/static/_vendored/nav/nav-tabs.css?v=cafebabe" in out
+    assert "/static/_vendored/shell/nav/nav-tabs.css?v=cafebabe" in out
 
 
 def test_rewrite_js_imports_stamps_subdirectory_import() -> None:
-    hashes = {"_vendored/icons/icons.js": "abc123"}
-    src = "import { icon } from './_vendored/icons/icons.js';"
+    hashes = {"_vendored/shell/icons/icons.js": "abc123"}
+    src = "import { icon } from './_vendored/shell/icons/icons.js';"
     out = rewrite_js_imports(src, hashes, from_dir="")
-    assert "./_vendored/icons/icons.js?v=abc123" in out
+    assert "./_vendored/shell/icons/icons.js?v=abc123" in out
 
 
 def test_rewrite_js_imports_resolves_parent_relative_import_from_subdir() -> None:
-    hashes = {"_vendored/icons/icons.js": "abc123"}
-    src = "import { icon } from '../icons/icons.js';"
-    out = rewrite_js_imports(src, hashes, from_dir="_vendored/empty-state")
-    assert "../icons/icons.js?v=abc123" in out
+    hashes = {"_vendored/shell/icons/icons.js": "abc123"}
+    src = "import { icon } from '../../shell/icons/icons.js';"
+    out = rewrite_js_imports(src, hashes, from_dir="_vendored/surfaces/empty-state")
+    assert "../../shell/icons/icons.js?v=abc123" in out
 
 
 def test_rewrite_js_imports_root_level_still_stamps_without_from_dir() -> None:

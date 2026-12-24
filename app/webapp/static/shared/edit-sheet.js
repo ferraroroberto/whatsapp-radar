@@ -16,7 +16,7 @@
 
 import { toast } from './api.js';
 import { setMeta } from './format.js';
-import { setSwitch, switchEl } from '../_vendored/switch/switch.js';
+import { setSwitch, switchEl } from '../_vendored/controls/switch/switch.js';
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);

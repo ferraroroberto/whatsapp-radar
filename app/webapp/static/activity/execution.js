@@ -15,10 +15,10 @@
 import { els, state } from '../shared/state.js';
 import { blobUrl, fetchQuiet, jsonApi, toast } from '../shared/api.js';
 import { fmtLocalDateTime, fmtNum, kindLabel, sourceIcon, SOURCE_LABEL } from '../shared/format.js';
-import { setSwitch } from '../_vendored/switch/switch.js';
+import { setSwitch } from '../_vendored/controls/switch/switch.js';
 import { patchFamily } from '../family/family.js';
 import { setRowValue } from '../shared/edit-sheet.js';
-import { singleFlight } from '../_vendored/poll/poll.js';
+import { singleFlight } from '../_vendored/data/poll/poll.js';
 
 // Guards the brief window between firing a run and the server reporting it
 // active, so the poll loop never fires the next chained step twice.

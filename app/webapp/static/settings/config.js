@@ -17,8 +17,8 @@ import { fetchQuiet, jsonApi } from '../shared/api.js';
 import {
   fetchSettingsHealth, rebuildCache, renderSourceRows, renderSyncs,
 } from '../activity/execution.js';
-import { bindTextSize } from '../_vendored/text-size/text-size.js';
-import { initGoogleConnection } from '../_vendored/google-connection/google-connection.js';
+import { bindTextSize } from '../_vendored/shell/text-size/text-size.js';
+import { initGoogleConnection } from '../_vendored/access/google-connection/google-connection.js';
 import { initSettingsDataStructure } from './data-structure.js';
 import {
   buildSelect, el, fieldRow, setRowValue, sheetHost, switchRow, textInput, valueRow,

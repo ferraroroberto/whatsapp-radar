@@ -17,9 +17,9 @@ import { els, state } from '../shared/state.js';
 import { isFailed, isRunning } from '../shared/statuses.js';
 import { fetchQuiet, jsonApi, toast } from '../shared/api.js';
 import { fmtLocalDateTime, setMeta, travelStatusLabel } from '../shared/format.js';
-import { renderHeadStatus } from '../_vendored/home-head/home-head.js';
-import { setSwitch } from '../_vendored/switch/switch.js';
-import { icon } from '../_vendored/icons/icons.js';
+import { renderHeadStatus } from '../_vendored/shell/home-head/home-head.js';
+import { setSwitch } from '../_vendored/controls/switch/switch.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 import {
   buildSelect, el, fieldRow, setRowValue, sheetHost, switchRow, textInput, valueRow,
 } from '../shared/edit-sheet.js';

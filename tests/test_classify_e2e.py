@@ -154,8 +154,8 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("app/webapp/static/main.js") == "full"
     assert tier("app/webapp/static/styles/styles.css") == "full"
     assert tier("app/webapp/static/index.html") == "full"
-    assert tier("app/webapp/static/_vendored/nav/nav-tabs.css") == "full"
-    assert tier("app/webapp/static/_vendored/nav/nav-tabs.js") == "full"
+    assert tier("app/webapp/static/_vendored/shell/nav/nav-tabs.css") == "full"
+    assert tier("app/webapp/static/_vendored/shell/nav/nav-tabs.js") == "full"
     assert tier("app/webapp/routers/dashboard.py") == "full"
     assert tier("app/webapp/server.py") == "full"
     assert tier("app/tray/tray.py") == "full"
@@ -168,7 +168,7 @@ def test_real_rules_route_representative_paths() -> None:
     # Inert static assets -> static.
     assert tier("app/webapp/static/icons/favicon.ico") == "static"
     assert tier("app/webapp/static/icons/icon-192.png") == "static"
-    assert tier("app/webapp/static/_vendored/icons/icons-sprite.html") == "static"
+    assert tier("app/webapp/static/_vendored/shell/icons/icons-sprite.html") == "static"
 
     # Backend / tooling / docs / meta -> skip (no browser impact of their own).
     assert tier("app/cli/main.py") == "skip"
@@ -184,7 +184,7 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier(".github/workflows/e2e.yml") == "skip"
     assert tier("tests/connectors/test_gmail_connector.py") == "skip"
     assert tier("README.md") == "skip"
-    assert tier("app/webapp/static/_vendored/button/README.md") == "skip"
+    assert tier("app/webapp/static/_vendored/controls/button/README.md") == "skip"
     assert tier(".ignore") == "skip"
     assert tier("CLAUDE.md") == "skip"
     assert tier(".fleet.toml") == "skip"

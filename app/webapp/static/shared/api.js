@@ -6,7 +6,7 @@
  */
 
 import { TOKEN_KEY } from './state.js';
-import { requestSignIn } from '../_vendored/sign-in/sign-in.js';
+import { requestSignIn } from '../_vendored/access/sign-in/sign-in.js';
 
 // --------------------------------------------------------------- tokens
 export function tokenFromUrl() {
@@ -94,4 +94,4 @@ function signIn() {
 
 // --------------------------------------------------------------- toast
 // The fleet's one neutral frosted toast (vendored); only 'error' tints.
-export { showToast as toast } from '../_vendored/toast/toast.js';
+export { showToast as toast } from '../_vendored/surfaces/toast/toast.js';

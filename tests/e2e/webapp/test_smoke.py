@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from playwright.sync_api import Page, Response, expect
+from playwright.sync_api import Locator, Page, Response, expect
 
 from tests.e2e._audit_runs import reset_page
 from tests.e2e._surface import surface
@@ -274,7 +274,17 @@ def _whatsapp_chats_toggle_and_open_their_history(page: Page, base_url: str) -> 
     expect(menu.get_by_role("menuitem", name="Link chats…")).to_be_visible()
     expect(menu.get_by_role("menuitem", name="Monitor")).to_be_visible()
     surface(page, "inbox.chat-menu")
-    # Rename is the app's own sheet: Enter saves, and a blank alias clears it.
+    _rename_in_the_app_sheet(page, menu)
+    menu.get_by_role("menuitem", name="Link chats…").click()
+    expect(menu).to_have_count(0)
+    expect(page.locator("#historyLinkPanel")).to_be_visible()
+    surface(page, "inbox.link-panel")
+    page.locator("#historyClose").click()
+    expect(page.locator("#historyCard")).to_be_hidden()
+
+
+def _rename_in_the_app_sheet(page: Page, menu: Locator) -> None:
+    """Starts and ends with the chat menu open; Enter saves, a blank alias clears."""
     native: list[str] = []
     page.on("dialog", lambda d: (native.append(d.type), d.dismiss()))
     title = page.locator("#historyTitle")
@@ -295,12 +305,6 @@ def _whatsapp_chats_toggle_and_open_their_history(page: Page, base_url: str) -> 
     expect(title).to_have_text(derived)
     assert native == []
     page.locator("#historyMenu").click()
-    menu.get_by_role("menuitem", name="Link chats…").click()
-    expect(menu).to_have_count(0)
-    expect(page.locator("#historyLinkPanel")).to_be_visible()
-    surface(page, "inbox.link-panel")
-    page.locator("#historyClose").click()
-    expect(page.locator("#historyCard")).to_be_hidden()
 
 
 def _gmail_email_history_and_sender_promotion(page: Page) -> None:

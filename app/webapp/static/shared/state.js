@@ -149,13 +149,6 @@ export const els = {
   linkPickerEmpty: document.getElementById('linkPickerEmpty'),
 
   // Settings sheets: the rule shell and the per-source shell.
-  renameSheet: document.getElementById('renameSheet'),
-  renameSheetTitle: document.getElementById('renameSheetTitle'),
-  renameSheetClose: document.getElementById('renameSheetClose'),
-  renameSheetBody: document.getElementById('renameSheetBody'),
-  renameSheetError: document.getElementById('renameSheetError'),
-  renameSheetFoot: document.getElementById('renameSheetFoot'),
-  renameSheetDone: document.getElementById('renameSheetDone'),
   settingsSheet: document.getElementById('settingsSheet'),
   settingsSheetTitle: document.getElementById('settingsSheetTitle'),
   settingsSheetClose: document.getElementById('settingsSheetClose'),

@@ -7,9 +7,8 @@
  *   child      → "Linked to <parent>" + Unlink / Change parent…
  *   parent     → its children, each with an Unlink
  * The link is keyed on the child, so every mutation targets a child id and the
- * server enforces the depth-1 rules. Rename (setting/clearing the operator
- * alias) lives here too — it is the other single-chat overlay mutation with no
- * dependency on the rest of the Messages tab.
+ * server enforces the depth-1 rules. The menu's Rename is wired here too and
+ * opens rename-sheet.js.
  *
  * chats.js is the only importer and stays the aggregator: this module never
  * imports chats.js back. `wireChatLinks()` wires the parent picker's DOM
@@ -24,7 +23,7 @@
 import { els, state, CHATS_RENDER_CAP } from '../shared/state.js';
 import { jsonApi, toast } from '../shared/api.js';
 import { actionRow, fmtLocalDateTime, fmtNum } from '../shared/format.js';
-import { fieldRow, sheetHost, textInput } from '../shared/edit-sheet.js';
+import { openRenameSheet } from './rename-sheet.js';
 
 export function childrenOf(parentId) {
   return state.chats.filter(function (c) { return c.parent_chat_id === parentId; });
@@ -210,54 +209,17 @@ async function doLink(child, parent) {
   }
 }
 
-// ----------------------------------------------------------- rename (alias)
-// Set or clear the operator alias for the given chat. The derived name stays
-// in the DB (and the parenthesized label); the alias is the human-friendly
-// override that shows first — useful when the connector could only resolve a
-// bare number (e.g. an unsaved contact).
+// ----------------------------------------------------------- menu items
 // The chat sheet's menu items — Rename… and Link chats… — call these.
 export function renameCurrentChat(deps) {
   const chat = deps.getCurrentChat();
-  if (chat) renameSheet.open(renameSpec(chat, deps));
+  if (chat) openRenameSheet(chat, deps.onRenamed);
 }
 
 export function openLinkPanel(deps) {
   const chat = deps.getCurrentChat();
   if (!chat) return;
   syncLinkPanel(chat, deps, true);
-}
-
-let renameSheet = null;
-
-// A rejected save throws, so the sheet stays open and shows the message.
-async function saveAlias(chat, alias, deps) {
-  const res = await jsonApi('/api/chats/' + chat.id + '/alias', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ alias: alias }),
-  });
-  chat.alias = res.alias;
-  deps.onRenamed(chat);
-  toast(res.alias ? 'Alias saved.' : 'Alias cleared.');
-}
-
-function renameSpec(chat, deps) {
-  return {
-    title: 'Rename chat',
-    help: 'Leave the alias blank to clear it.',
-    draft: function () { return { alias: chat.alias || '' }; },
-    render: function (body, draft) {
-      const input = textInput(draft.alias, '', 0, function (value) { draft.alias = value; });
-      input.id = 'renameSheetAlias';
-      input.dataset.track = 'rename-sheet.alias';
-      input.autofocus = true;
-      input.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter') { ev.preventDefault(); els.renameSheetDone.click(); }
-      });
-      body.append(fieldRow('Alias', input));
-    },
-    action: function (draft) { return saveAlias(chat, draft.alias, deps); },
-  };
 }
 
 // ----------------------------------------------------------- wiring
@@ -268,15 +230,6 @@ function renameSpec(chat, deps) {
 //   onRenamed(chat) => void,          refresh the overlay title + chat-list row
 // }
 export function wireChatLinks() {
-  renameSheet = sheetHost({
-    dialog: els.renameSheet,
-    title: els.renameSheetTitle,
-    close: els.renameSheetClose,
-    body: els.renameSheetBody,
-    error: els.renameSheetError,
-    foot: els.renameSheetFoot,
-    done: els.renameSheetDone,
-  });
   els.linkPickerClose.addEventListener('click', closePicker);
   els.linkPickerOverlay.addEventListener('click', function (ev) {
     if (ev.target === els.linkPickerOverlay) closePicker();

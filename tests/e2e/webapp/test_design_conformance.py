@@ -378,7 +378,7 @@ def _success_toast_is_neutral_frosted(
     # green toast is the pre-#329 `.toast.good` tint.
     assert neutral["border"] != "rgb(26, 127, 55)", neutral["border"]
     assert neutral["border"] != "rgb(63, 185, 80)", neutral["border"]
-    surface(page, "toast.neutral")
+    surface(page, "chrome.toast")
 
 
 def _error_toast_is_the_only_tinted_variant(
@@ -386,7 +386,7 @@ def _error_toast_is_the_only_tinted_variant(
 ) -> None:
     error = _show(page, base_url, scaled, "error")
     assert error["live"] == "assertive"
-    surface(page, "toast.error")
+    surface(page, "chrome.toast-error")
     neutral = page.evaluate(_SHOW, ["Saved.", None])
     assert error["border"] != neutral["border"]
     assert error["background"] != neutral["background"]

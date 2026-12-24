@@ -7,6 +7,7 @@ import re
 import pytest
 from playwright.sync_api import Page, Response, expect
 
+from tests.e2e._audit_runs import reset_page
 from tests.e2e._surface import surface
 
 
@@ -54,7 +55,7 @@ def test_shell_boots_switches_tabs_and_links_home_into_activity(
     # Every tab's header line names a fact once its data lands.
     has_words = re.compile(r"\w")
     expect(page.locator("#dashStatus")).to_have_text(has_words)
-    surface(page, "home.dashboard")
+    surface(page, "home.pane")
     page.locator("#tabActivity").click()
     expect(page.locator("#paneActivity")).to_be_visible()
     expect(page.locator("#paneDashboard")).to_be_hidden()
@@ -63,12 +64,12 @@ def test_shell_boots_switches_tabs_and_links_home_into_activity(
     expect(page.locator('#activityScope [data-scope="messages"]')).to_have_attribute(
         "aria-pressed", "true"
     )
-    surface(page, "activity.messages")
+    surface(page, "activity.pane")
     page.locator("#tabChats").click()
     expect(page.locator("#paneChats")).to_be_visible()
     expect(page.locator("#paneActivity")).to_be_hidden()
     expect(page.locator("#chatsStatus")).to_contain_text("monitored")
-    surface(page, "chats.list")
+    surface(page, "inbox.pane")
     page.locator("#tabFamily").click()
     expect(page.locator("#familyStatus")).to_have_text(has_words)
     surface(page, "family.pane")
@@ -81,6 +82,8 @@ def test_shell_boots_switches_tabs_and_links_home_into_activity(
     page.evaluate("localStorage.clear()")
 
     _home_glance_links_into_activity(page, base_url)
+    reset_page(page)
+    _prompts_for_a_new_build_an_update_and_a_sign_in(page, base_url)
 
 
 def _card(source: str, kind: str | None, run_id: int | None, status: str | None,
@@ -145,7 +148,7 @@ def _home_glance_links_into_activity(page: Page, base_url: str) -> None:
     status = page.locator("#dashStatus")
     expect(status).to_have_text("Gmail scan failed")
     expect(status).to_have_attribute("data-tone", "danger")
-    surface(page, "home.glance-card")
+    surface(page, "home.failed-run")
     status.click()
     expect(page.locator("#paneActivity")).to_be_visible()
     expect(page.locator('#activityScope [data-scope="messages"]')).to_have_attribute(
@@ -161,6 +164,29 @@ def _home_glance_links_into_activity(page: Page, base_url: str) -> None:
     expect(page.locator('#activityScope [data-scope="traffic"]')).to_have_attribute(
         "aria-pressed", "true")
     expect(page.locator("#runSheetCard")).to_be_visible()
+
+
+def _prompts_for_a_new_build_an_update_and_a_sign_in(page: Page, base_url: str) -> None:
+    """The three prompts only a moved build, a stale checkout or a refused request open."""
+    page.clock.install()
+    page.route(
+        "**/api/restart/startup-check",
+        lambda route: route.fulfill(json={"state": "behind", "checked_at": "e2e"}),
+    )
+    page.goto(base_url)
+    expect(page.locator("#startupUpdatePrompt")).to_contain_text("Update available")
+    surface(page, "app.startup-update")
+    page.locator("#startupUpdatePrompt .build-prompt-dismiss").click()
+
+    page.route("**/api/version", lambda route: route.fulfill(json={"asset_hash": "e2e-newer"}))
+    page.clock.fast_forward("05:01")
+    expect(page.locator("#buildPrompt")).to_contain_text("New version available")
+    surface(page, "app.update-banner")
+
+    page.route("**/api/version", lambda route: route.fulfill(status=401, json={}))
+    page.reload()
+    expect(page.locator("[data-surface='shared.login']")).to_be_visible()
+    surface(page, "shared.login")
 
 
 # Not @pytest.mark.live_safe (issue #225): clicks the unmocked .chat-watch
@@ -240,16 +266,18 @@ def _whatsapp_chats_toggle_and_open_their_history(page: Page, base_url: str) -> 
     assert len(targets) >= 2, targets
     for (_, right), (left, _) in zip(targets, targets[1:], strict=False):
         assert right <= left + 0.5, f"overlapping header targets: {targets}"
-    surface(page, "chats.history-sheet")
+    surface(page, "inbox.history")
     # One labelled menu: Rename…, Link chats… and the monitor toggle.
     page.locator("#historyMenu").click()
     menu = page.get_by_role("menu")
     expect(menu.get_by_role("menuitem", name="Rename…")).to_be_visible()
     expect(menu.get_by_role("menuitem", name="Link chats…")).to_be_visible()
     expect(menu.get_by_role("menuitem", name="Monitor")).to_be_visible()
-    surface(page, "chats.history-menu")
-    page.keyboard.press("Escape")
+    surface(page, "inbox.chat-menu")
+    menu.get_by_role("menuitem", name="Link chats…").click()
     expect(menu).to_have_count(0)
+    expect(page.locator("#historyLinkPanel")).to_be_visible()
+    surface(page, "inbox.link-panel")
     page.locator("#historyClose").click()
     expect(page.locator("#historyCard")).to_be_hidden()
 
@@ -269,7 +297,7 @@ def _gmail_email_history_and_sender_promotion(page: Page) -> None:
     expect(page.locator("#historySubtitle")).to_contain_text("Gmail")
     expect(page.locator("#historyBody")).to_contain_text("Activity schedule")
     expect(page.locator("#historyBody")).to_contain_text("e2e-thread-1")
-    surface(page, "chats.gmail-history")
+    surface(page, "inbox.history-gmail")
     page.locator("#historyClose").click()
 
     # Gmail speaks of senders, not WhatsApp "channels", while the not-monitored
@@ -288,14 +316,14 @@ def _gmail_email_history_and_sender_promotion(page: Page) -> None:
     sender_toggle.click()
     sender_expected = "false" if sender_before == "true" else "true"
     expect(sender_toggle).to_have_attribute("aria-pressed", sender_expected)
-    surface(page, "chats.gmail-source")
+    surface(page, "inbox.gmail-senders")
 
     # Opening the sender shows its messages; the address sits in the subtitle.
     sender_row.locator(".chat-main").click()
     expect(page.locator("#historyCard")).to_be_visible()
     expect(page.locator("#historySubtitle")).to_contain_text("Gmail")
     expect(page.locator("#historySubtitle")).to_contain_text("newsletter@example.com")
-    surface(page, "chats.gmail-sender-history")
+    surface(page, "inbox.history-gmail-sender")
     page.locator("#historyClose").click()
     expect(page.locator("#historyCard")).to_be_hidden()
 
@@ -315,13 +343,13 @@ def _judging_texts_open_in_read_only_sheets(page: Page) -> None:
     expect(page.locator("#cfgPrompt")).to_contain_text(
         "triage new messages from a named communication channel"
     )
-    surface(page, "settings.instructions-sheet")
+    surface(page, "settings.instructions")
     page.keyboard.press("Escape")
     judged.locator('[data-settings-sheet="rules-gmail"]').click()
     expect(page.locator("#cfgGmailRoots")).not_to_be_empty()
-    surface(page, "settings.rules-sheet")
+    surface(page, "settings.rules-gmail")
     page.keyboard.press("Escape")
     judged.locator('[data-settings-sheet="taxonomy"]').click()
     expect(page.locator("#cfgGmailTaxonomy")).not_to_be_empty()
-    surface(page, "settings.taxonomy-sheet")
+    surface(page, "settings.taxonomy")
     page.keyboard.press("Escape")

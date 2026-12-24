@@ -108,7 +108,7 @@ def test_summarize_long_message_then_play_it_aloud(page: Page, base_url: str) ->
     summary = page.locator(".msg-summary")
     expect(summary).to_be_visible()
     expect(summary).to_contain_text("Send the signed form and 12 euros by Thursday.")
-    surface(page, "chats.summary")
+    surface(page, "inbox.summary")
 
     speak = page.locator(".summary-speech-action")
     expect(speak).to_be_visible()
@@ -123,6 +123,6 @@ def test_summarize_long_message_then_play_it_aloud(page: Page, base_url: str) ->
     assert audio["buffers"] >= 2
     assert audio["started"] >= 2
     assert speak.get_attribute("aria-pressed") == "true"
-    surface(page, "chats.summary-speaking")
+    surface(page, "inbox.summary-speaking")
     page.evaluate("window.__lastNode.onended()")
     expect(speak).to_have_attribute("aria-pressed", "false")

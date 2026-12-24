@@ -1165,3 +1165,193 @@ surfaces:
       none: keys on the nav, with no element of their own
     holds:
       - Left, Right, Up and Down move between the tabs, and Home and End jump to the first and last
+
+  - id: activity.run-list-dry-run
+    area: activity
+    title: Dry run row
+    root:
+      none: a run row of the Activity list
+    reach:
+      - a dry run in the Messages list
+    holds:
+      - a neutral Dry run chip and the actionable count, with no OK or Live stamp
+
+  - id: activity.run-sheet-failed
+    area: activity
+    title: Failed run sheet
+    root:
+      none: a state drawn inside the run sheet
+    reach:
+      - a failed run, from the Home status line or its row
+    holds:
+      - the run title and what failed
+
+  - id: activity.run-trace-open
+    area: activity
+    title: Open message trace
+    root:
+      none: a disclosure inside the run sheet
+    reach:
+      - the trace disclosure on a run
+    holds:
+      - each stage with its messages and their badges
+
+  - id: chrome.toast-error
+    area: chrome
+    title: Error toast
+    root:
+      none: a state drawn inside the toast
+    reach:
+      - a failed save or a failed link
+    holds:
+      - one line of text in the error tone
+
+  - id: home.failed-run
+    area: home
+    title: Home with a failure
+    root:
+      none: a state drawn inside the Home pane
+    reach:
+      - a source offline or a failed run
+    holds:
+      - a red status line naming the exception and the source chip in the same tone
+
+  - id: home.passkey-window
+    area: home
+    title: Home with enrolment open
+    root:
+      none: a state drawn inside the Home pane
+    reach:
+      - the tray enrolment window is open
+    holds:
+      - the status line Passkey enrollment open
+
+  - id: inbox.history-gmail
+    area: inbox
+    title: Gmail thread sheet
+    root:
+      none: a state drawn inside the chat sheet
+    reach:
+      - a Gmail chat row
+    holds:
+      - subject, body and thread id of each message, with a Gmail subtitle
+
+  - id: inbox.history-gmail-sender
+    area: inbox
+    title: Gmail sender sheet
+    root:
+      none: a state drawn inside the chat sheet
+    reach:
+      - a discovered Gmail sender row
+    holds:
+      - the sender address in the subtitle and its messages
+
+  - id: inbox.gmail-senders
+    area: inbox
+    title: Gmail sender list
+    root:
+      none: a state drawn inside the Inbox pane
+    reach:
+      - the Gmail source filter
+    holds:
+      - sender rows with the same watch toggle as WhatsApp and a count in senders
+
+  - id: inbox.summary
+    area: inbox
+    title: Message summary
+    root:
+      none: a state drawn inside the chat sheet
+    reach:
+      - Summarize on a long message
+    holds:
+      - the summary under the message with its Play button
+
+  - id: inbox.summary-speaking
+    area: inbox
+    title: Summary read aloud
+    root:
+      none: a state drawn inside the chat sheet
+    reach:
+      - Play on a summary
+    holds:
+      - the Play button in its pressed state while audio plays
+
+  - id: family.sheet-error
+    area: family
+    title: Family sheet error
+    root:
+      none: a state drawn inside the Family rule sheet
+    reach:
+      - Done with a value the server rejects
+    holds:
+      - the error line, with the sheet kept open and the draft intact
+
+  - id: family.travel-live-blocked
+    area: family
+    title: Travel sweep blocked
+    root:
+      none: a state drawn inside the Travel blocks sheet
+    reach:
+      - any gate blocks the live sweep
+    holds:
+      - why a live sweep is unavailable
+
+  - id: family.travel-live-ready
+    area: family
+    title: Travel sweep ready
+    root:
+      none: a state drawn inside the Travel blocks sheet
+    reach:
+      - every gate clears
+    holds:
+      - the live sweep button enabled
+
+  - id: family.travel-rehearsed
+    area: family
+    title: Travel dry sweep result
+    root:
+      none: a state drawn inside the Travel blocks sheet
+    reach:
+      - after a dry sweep finishes
+    holds:
+      - the planned legs and the note that nothing was written
+
+  - id: family.travel-already-running
+    area: family
+    title: Travel sweep busy
+    root:
+      none: a state drawn inside the Travel blocks sheet
+    reach:
+      - a sweep asked for while one runs
+    holds:
+      - a neutral already in progress line with the control usable again
+
+  - id: family.travel-gated
+    area: family
+    title: Travel blocks gated
+    root:
+      none: a state drawn inside the Travel blocks sheet
+    reach:
+      - travel blocks are switched off
+    holds:
+      - the gated reason and that no plan was computed
+
+  - id: settings.sheet-error
+    area: settings
+    title: Settings sheet error
+    root:
+      none: a state drawn inside the Settings sheet
+    reach:
+      - Done with a value the server rejects
+    holds:
+      - the server message, with the sheet kept open
+
+  - id: settings.passkey-remove
+    area: settings
+    title: Passkey removal question
+    root:
+      none: a state drawn inside the Settings sheet
+    reach:
+      - remove on an enrolled device
+    holds:
+      - the Remove question with Cancel and Remove inside the device row

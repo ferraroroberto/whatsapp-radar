@@ -1,6 +1,6 @@
 """The browser poll schedule the PWA runs on, driven by a fake clock under Node.
 
-``static/_vendored/poll/poll.js`` arms the next read only after the last one
+``static/_vendored/data/poll/poll.js`` arms the next read only after the last one
 settled, arms nothing while the page is hidden or its ``activeWhile`` condition
 is false, and shares one in-flight read per shape (``singleFlight``). The page's
 ``window`` timers and ``document`` visibility are replaced with a manual clock,
@@ -19,7 +19,7 @@ import pytest
 from src.files.paths import PROJECT_ROOT
 from src.no_window import NO_WINDOW
 
-POLL_JS = PROJECT_ROOT / "app" / "webapp" / "static" / "_vendored" / "poll" / "poll.js"
+POLL_JS = PROJECT_ROOT / "app" / "webapp" / "static" / "_vendored" / "data" / "poll" / "poll.js"
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
 

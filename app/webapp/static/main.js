@@ -7,12 +7,12 @@ import {
   els, state, THEME_KEY, WEBAUTHN_POLL_MS, DASHBOARD_POLL_MS, EXECUTION_POLL_MS, EXECUTION_IDLE_POLL_MS,
 } from './shared/state.js';
 import { api, jsonApi, tokenFromUrl, toast, writeToken } from './shared/api.js';
-import { icon } from './_vendored/icons/icons.js';
-import { buildReadoutText } from './_vendored/page-foot/page-foot.js';
-import { initRestartSheet, openRestartSheet } from './_vendored/page-foot/restart-sheet.js';
-import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
-import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
-import { bindSecuritySettings } from './_vendored/security-settings/security-settings.js';
+import { icon } from './_vendored/shell/icons/icons.js';
+import { buildReadoutText } from './_vendored/shell/page-foot/page-foot.js';
+import { initRestartSheet, openRestartSheet } from './_vendored/shell/page-foot/restart-sheet.js';
+import { initStartupUpdate } from './_vendored/shell/page-foot/startup-update.js';
+import { bindAutoUpdate } from './_vendored/shell/auto-update/auto-update.js';
+import { bindSecuritySettings } from './_vendored/access/security-settings/security-settings.js';
 import { wireTabs } from './tabs.js';
 import { fetchWebauthnStatus } from './settings/webauthn.js';
 import { fetchDashboard, wireDashboard } from './dashboard/dashboard.js';
@@ -21,8 +21,8 @@ import { wireSettings } from './settings/config.js';
 import { fetchExecution, fetchSettingsHealth, onExecutionChange, wireExecution } from './activity/execution.js';
 import { fetchActivity, openLinkedRun, wireActivity } from './activity/activity.js';
 import { fetchFamily, wireFamily } from './family/family.js';
-import { startPoll } from './_vendored/poll/poll.js';
-import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
+import { startPoll } from './_vendored/data/poll/poll.js';
+import { initBuildWatch } from './_vendored/shell/build-watch/build-watch.js';
 
 // --------------------------------------------------------- build identity
 async function fetchVersion() {

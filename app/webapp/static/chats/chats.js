@@ -16,13 +16,13 @@ import { els, state, CHATS_RENDER_CAP, TRIPWIRE_OPEN_KEY } from '../shared/state
 import { LOAD_PHASE, VOICE_STATUS } from '../shared/statuses.js';
 import { blobUrl, jsonApi, toast } from '../shared/api.js';
 import { actionRow, fmtLocalDateTime, fmtNum, fmtRelative } from '../shared/format.js';
-import { renderHeadStatus } from '../_vendored/home-head/home-head.js';
-import { icon } from '../_vendored/icons/icons.js';
+import { renderHeadStatus } from '../_vendored/shell/home-head/home-head.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 import { cancelSummarySpeech, speakSummary } from './tts-playback.js';
 import {
   childrenOf, openLinkPanel, renameCurrentChat, resetLinkPanel, syncLinkPanel, wireChatLinks,
 } from './chat-links.js';
-import { createRowMenu } from '../_vendored/row-menu/row-menu.js';
+import { createRowMenu } from '../_vendored/controls/row-menu/row-menu.js';
 
 // A sprite glyph wrapped for insertion next to textContent-only user data.
 // Static markup only — never user content — so innerHTML is safe here.

@@ -5,7 +5,7 @@
  */
 
 import { jsonApi } from '../shared/api.js';
-import { initDataStructure } from '../_vendored/data-structure/data-structure.js';
+import { initDataStructure } from '../_vendored/data/data-structure/data-structure.js';
 
 // `writeText` needs a secure context and is refused over plain http. The
 // fallback copies a selected textarea, which has to sit inside the open sheet:

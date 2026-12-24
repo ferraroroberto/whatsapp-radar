@@ -19,8 +19,8 @@ import {
   actionRow, fmtLocalDateTime, fmtRelative, kindIcon, kindLabel, legPricing,
   renderFunnelCells, renderSourceFunnels, statusChip,
 } from '../shared/format.js';
-import { renderHeadStatus } from '../_vendored/home-head/home-head.js';
-import { icon } from '../_vendored/icons/icons.js';
+import { renderHeadStatus } from '../_vendored/shell/home-head/home-head.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 import {
   actionMeta, funnelCells, isFamilyKind, modeLabel, paramsSummary, renderFamilyTrace,
   renderMessageTrace,

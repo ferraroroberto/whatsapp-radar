@@ -22,13 +22,13 @@ import {
   actionRow, fmtLocalDateTime, fmtNum, fmtRelative, SOURCE_ICON, SOURCE_LABEL,
   sourceIcon, statusChip,
 } from '../shared/format.js';
-import { renderHeadStatus } from '../_vendored/home-head/home-head.js';
+import { renderHeadStatus } from '../_vendored/shell/home-head/home-head.js';
 import { setTab } from '../tabs.js';
 import { openRunInActivity, runRowFor } from '../activity/activity.js';
 import { fetchHealth } from '../activity/execution.js';
 import { openPasskeys } from '../settings/config.js';
 import { onWebauthnChange } from '../settings/webauthn.js';
-import { icon } from '../_vendored/icons/icons.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 
 const GLANCE = ['whatsapp', 'gmail', 'calendar', 'traffic'];
 

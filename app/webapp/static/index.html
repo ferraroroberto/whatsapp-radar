@@ -876,6 +876,26 @@
     </div>
   </dialog>
 
+  <!-- The chat menu's Rename: Done saves the alias; the close button, the
+       backdrop and Esc discard it. -->
+  <dialog data-surface="inbox.rename" data-track-view="rename-sheet" id="renameSheet" class="detail-dialog settings-sheet edit-sheet">
+    <div class="detail-card" aria-labelledby="renameSheetTitle">
+      <div class="detail-header">
+        <h2 id="renameSheetTitle"></h2>
+        <button data-track="rename-sheet.close" id="renameSheetClose" type="button" class="icon-button detail-close" aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="settings-sheet-body">
+        <div id="renameSheetBody"></div>
+        <p id="renameSheetError" class="sheet-error" role="alert" hidden></p>
+      </div>
+      <div id="renameSheetFoot" class="detail-actions">
+        <button data-track="rename-sheet.done" id="renameSheetDone" type="button" class="button-primary detail-save-btn">Done</button>
+        <p class="sheet-rule">Done saves. Close discards your changes.</p>
+      </div>
+    </div>
+  </dialog>
+
   <dialog data-surface="inbox.link-picker" data-track-view="link-picker" id="linkPickerOverlay" class="detail-dialog">
     <div class="detail-card history-card" aria-labelledby="linkPickerTitle">
       <div class="detail-header">

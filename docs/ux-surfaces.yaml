@@ -516,18 +516,19 @@ surfaces:
 
   - id: inbox.rename
     area: inbox
-    title: Rename prompt
-    root:
-      none: the browser's own prompt, with no element of the app's
+    title: Rename sheet
+    root: data-surface
     reach:
       - Rename in the chat menu
     holds:
       - a text field holding the current alias
+      - Done, and a close button
     does:
-      - confirming saves the alias, which shows first with the connector name in brackets
-      - a blank answer clears the alias
+      - Done or Enter saves the alias, which shows first with the connector name in brackets
+      - a blank alias clears it
+      - the close button, the backdrop and Esc discard the edit
     states:
-      - a failed save shows a toast, Rename failed
+      - a failed save keeps the sheet open with the server's message in it
 
   - id: inbox.link-panel
     area: inbox

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from playwright.sync_api import Page, Response, expect
+from playwright.sync_api import Locator, Page, Response, expect
 
 from tests.e2e._audit_runs import reset_page
 from tests.e2e._surface import surface
@@ -274,12 +274,37 @@ def _whatsapp_chats_toggle_and_open_their_history(page: Page, base_url: str) -> 
     expect(menu.get_by_role("menuitem", name="Link chats…")).to_be_visible()
     expect(menu.get_by_role("menuitem", name="Monitor")).to_be_visible()
     surface(page, "inbox.chat-menu")
+    _rename_in_the_app_sheet(page, menu)
     menu.get_by_role("menuitem", name="Link chats…").click()
     expect(menu).to_have_count(0)
     expect(page.locator("#historyLinkPanel")).to_be_visible()
     surface(page, "inbox.link-panel")
     page.locator("#historyClose").click()
     expect(page.locator("#historyCard")).to_be_hidden()
+
+
+def _rename_in_the_app_sheet(page: Page, menu: Locator) -> None:
+    """Starts and ends with the chat menu open; Enter saves, a blank alias clears."""
+    native: list[str] = []
+    page.on("dialog", lambda d: (native.append(d.type), d.dismiss()))
+    title = page.locator("#historyTitle")
+    derived = title.inner_text()
+    menu.get_by_role("menuitem", name="Rename…").click()
+    sheet = page.locator("#renameSheet")
+    expect(sheet.locator("#renameSheetAlias")).to_be_focused()
+    sheet.locator("#renameSheetAlias").fill("Sample Alias")
+    surface(page, "inbox.rename")
+    sheet.locator("#renameSheetAlias").press("Enter")
+    expect(sheet).to_be_hidden()
+    expect(title).to_contain_text("Sample Alias")
+    page.locator("#historyMenu").click()
+    menu.get_by_role("menuitem", name="Rename…").click()
+    expect(sheet.locator("#renameSheetAlias")).to_have_value("Sample Alias")
+    sheet.locator("#renameSheetAlias").fill("")
+    sheet.locator("#renameSheetDone").click()
+    expect(title).to_have_text(derived)
+    assert native == []
+    page.locator("#historyMenu").click()
 
 
 def _gmail_email_history_and_sender_promotion(page: Page) -> None:

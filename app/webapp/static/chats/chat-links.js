@@ -7,9 +7,8 @@
  *   child      → "Linked to <parent>" + Unlink / Change parent…
  *   parent     → its children, each with an Unlink
  * The link is keyed on the child, so every mutation targets a child id and the
- * server enforces the depth-1 rules. Rename (setting/clearing the operator
- * alias) lives here too — it is the other single-chat overlay mutation with no
- * dependency on the rest of the Messages tab.
+ * server enforces the depth-1 rules. The menu's Rename is wired here too and
+ * opens rename-sheet.js.
  *
  * chats.js is the only importer and stays the aggregator: this module never
  * imports chats.js back. `wireChatLinks()` wires the parent picker's DOM
@@ -24,6 +23,7 @@
 import { els, state, CHATS_RENDER_CAP } from '../shared/state.js';
 import { jsonApi, toast } from '../shared/api.js';
 import { actionRow, fmtLocalDateTime, fmtNum } from '../shared/format.js';
+import { openRenameSheet } from './rename-sheet.js';
 
 export function childrenOf(parentId) {
   return state.chats.filter(function (c) { return c.parent_chat_id === parentId; });
@@ -209,38 +209,17 @@ async function doLink(child, parent) {
   }
 }
 
-// ----------------------------------------------------------- rename (alias)
-// Set or clear the operator alias for the given chat. The derived name stays
-// in the DB (and the parenthesized label); the alias is the human-friendly
-// override that shows first — useful when the connector could only resolve a
-// bare number (e.g. an unsaved contact).
+// ----------------------------------------------------------- menu items
 // The chat sheet's menu items — Rename… and Link chats… — call these.
 export function renameCurrentChat(deps) {
-  renameChat(deps.getCurrentChat(), deps).catch(function () {});
+  const chat = deps.getCurrentChat();
+  if (chat) openRenameSheet(chat, deps.onRenamed);
 }
 
 export function openLinkPanel(deps) {
   const chat = deps.getCurrentChat();
   if (!chat) return;
   syncLinkPanel(chat, deps, true);
-}
-
-async function renameChat(chat, deps) {
-  if (!chat) return;
-  const next = window.prompt('Alias for this chat (blank to clear):', chat.alias || '');
-  if (next === null) return; // cancelled
-  try {
-    const res = await jsonApi('/api/chats/' + chat.id + '/alias', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ alias: next }),
-    });
-    chat.alias = res.alias;
-    deps.onRenamed(chat);
-    toast(res.alias ? 'Alias saved.' : 'Alias cleared.');
-  } catch (exc) {
-    toast('Rename failed: ' + (exc.message || exc), 'error');
-  }
 }
 
 // ----------------------------------------------------------- wiring

@@ -42,7 +42,7 @@ def test_activity_dry_run_follows_the_run_and_drills_into_the_trace(
     page.locator("#execDryRun").click()
     expect(page.locator("#execDryRun")).to_have_attribute("aria-checked", "true")
     expect(page.locator("#execDryOpts")).to_be_visible()
-    surface(page, "activity.run-now-sheet")
+    surface(page, "activity.run-now")
     page.locator("#execRunScan").click()
 
     # 2. The Run-now sheet closes and the run sheet follows the run live to a
@@ -61,7 +61,7 @@ def test_activity_dry_run_follows_the_run_and_drills_into_the_trace(
     expect(page.locator("#runOutput")).to_contain_text("dry_run")
     expect(page.locator("#runSheetFoot")).to_be_hidden()
     expect(page.locator("#toast")).to_be_hidden(timeout=scaled(10_000))
-    surface(page, "activity.run-sheet-complete")
+    surface(page, "activity.run-sheet")
     page.locator("#runSheetClose").click()
 
     # 3. The run is in the Messages list with an exception chip for Dry run and

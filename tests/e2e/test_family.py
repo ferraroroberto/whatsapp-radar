@@ -431,7 +431,7 @@ def test_travel_block_sheet_states_controls_and_run_outcomes(page: Page, base_ur
     _open_family(page, base_url)
     for color_scheme in ("dark", "light"):
         _unknown_write_capability_is_its_own_visible_state(page, color_scheme)
-    surface(page, "family.travel-sheet")
+    surface(page, "family.travel")
     _dry_run_mode_is_unmistakable(page)
     _live_sweep_control_is_unavailable_with_a_stated_reason(page)
 
@@ -484,7 +484,7 @@ def _week_sheet_commits_on_done_and_close_discards(page: Page, base_url: str) ->
     expect(pickers.nth(0).locator(".segmented-item")).to_have_count(4)
     offenders = _touch_offenders(page, "#familySheet")
     assert offenders == [], f"week sheet touch targets: {offenders}"
-    surface(page, "family.week-sheet")
+    surface(page, "family.duty")
 
     # Close discards: an edit then the close button posts nothing.
     pickers.nth(0).locator(".segmented-item").nth(1).click()

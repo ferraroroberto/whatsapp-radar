@@ -78,6 +78,7 @@ def _gear_opens_settings_with_its_groups(
     password_row.click()
     sheet = page.locator("[data-surface='shared.set-password']")
     expect(sheet).to_be_visible()
+    surface(page, "shared.set-password")
     page.keyboard.press("Escape")
     expect(sheet).to_be_hidden()
     # One row per Google grant; the disposable app holds no token, so each reads Missing.
@@ -89,10 +90,11 @@ def _gear_opens_settings_with_its_groups(
     connection = page.locator(".google-connection-sheet")
     command = connection.locator(".google-connection-command")
     expect(command).to_contain_text("scripts.google_consent calendar-write")
+    surface(page, "settings.google-detail")
     connection.locator(".google-connection-done").click()
     expect(connection).to_be_hidden()
     assert dialog.locator("#settingsClose").evaluate_all(_UNPAINTED) == [_CLEAR]
-    surface(page, "settings.dialog")
+    surface(page, "settings.page")
     walk_data_structure(page, scaled)
     # Counts (#374), health and recent syncs (#373) live in each source's sheet.
     dialog.locator('[data-settings-sheet="source-whatsapp"]').click()
@@ -177,7 +179,7 @@ def _a_settings_sheet_sends_only_its_own_fields_on_done(page: Page, base_url: st
     # Close discards.
     page.locator('#settingsDialog [data-settings-sheet="hub"]').click()
     sheet.locator("input").nth(1).fill("e2e-model")
-    surface(page, "settings.hub-sheet")
+    surface(page, "settings.hub")
     page.locator("#settingsSheetClose").click()
     expect(sheet).to_be_hidden()
     assert posted == []
@@ -195,7 +197,7 @@ def _a_settings_sheet_sends_only_its_own_fields_on_done(page: Page, base_url: st
     # The bot token is never prefilled, and a blank one is never sent.
     page.locator('#settingsDialog [data-settings-sheet="delivery"]').click()
     expect(sheet.locator("input[type=password]")).to_have_value("")
-    surface(page, "settings.delivery-sheet")
+    surface(page, "settings.delivery")
     sheet.locator("input:not([type=password])").fill("12345")
     page.locator("#settingsSheetDone").click()
     expect(sheet).to_be_hidden()
@@ -227,7 +229,7 @@ def _rebuild_confirms_in_a_sheet_not_a_native_dialog(page: Page, base_url: str) 
     expect(sheet).to_contain_text("run and analysis history")
     expect(page.locator("#settingsSheetDone")).to_have_text("Rebuild cache")
     expect(page.locator("#settingsSheetDone")).to_have_class(re.compile(r"\bdanger\b"))
-    surface(page, "settings.rebuild-confirm")
+    surface(page, "settings.rebuild")
     # Cancelling queues nothing; nothing native ever opened.
     page.locator("#settingsSheetClose").click()
     expect(sheet).to_be_hidden()
@@ -273,11 +275,11 @@ def _passkey_enrollment_shows_while_its_window_is_open(
     passkeys = page.locator('#settingsDialog [data-value="passkeys"]')
     expect(passkeys).to_contain_text("enrollment open")
     expect(page.locator("#enrollDeviceBtn")).to_be_visible()
-    surface(page, "settings.passkeys-sheet")
+    surface(page, "settings.passkeys")
     # Removal confirms inside the sheet; Cancel puts the row back.
     sheet.locator("#webauthnDevices .icon-button").click()
     expect(sheet.locator("#webauthnDevices")).to_contain_text("Remove \"Test phone\"?")
-    surface(page, "settings.passkey-remove-confirm")
+    surface(page, "settings.passkey-remove")
     sheet.locator("#webauthnDevices .button-ghost").click()
     expect(sheet.locator("#webauthnDevices .icon-button")).to_have_count(1)
     assert native == []
@@ -340,7 +342,7 @@ def _sources_card_offers_reconnect_when_offline(
     expect(whatsapp).to_be_visible()
     expect(whatsapp.locator(".source-status-state")).to_have_text("Not connected")
     expect(page.locator("#execSources use[href='#i-mail']")).to_have_count(1)
-    surface(page, "settings.source-reconnect")
+    surface(page, "settings.reconnect")
 
 
 def test_settings_dialog_header_groups_touch_floor_rebuild_and_reconnect(

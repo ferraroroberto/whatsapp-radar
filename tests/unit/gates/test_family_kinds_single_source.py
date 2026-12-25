@@ -11,7 +11,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 _DEFINITION = REPO_ROOT / "src" / "db" / "runs.py"
 _KINDS = {"calendar-scan", "traffic-check"}
 

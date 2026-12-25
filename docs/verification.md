@@ -8,7 +8,7 @@ The last stdout line of a gate run is `GATE-RESULT: PASS` or `GATE-RESULT: FAIL`
 
 The gate's e2e stage is routed by `scripts/classify_e2e.py` against the `[e2e]` table in `.fleet.toml`: a docs-only or backend-only diff skips the browser suite (the gate prints the router's reason), inert assets run the smoke target, a single UI surface runs its slice, and anything else runs the full suite. Uncertainty never narrows it: an unclassified path, an empty diff, a router that exits non-zero, prints no verdict or names an unknown tier all run the full suite and say why (`tests/test_gate_e2e_routing.py`).
 
-A `full`-tier run writes its JUnit XML to `data/logs/e2e-junit.xml` (`[e2e] junit_xml`, ignored by git), the timing source `fleet-config`'s `/e2e-audit` reads for waits, durations and parallelism. A surface or smoke slice never writes it, so it always describes the whole suite. The report is written under the tree the gate runs from and nowhere else, so a linked worktree never writes into the primary checkout (`tests/gates/test_e2e_timing_local.py`); a full run from the primary is the one the audit reads. It holds the last full run only, not a history.
+A `full`-tier run writes its JUnit XML to `data/logs/e2e-junit.xml` (`[e2e] junit_xml`, ignored by git), the timing source `fleet-config`'s `/e2e-audit` reads for waits, durations and parallelism. A surface or smoke slice never writes it, so it always describes the whole suite. The report is written under the tree the gate runs from and nowhere else, so a linked worktree never writes into the primary checkout (`tests/unit/gates/test_e2e_timing_local.py`); a full run from the primary is the one the audit reads. It holds the last full run only, not a history.
 
 The offline suite needs no browsers; the e2e smoke tests self-boot the webapp on a free port and require `playwright install chromium webkit` once.
 
@@ -20,7 +20,7 @@ Every closed loopback connection leaves an (ephemeral port, server port) pair in
 
 - **The server holds idle connections for a minute.** The disposable webapp is launched through `tests.e2e._serve_keepalive`, which raises hypercorn's idle keep-alive timeout from 5 s to 60 s. The app polls every 15 s, so with the default a browser sitting on a page for a few seconds reopened a connection per poll; WebKit did it for most of its pairs. The vendored `serve.py` and the real app keep their defaults.
 - **One browser context per engine.** The `page` fixture opens each test's page in a shared per-engine context and resets storage, routes, cookies and permissions after the test, so consecutive tests reuse its keep-alive sockets and HTTP cache. A context whose test failed is closed and replaced. A case that needs its own viewport or device builds one with `browser.new_context` and closes it. The readiness poll reuses one pooled session (`src/pooled_http.py`).
-- **A drained pool is named.** A failure whose text carries `ERR_ADDRESS_IN_USE` or `connect ENOBUFS` leads with `PORT POOL EXHAUSTED` and the run ends with a section of that name listing the tests, so the gate output reads as a host-capacity problem: wait a few minutes and re-run instead of debugging the page (`tests/e2e_harness/test_port_pool.py`).
+- **A drained pool is named.** A failure whose text carries `ERR_ADDRESS_IN_USE` or `connect ENOBUFS` leads with `PORT POOL EXHAUSTED` and the run ends with a section of that name listing the tests, so the gate output reads as a host-capacity problem: wait a few minutes and re-run instead of debugging the page (`tests/unit/e2e_harness/test_port_pool.py`).
 
 Never change the machine's dynamic port range or `TcpTimedWaitDelay` to make a suite pass; both are host-level settings.
 
@@ -34,7 +34,7 @@ To measure, sample `netstat -ano -p tcp` every 200 ms on a thread while the suit
 
 ## Ratchet runner
 
-`fleet_ratchets.run_ratchets` (vendored) runs every ratchet whose `.fleet.toml` `[<name>_ratchet]` table says `enabled = true`, in stage order, and ends with one line per stage. A stage that exits 3 is NOT CONFIRMED and fails the run, never a pass or a skip. A table that is switched off drops its stage, so `tests/gates/test_ratchet_stages.py` pins the list.
+`fleet_ratchets.run_ratchets` (vendored) runs every ratchet whose `.fleet.toml` `[<name>_ratchet]` table says `enabled = true`, in stage order, and ends with one line per stage. A stage that exits 3 is NOT CONFIRMED and fails the run, never a pass or a skip. A table that is switched off drops its stage, so `tests/unit/gates/test_ratchet_stages.py` pins the list.
 
 ## Static ratchet
 

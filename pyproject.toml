@@ -79,6 +79,7 @@ module = [
     "src.pooled_http",
     "src.remote_bind",
     "src.request_timing",
+    "src.safe_files.*",
     "src.restart_check",
     "src.runtime_data",
     "src.safe_outbound",

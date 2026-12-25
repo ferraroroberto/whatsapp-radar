@@ -138,6 +138,8 @@ class WebappManager:
         # The scheme the webapp last answered on, which also covers one adopted from another start.
         self._seen_scheme: str | None = None
         self._session = requests.Session()
+        # probe-fake-exempt: comment-only change, the probe itself is untouched
+        # security-exempt: own server on 127.0.0.1; the certificate names the tailnet host
         self._session.verify = False
         try:
             import urllib3

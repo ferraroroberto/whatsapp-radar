@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse
 
 from app.webapp.routers._helpers import buffer_dir
 from src.connector import sidecar
+from src.safe_files.safe_redact import redact
 
 router = APIRouter()
 
@@ -49,7 +50,7 @@ async def start_sidecar(request: Request) -> dict[str, Any]:
     try:
         result = sidecar.launch_sidecar(buf_dir)
     except sidecar.SidecarLaunchError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=redact(exc)) from exc
     result["state"] = sidecar.sidecar_state(buf_dir).to_dict()
     return result
 

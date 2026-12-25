@@ -11,19 +11,24 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 from src.config import TaskOsConfig, TtsConfig, load_config
 from src.db import store
+from src.safe_files.safe_body import limited_json
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+# Every JSON body here is a form or a passkey answer, far below this.
+MAX_JSON_BYTES = 1024 * 1024
 
 
 async def maybe_json(request: Request) -> dict[str, Any]:
     if request.headers.get("content-type", "").startswith("application/json"):
         try:
-            data = await request.json()
+            data = await limited_json(request, MAX_JSON_BYTES)
             return data if isinstance(data, dict) else {}
+        except HTTPException:  # over the limit: tell the caller
+            raise
         except Exception:
             return {}
     return {}

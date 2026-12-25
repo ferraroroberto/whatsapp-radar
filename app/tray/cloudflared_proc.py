@@ -51,7 +51,7 @@ def persist_tunnel_url(hostname: str, token: str) -> None:
         make_dirs(TUNNEL_URL_FILE.parent)
         save_text(TUNNEL_URL_FILE, url + "\n")
         logger.info(f"📡 Tunnel URL → {TUNNEL_URL_FILE}")
-        logger.info(f"   {url}")
+        logger.info(f"   https://{hostname}")
     except OSError as exc:
         logger.warning(f"⚠️  Could not write {TUNNEL_URL_FILE}: {exc}")
 

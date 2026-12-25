@@ -43,6 +43,7 @@ from src.connector.gmail import GmailConnector
 from src.db import store
 from src.db.runs import FAMILY_KINDS, KIND_CALENDAR_SCAN
 from src.family.scan_summary import normalize_scan_summary
+from src.safe_files.safe_redact import redact
 from src.web.demand_snapshot import DemandSnapshot
 
 router = APIRouter()
@@ -170,7 +171,7 @@ async def start_execution_run(request: Request) -> dict[str, Any]:
     except runs.RunBusyError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except OSError as exc:
-        raise HTTPException(status_code=500, detail=f"spawn failed: {exc}") from exc
+        raise HTTPException(status_code=500, detail=f"spawn failed: {redact(exc)}") from exc
     return started
 
 

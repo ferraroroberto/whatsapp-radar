@@ -586,7 +586,7 @@ def test_get_config_masks_token(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         config_router,
         "load_webapp_config",
-        lambda: WebappConfig(telegram_bot_token="123456789secret", telegram_chat_id="42"),
+        lambda: WebappConfig(telegram_bot_token="123456789-example", telegram_chat_id="42"),
     )
     app = create_app()
     app.state.webapp_config = WebappConfig(auth_token="")
@@ -607,8 +607,8 @@ def test_get_config_masks_token(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "telegram" in body["options"]["notifier"]
     # Token is never returned in clear — only configured + a last-4 hint.
     tok = body["telegram"]["token"]
-    assert tok == {"configured": True, "hint": "…cret"}
-    assert "123456789secret" not in str(body)
+    assert tok == {"configured": True, "hint": "…mple"}
+    assert "123456789-example" not in str(body)
     assert body["telegram"]["chat_id"] == "42"
     # task-os readiness without the token itself.
     assert set(body["task_os"]) == {"auto_export", "enabled", "token_configured"}

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from src.no_window import NO_WINDOW
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 MOVED = ("launcher.py", "webapp.bat", "webapp_tunnel_named.bat")
 
 

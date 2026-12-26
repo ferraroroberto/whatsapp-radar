@@ -253,9 +253,13 @@ def _isolated_config(
     calendar: dict[str, Any] | None = None,
 ) -> None:
     """Point ``load_config``'s override layer at a disposable, sanitized file."""
+    # The default write-token path is inside the checkout, where a consented host
+    # holds a real token, and the env override outranks the file written here.
+    monkeypatch.delenv("WR_CALENDAR_WRITE_TOKEN_PATH", raising=False)
+    calendar = {"write_token_path": str(tmp_path / "no_token.json"), **(calendar or {})}
     path = tmp_path / "local.json"
     path.write_text(
-        json.dumps({"family": family or {}, "calendar": calendar or {}}), encoding="utf-8"
+        json.dumps({"family": family or {}, "calendar": calendar}), encoding="utf-8"
     )
     monkeypatch.setenv("WR_LOCAL_CONFIG_PATH", str(path))
 

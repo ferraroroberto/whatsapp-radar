@@ -98,11 +98,11 @@ The gate runs on Windows only, so a probe that reads macOS differently would fir
 
 ## Port and host ratchet
 
-The port-host ratchet fails when a tracked script or code file gains a port or host literal outside the config resolvers (`src/config/`, `src/web/webapp_config.py`), so a machine never edits a tracked file to run the app. The hits that predate it sit in `.ratchets/port-host.json`. Procedure and limits: [`port-host-ratchet.md`](ratchets/machine/port-host-ratchet.md).
+The port-host ratchet fails when a tracked script or code file gains a port or host literal outside the config resolvers (`src/config/`, `src/web/webapp_config.py`), so a machine never edits a tracked file to run the app. The hits that predate it sit in `.ratchets/port-host.json`. Procedure and limits: project-scaffolding's `docs/ratchets/machine/port-host-ratchet.md`.
 
 ## Clean tree ratchet
 
-The clean-tree ratchet boots a disposable webapp (`scripts/tools/clean_tree_smoke.py`: a free port, a scratch data folder, the start-up update check and the ES-module bundle off) and fails when the start changes `git status` beyond `.ratchets/clean-tree.json`, which is empty. Procedure and limits: [`clean-tree-ratchet.md`](ratchets/machine/clean-tree-ratchet.md).
+The clean-tree ratchet boots a disposable webapp (`scripts/tools/clean_tree_smoke.py`: a free port, a scratch data folder, the start-up update check and the ES-module bundle off) and fails when the start changes `git status` beyond `.ratchets/clean-tree.json`, which is empty. Procedure and limits: project-scaffolding's `docs/ratchets/machine/clean-tree-ratchet.md`.
 
 ## Personal data ratchet
 

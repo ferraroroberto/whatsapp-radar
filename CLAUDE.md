@@ -90,7 +90,7 @@ The gate runs offline on sanitized fixtures. `fleet_ratchets.run_ratchets` runs 
 - `[ux_surface_ratchet]`: `docs/ratchets/web/ux-surface-ratchet.md`. `[design_lint_ratchet]`: `docs/ratchets/web/design-lint-ratchet.md`.
 - `[request_budget_ratchet]`: `docs/ratchets/web/request-budget-ratchet.md`.
 - `[windows_only_ratchet]`: `docs/ratchets/testing/windows-only-ratchet.md`.
-- `[port_host_ratchet]`: `docs/ratchets/machine/port-host-ratchet.md`. `[clean_tree_ratchet]`: `docs/ratchets/machine/clean-tree-ratchet.md`.
+- `[port_host_ratchet]` and `[clean_tree_ratchet]`: project-scaffolding's `docs/ratchets/machine/port-host-ratchet.md` and `clean-tree-ratchet.md`.
 - `[probe_fake_ratchet]`: `docs/ratchets/testing/probe-fake-ratchet.md`. Report a `MAC_NIGHTLY: unverified` line as unverified, never as part of the pass.
 - `[personal_data_ratchet]`: `docs/ratchets/safety/personal-data-ratchet.md`. The one baseline not at zero; it only shrinks.
 - `[glossary_ratchet]`: `docs/ratchets/writing/glossary-ratchet.md`.

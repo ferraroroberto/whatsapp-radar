@@ -20,7 +20,8 @@ GATE_PS1 = (REPO_ROOT / "scripts" / "verify-before-ship.ps1").read_text(encoding
 STAGES = [
     "static", "comment", "docs", "structure", "instruction", "doc_refs", "dead_code",
     "conventions", "runtime_write", "usage_track", "ux_surface", "design_lint",
-    "request_budget", "windows_only", "probe_fake", "personal_data", "glossary", "security",
+    "request_budget", "windows_only", "probe_fake", "port_host", "clean_tree", "personal_data",
+    "glossary", "security",
 ]
 def test_every_stage_is_enabled() -> None:
     assert run_ratchets.enabled_stages(REPO_ROOT) == STAGES

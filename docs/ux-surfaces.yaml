@@ -72,6 +72,8 @@ surfaces:
   - id: chrome.nav
     area: chrome
     title: Nav
+    walk:
+      state: initial
     root: data-surface
     reach:
       - always on screen
@@ -99,6 +101,12 @@ surfaces:
   - id: chrome.toast
     area: chrome
     title: Toast
+    walk:
+      state: runs-recorded
+      from: activity.run-sheet
+      trigger:
+        - "#runOutputCard summary"
+        - "#runOutput"
     root: data-surface
     reach:
       - appears after a save, an unlink, a copy or a failed action
@@ -112,6 +120,8 @@ surfaces:
   - id: app.update-banner
     area: chrome
     title: Update banner
+    walk:
+      state: newer-build
     root: data-surface
     reach:
       - appears when the server reports a newer build than the one the page loaded
@@ -124,6 +134,8 @@ surfaces:
   - id: app.startup-update
     area: chrome
     title: Startup update prompt
+    walk:
+      state: update-pending
     root: data-surface
     reach:
       - appears once after the app starts, when the checkout is behind its remote or a requested update was not applied
@@ -140,6 +152,8 @@ surfaces:
   - id: shared.login
     area: chrome
     title: Sign-in sheet
+    walk:
+      state: signed-out
     root: data-surface
     reach:
       - opens by itself when a request is refused for a missing or stale credential
@@ -154,6 +168,8 @@ surfaces:
   - id: home.pane
     area: home
     title: Home
+    walk:
+      state: initial
     root: data-surface
     reach:
       - the Home tab
@@ -186,6 +202,8 @@ surfaces:
   - id: activity.pane
     area: activity
     title: Activity
+    walk:
+      trigger: "#tabActivity"
     root: data-surface
     reach:
       - the Activity tab
@@ -232,6 +250,9 @@ surfaces:
   - id: activity.coverage-gap
     area: activity
     title: Coverage gap row
+    walk:
+      state: coverage-gap
+      from: activity.pane
     root:
       none: a row of the Activity list, drawn by the list builder
     reach:
@@ -247,6 +268,10 @@ surfaces:
   - id: activity.skipped-line
     area: activity
     title: Self-skipped line
+    walk:
+      state: self-skipped-runs
+      from: activity.pane
+      trigger: "#activityScope [data-scope='calendar']"
     root:
       none: one muted line under the Activity list, shown only on Calendar and Traffic
     reach:
@@ -258,6 +283,12 @@ surfaces:
   - id: activity.unpriced-run-list
     area: activity
     title: Unpriced traffic row
+    walk:
+      state: unpriced-traffic
+      from: activity.pane
+      trigger:
+        - "#activityScope [data-scope='traffic']"
+        - "#activityList .run-fold .action-row-main"
     root:
       none: a run row of the Activity list, in the Traffic scope
     reach:
@@ -270,6 +301,10 @@ surfaces:
   - id: activity.run-sheet
     area: activity
     title: Run sheet
+    walk:
+      state: runs-recorded
+      from: activity.pane
+      trigger: "#activityList .run-row .action-row-main"
     root: data-surface
     reach:
       - a run row in Activity
@@ -307,6 +342,13 @@ surfaces:
   - id: activity.traffic-run-sheet
     area: activity
     title: Traffic run sheet
+    walk:
+      state: unpriced-traffic
+      from: activity.pane
+      trigger:
+        - "#activityScope [data-scope='traffic']"
+        - "#activityList .run-fold .action-row-main"
+        - "#activityList .run-row .action-row-main"
     root:
       none: the run sheet card, drawn for a Traffic run
     reach:
@@ -318,6 +360,12 @@ surfaces:
   - id: activity.travel-sweep
     area: activity
     title: Travel-block sweep section
+    walk:
+      state: travel-sweep-ran
+      from: activity.pane
+      trigger:
+        - "#activityScope [data-scope='calendar']"
+        - "#activityList .run-row .action-row-main"
     root:
       none: a section of the run sheet card, drawn for a calendar sync that ran a sweep
     reach:
@@ -331,6 +379,12 @@ surfaces:
   - id: activity.travel-gated
     area: activity
     title: Gated sweep section
+    walk:
+      state: travel-sweep-gated
+      from: activity.pane
+      trigger:
+        - "#activityScope [data-scope='calendar']"
+        - "#activityList .run-row .action-row-main"
     root:
       none: a section of the run sheet card, drawn for a calendar sync whose sweep never ran
     reach:
@@ -343,6 +397,13 @@ surfaces:
   - id: activity.run-sheet-redacted
     area: activity
     title: Redacted raw payload
+    walk:
+      state: travel-sweep-ran
+      from: activity.pane
+      trigger:
+        - "#activityScope [data-scope='calendar']"
+        - "#activityList .run-row .action-row-main"
+        - "#runOutputCard summary"
     root:
       none: the raw payload of a calendar sync inside the run sheet card
     reach:
@@ -355,6 +416,9 @@ surfaces:
   - id: activity.run-now
     area: activity
     title: Run now
+    walk:
+      from: activity.pane
+      trigger: "#activityRunNow"
     root: data-surface
     reach:
       - the play action in the Activity header
@@ -376,6 +440,9 @@ surfaces:
   - id: activity.filtered
     area: activity
     title: Filtered out
+    walk:
+      from: activity.pane
+      trigger: "#activityFilteredOpen"
     root: data-surface
     reach:
       - the Filtered out fold row at the end of the Messages list
@@ -396,6 +463,8 @@ surfaces:
   - id: inbox.pane
     area: inbox
     title: Inbox
+    walk:
+      trigger: "#tabChats"
     root: data-surface
     reach:
       - the Inbox tab
@@ -428,6 +497,9 @@ surfaces:
   - id: inbox.tripwire
     area: inbox
     title: Worth a look
+    walk:
+      state: tripwire-hits
+      from: inbox.pane
     root: data-surface
     reach:
       - shown above the chat list only when a recent message in an unmonitored chat matches its source's Stage 1 rules
@@ -452,6 +524,9 @@ surfaces:
   - id: inbox.filters
     area: inbox
     title: Filters and sort
+    walk:
+      from: inbox.pane
+      trigger: "#chatsFiltersOpen"
     root: data-surface
     reach:
       - the Filters and sort button beside the Inbox search
@@ -468,6 +543,9 @@ surfaces:
   - id: inbox.history
     area: inbox
     title: Chat sheet
+    walk:
+      from: inbox.pane
+      trigger: "#chatsList .chat-row .chat-main"
     root: data-surface
     reach:
       - a chat row or a Worth a look row
@@ -495,6 +573,9 @@ surfaces:
   - id: inbox.chat-menu
     area: inbox
     title: Chat menu
+    walk:
+      from: inbox.history
+      trigger: "#historyMenu"
     root: data-surface
     reach:
       - the menu button in the chat sheet's header
@@ -517,6 +598,9 @@ surfaces:
   - id: inbox.rename
     area: inbox
     title: Rename sheet
+    walk:
+      from: inbox.chat-menu
+      trigger: "[data-surface='inbox.chat-menu'] button:nth-of-type(1)"
     root: data-surface
     reach:
       - Rename in the chat menu
@@ -533,6 +617,15 @@ surfaces:
   - id: inbox.link-panel
     area: inbox
     title: Link panel
+    walk:
+      from: inbox.pane
+      trigger:
+        - "#chatsFiltersOpen"
+        - "#chatsSourceWhatsapp"
+        - "#chatsFiltersDone"
+        - "#chatsList .chat-row .chat-main"
+        - "#historyMenu"
+        - "[data-surface='inbox.chat-menu'] button:nth-of-type(2)"
     root: data-surface
     reach:
       - Link chats in the chat menu
@@ -552,6 +645,9 @@ surfaces:
   - id: inbox.link-picker
     area: inbox
     title: Link picker
+    walk:
+      from: inbox.link-panel
+      trigger: "#historyLinkPanel .link-actions .link-btn:last-child"
     root: data-surface
     reach:
       - Link to a parent or Change parent in the link panel
@@ -567,6 +663,8 @@ surfaces:
   - id: family.pane
     area: family
     title: Family
+    walk:
+      trigger: "#tabFamily"
     root: data-surface
     reach:
       - the Family tab
@@ -618,6 +716,9 @@ surfaces:
   - id: family.sheet
     area: family
     title: Family rule sheet
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='duty']"
     root: data-surface
     reach:
       - any Family row except Travel blocks
@@ -633,6 +734,9 @@ surfaces:
   - id: family.calendars
     area: family
     title: Calendars
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='calendars']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -647,6 +751,9 @@ surfaces:
   - id: family.duty
     area: family
     title: Who's on duty
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='duty']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -659,6 +766,9 @@ surfaces:
   - id: family.kids
     area: family
     title: Kids home by
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='kids']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -671,6 +781,9 @@ surfaces:
   - id: family.windows
     area: family
     title: Childcare windows
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='windows']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -684,6 +797,9 @@ surfaces:
   - id: family.quiet
     area: family
     title: Quiet hours
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='quiet']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -696,6 +812,9 @@ surfaces:
   - id: family.sync
     area: family
     title: Calendar sync
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='sync']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -709,6 +828,9 @@ surfaces:
   - id: family.ask
     area: family
     title: Ask for missing locations
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='ask']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -721,6 +843,9 @@ surfaces:
   - id: family.traffic
     area: family
     title: Traffic checks
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='traffic']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -735,6 +860,9 @@ surfaces:
   - id: family.cadence
     area: family
     title: Check every
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='cadence']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -747,6 +875,9 @@ surfaces:
   - id: family.delay
     area: family
     title: Significant delay
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='delay']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -759,6 +890,9 @@ surfaces:
   - id: family.train
     area: family
     title: Skip train commutes
+    walk:
+      from: family.pane
+      trigger: ".action-row-main[data-sheet='train']"
     root:
       none: drawn inside the Family rule sheet
     reach:
@@ -771,6 +905,9 @@ surfaces:
   - id: family.travel
     area: family
     title: Travel blocks
+    walk:
+      from: family.pane
+      trigger: "#familyTravelRow"
     root: data-surface
     reach:
       - the Travel blocks row
@@ -798,6 +935,9 @@ surfaces:
   - id: settings.page
     area: settings
     title: Settings
+    walk:
+      from: home.pane
+      trigger: "#paneDashboard .home-settings"
     root: data-surface
     reach:
       - the gear in any tab's header
@@ -856,6 +996,9 @@ surfaces:
   - id: settings.text-size-large
     area: settings
     title: Large text
+    walk:
+      from: settings.page
+      trigger: "#textSizeControl [data-textsize='large']"
     root:
       none: the whole app redrawn at the Large step, with no element of its own
     reach:
@@ -867,6 +1010,9 @@ surfaces:
   - id: settings.sheet
     area: settings
     title: Settings sheet
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='classifier']"
     root: data-surface
     reach:
       - any Settings row except the three sources
@@ -883,6 +1029,9 @@ surfaces:
   - id: settings.source-sheet
     area: settings
     title: Source sheet
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='source-whatsapp']"
     root: data-surface
     reach:
       - the WhatsApp, Gmail or Calendar row
@@ -904,6 +1053,9 @@ surfaces:
   - id: settings.google
     area: settings
     title: Google connection
+    walk:
+      state: initial
+      from: settings.page
     root: data-surface
     reach:
       - the Google group in Settings
@@ -924,6 +1076,9 @@ surfaces:
   - id: settings.google-detail
     area: settings
     title: Google connection sheet
+    walk:
+      from: settings.google
+      trigger: "#googleConnection .google-connection-row"
     root: data-surface
     reach:
       - a row in the Google group
@@ -939,6 +1094,9 @@ surfaces:
   - id: settings.data-structure
     area: settings
     title: Data structure group
+    walk:
+      state: initial
+      from: settings.page
     root: data-surface
     reach:
       - the Data structure group in Settings
@@ -957,6 +1115,9 @@ surfaces:
   - id: settings.data-structure-sheet
     area: settings
     title: Data structure sheet
+    walk:
+      from: settings.data-structure
+      trigger: "#dataStructure .data-structure-row"
     root: data-surface
     reach:
       - a row in the Data structure group
@@ -975,6 +1136,9 @@ surfaces:
   - id: settings.reconnect
     area: settings
     title: Reconnect WhatsApp
+    walk:
+      state: whatsapp-disconnected
+      from: settings.source-sheet
     root:
       none: a block inside the WhatsApp source sheet, shown only when the connector is not linked
     reach:
@@ -991,6 +1155,9 @@ surfaces:
   - id: settings.classifier
     area: settings
     title: Classifier
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='classifier']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1003,6 +1170,9 @@ surfaces:
   - id: settings.rules-whatsapp
     area: settings
     title: Keyword rules for WhatsApp
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='rules-whatsapp']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1014,6 +1184,9 @@ surfaces:
   - id: settings.rules-gmail
     area: settings
     title: Keyword rules for Gmail
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='rules-gmail']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1026,6 +1199,9 @@ surfaces:
   - id: settings.taxonomy
     area: settings
     title: Gmail survey taxonomy
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='taxonomy']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1037,6 +1213,9 @@ surfaces:
   - id: settings.instructions
     area: settings
     title: Instructions to the model
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='instructions']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1049,6 +1228,9 @@ surfaces:
   - id: settings.delivery
     area: settings
     title: Delivery
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='delivery']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1063,6 +1245,9 @@ surfaces:
   - id: settings.task-os
     area: settings
     title: Task-OS
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='task-os']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1077,6 +1262,9 @@ surfaces:
   - id: settings.hub
     area: settings
     title: Model hub
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='hub']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1089,6 +1277,9 @@ surfaces:
   - id: settings.rebuild
     area: settings
     title: Rebuild cache
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='rebuild']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1103,6 +1294,9 @@ surfaces:
   - id: shared.security
     area: settings
     title: Security
+    walk:
+      state: initial
+      from: settings.page
     root: data-surface
     reach:
       - the Security group in Settings
@@ -1117,6 +1311,9 @@ surfaces:
   - id: shared.set-password
     area: settings
     title: Set password
+    walk:
+      from: settings.page
+      trigger: "#securityPasswordRow"
     root: data-surface
     reach:
       - the Password row in the Security group
@@ -1134,6 +1331,9 @@ surfaces:
   - id: settings.passkeys
     area: settings
     title: Passkeys
+    walk:
+      from: settings.page
+      trigger: "[data-settings-sheet='passkeys']"
     root:
       none: drawn inside the Settings sheet
     reach:
@@ -1152,6 +1352,8 @@ surfaces:
   - id: keys.dialogs
     area: keys
     title: Closing a sheet
+    walk:
+      none: a behaviour of every sheet, which draws nothing of its own
     root:
       none: a behaviour of every sheet, with no element of its own
     holds:
@@ -1162,6 +1364,8 @@ surfaces:
   - id: keys.nav
     area: keys
     title: Nav keys
+    walk:
+      none: keys pressed on the nav draw nothing of their own
     root:
       none: keys on the nav, with no element of their own
     holds:
@@ -1170,6 +1374,9 @@ surfaces:
   - id: activity.run-list-dry-run
     area: activity
     title: Dry run row
+    walk:
+      state: dry-run-recorded
+      from: activity.pane
     root:
       none: a run row of the Activity list
     reach:
@@ -1180,6 +1387,10 @@ surfaces:
   - id: activity.run-sheet-failed
     area: activity
     title: Failed run sheet
+    walk:
+      state: failed-run
+      from: activity.pane
+      trigger: "#activityList .run-row .action-row-main"
     root:
       none: a state drawn inside the run sheet
     reach:
@@ -1190,6 +1401,10 @@ surfaces:
   - id: activity.run-trace-open
     area: activity
     title: Open message trace
+    walk:
+      state: runs-recorded
+      from: activity.run-sheet
+      trigger: "#runTraces .audit-trace > summary"
     root:
       none: a disclosure inside the run sheet
     reach:
@@ -1200,6 +1415,8 @@ surfaces:
   - id: chrome.toast-error
     area: chrome
     title: Error toast
+    walk:
+      state: action-failed
     root:
       none: a state drawn inside the toast
     reach:
@@ -1210,6 +1427,8 @@ surfaces:
   - id: home.failed-run
     area: home
     title: Home with a failure
+    walk:
+      state: failed-run
     root:
       none: a state drawn inside the Home pane
     reach:
@@ -1220,6 +1439,8 @@ surfaces:
   - id: home.passkey-window
     area: home
     title: Home with enrolment open
+    walk:
+      state: passkey-window-open
     root:
       none: a state drawn inside the Home pane
     reach:
@@ -1230,6 +1451,14 @@ surfaces:
   - id: inbox.history-gmail
     area: inbox
     title: Gmail thread sheet
+    walk:
+      state: gmail-monitored
+      from: inbox.pane
+      trigger:
+        - "#chatsFiltersOpen"
+        - "#chatsSourceGmail"
+        - "#chatsFiltersDone"
+        - "#chatsList .chat-row .chat-main"
     root:
       none: a state drawn inside the chat sheet
     reach:
@@ -1240,6 +1469,15 @@ surfaces:
   - id: inbox.history-gmail-sender
     area: inbox
     title: Gmail sender sheet
+    walk:
+      state: gmail-discovered
+      from: inbox.pane
+      trigger:
+        - "#chatsFiltersOpen"
+        - "#chatsSourceGmail"
+        - "#chatsFilterIgnored"
+        - "#chatsFiltersDone"
+        - "#chatsList .chat-row .chat-main"
     root:
       none: a state drawn inside the chat sheet
     reach:
@@ -1250,6 +1488,12 @@ surfaces:
   - id: inbox.gmail-senders
     area: inbox
     title: Gmail sender list
+    walk:
+      from: inbox.pane
+      trigger:
+        - "#chatsFiltersOpen"
+        - "#chatsSourceGmail"
+        - "#chatsFiltersDone"
     root:
       none: a state drawn inside the Inbox pane
     reach:
@@ -1260,6 +1504,10 @@ surfaces:
   - id: inbox.summary
     area: inbox
     title: Message summary
+    walk:
+      state: long-message
+      from: inbox.history
+      trigger: ".msg-summary-wrap > button"
     root:
       none: a state drawn inside the chat sheet
     reach:
@@ -1270,6 +1518,10 @@ surfaces:
   - id: inbox.summary-speaking
     area: inbox
     title: Summary read aloud
+    walk:
+      state: long-message
+      from: inbox.summary
+      trigger: ".msg-summary button"
     root:
       none: a state drawn inside the chat sheet
     reach:
@@ -1280,6 +1532,10 @@ surfaces:
   - id: family.sheet-error
     area: family
     title: Family sheet error
+    walk:
+      state: rejected-value
+      from: family.sheet
+      trigger: "#familySheetDone"
     root:
       none: a state drawn inside the Family rule sheet
     reach:
@@ -1290,6 +1546,9 @@ surfaces:
   - id: family.travel-live-blocked
     area: family
     title: Travel sweep blocked
+    walk:
+      state: live-sweep-blocked
+      from: family.travel
     root:
       none: a state drawn inside the Travel blocks sheet
     reach:
@@ -1300,6 +1559,9 @@ surfaces:
   - id: family.travel-live-ready
     area: family
     title: Travel sweep ready
+    walk:
+      state: live-sweep-ready
+      from: family.travel
     root:
       none: a state drawn inside the Travel blocks sheet
     reach:
@@ -1310,6 +1572,9 @@ surfaces:
   - id: family.travel-rehearsed
     area: family
     title: Travel dry sweep result
+    walk:
+      state: travel-rehearsed
+      from: family.travel
     root:
       none: a state drawn inside the Travel blocks sheet
     reach:
@@ -1320,6 +1585,9 @@ surfaces:
   - id: family.travel-already-running
     area: family
     title: Travel sweep busy
+    walk:
+      state: sweep-already-running
+      from: family.travel
     root:
       none: a state drawn inside the Travel blocks sheet
     reach:
@@ -1330,6 +1598,9 @@ surfaces:
   - id: family.travel-gated
     area: family
     title: Travel blocks gated
+    walk:
+      state: travel-blocks-off
+      from: family.travel
     root:
       none: a state drawn inside the Travel blocks sheet
     reach:
@@ -1340,6 +1611,10 @@ surfaces:
   - id: settings.sheet-error
     area: settings
     title: Settings sheet error
+    walk:
+      state: rejected-value
+      from: settings.sheet
+      trigger: "#settingsSheetDone"
     root:
       none: a state drawn inside the Settings sheet
     reach:
@@ -1350,6 +1625,10 @@ surfaces:
   - id: settings.passkey-remove
     area: settings
     title: Passkey removal question
+    walk:
+      state: passkey-enrolled
+      from: settings.passkeys
+      trigger: "#webauthnDevices .icon-button.danger"
     root:
       none: a state drawn inside the Settings sheet
     reach:

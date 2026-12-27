@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "app/webapp/manager.py", "counts": {"port-literal": 1}},
+    {"key": "scripts/gen_tailscale_cert.py", "counts": {"port-literal": 3}}
+  ]
+}

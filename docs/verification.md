@@ -96,6 +96,14 @@ A test is covered by `@pytest.mark.windows_only` on it, its class or the module'
 
 The gate runs on Windows only, so a probe that reads macOS differently would first fail on the Mac nightly. The probe-fake ratchet holds the process and port probes listed in `.fleet.toml` `[probe_fake_ratchet] probes` (`app/webapp/manager.py`, the TCP listener check, and `src/runs/process_liveness.py`, pid liveness): each needs a test that imports it and fakes the Windows and macOS result, and a diff against `origin/main` that changes one must change such a test too. The tests also fake Linux. Existing gaps would sit in `.ratchets/probe-fake.json`, which is empty. A diff that touches a probe prints `MAC_NIGHTLY: unverified`: the fakes stand in for the Mac until the next green night, so that state is reported on its own and never as part of the pass. Vendored probes are the scaffold's to pin and stay out of `probes`. the runner fails its exit 3 (git unusable, no merge base, an unreadable file) as NOT CONFIRMED. Mechanism and limits: project-scaffolding's `docs/ratchets/testing/probe-fake-ratchet.md`.
 
+## Port and host ratchet
+
+The port-host ratchet fails when a tracked script or code file gains a port or host literal outside the config resolvers (`src/config/`, `src/web/webapp_config.py`), so a machine never edits a tracked file to run the app. The hits that predate it sit in `.ratchets/port-host.json`. Procedure and limits: project-scaffolding's `docs/ratchets/machine/port-host-ratchet.md`.
+
+## Clean tree ratchet
+
+The clean-tree ratchet boots a disposable webapp (`scripts/tools/clean_tree_smoke.py`: a free port, a scratch data folder, the start-up update check and the ES-module bundle off) and fails when the start changes `git status` beyond `.ratchets/clean-tree.json`, which is empty. Procedure and limits: project-scaffolding's `docs/ratchets/machine/clean-tree-ratchet.md`.
+
 ## Personal data ratchet
 
 The personal-data ratchet reads every tracked text file except `LICENSE` (it names the copyright holder on purpose) and fails when a file's count for a rule rises above `.ratchets/personal-data.json`: an absolute local path, a personal email address, the owner's GitHub handle used as a value, or a word from the machine-local term list. Existing hits are baselined, not fixed, and the counts only shrink; lower them with `fleet_ratchets.personal_data_ratchet --update-baseline` on a machine that holds the term list. A finding is reported as file, line and rule, never the matched text. The term list (`~/.config/personal-data/terms.toml`, or the file `PERSONAL_DATA_TERMS` names) is never committed or printed; without it the term rules are unknown and the stage is NOT CONFIRMED. It reads the whole tree, so it is never path-routed. Mechanism and limits: project-scaffolding's `docs/ratchets/safety/personal-data-ratchet.md`.

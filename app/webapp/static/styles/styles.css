@@ -602,42 +602,20 @@ hr { border: none; border-top: 1px solid var(--line-muted); margin: 14px 0; }
 .voice-play .icon { width: var(--icon-inline); height: var(--icon-inline); }
 .voice-play:active { opacity: 0.7; }
 
-/* On-demand summarize control: a small pill under a long message, with
-   the returned summary in a muted block beneath it. */
+/* On-demand summarize control under a long message, with the returned summary
+   in a muted block beneath it. The stacked margins keep the buttons' 44px tap
+   targets from overlapping. */
 .msg-summary-wrap { margin-top: 6px; }
-.summarize-action, .task-export-action {
-  display: inline-block; min-height: 44px; padding: 0 12px;
-  font-size: var(--font-caption); font-weight: 600; line-height: 1.2;
-  font-family: inherit; cursor: pointer;
-  color: var(--ink); background: var(--card-off);
-  border: 1px solid var(--line); border-radius: var(--radius-md);
-}
-.summarize-action:active, .task-export-action:active { opacity: 0.7; }
-.summarize-action:disabled, .task-export-action:disabled {
-  color: var(--muted); background: var(--card-off);
-  border-color: var(--line); cursor: default;
-}
 .msg-summary {
   margin-top: 6px; padding: 8px 10px;
   white-space: pre-wrap; word-break: break-word;
   font-size: var(--font-label); color: var(--muted);
   background: var(--card-off); border-radius: var(--radius-md);
 }
-.summary-speech-action {
-  display: block; min-height: 44px; margin-top: 8px; padding: 0 12px;
-  font: 600 var(--font-caption)/1.2 var(--font); cursor: pointer;
-  color: var(--muted); background: transparent;
-  border: 1px solid var(--line); border-radius: var(--radius-md);
-}
-.summary-speech-action[aria-pressed="true"] {
-  color: var(--accent); border-color: var(--accent-border-soft);
-  background: var(--accent-soft);
-}
-.summary-speech-action:active { opacity: 0.7; }
+.msg-summary > .button-surface { display: block; margin-top: 8px; }
 
-/* Send-to-Task-OS control: same pill styling as Summarize, its own
-   wrapper so the two sit stacked with consistent spacing. */
-.msg-task-export-wrap { margin-top: 6px; }
+/* Send-to-Task-OS control: its own wrapper, spaced from Summarize above it. */
+.msg-task-export-wrap { margin-top: 10px; }
 
 /* Phone access: the rule's sentence is a whole line of advice, so it wraps instead of ellipsizing. */
 #remoteAccessRow .settings-row-hint { white-space: normal; }

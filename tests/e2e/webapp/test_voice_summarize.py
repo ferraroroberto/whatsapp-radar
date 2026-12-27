@@ -100,7 +100,7 @@ def test_summarize_long_message_then_play_it_aloud(page: Page, base_url: str) ->
     _open_class_4a_history(page, base_url)
 
     # The long message carries a Summarize control; the short ones do not.
-    actions = page.locator(".summarize-action")
+    actions = page.locator('[data-track="chats.summarize"]')
     expect(actions.first).to_be_visible()
     assert actions.count() == 1
 
@@ -110,7 +110,7 @@ def test_summarize_long_message_then_play_it_aloud(page: Page, base_url: str) ->
     expect(summary).to_contain_text("Send the signed form and 12 euros by Thursday.")
     surface(page, "inbox.summary")
 
-    speak = page.locator(".summary-speech-action")
+    speak = page.locator('[data-track="chats.summary-speak"]')
     expect(speak).to_be_visible()
     speak.click()
     page.wait_for_function("window.__audioLog && window.__audioLog.started >= 2")

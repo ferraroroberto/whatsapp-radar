@@ -417,7 +417,7 @@ function summarizeControl(id, existingSummary) {
   const btn = document.createElement('button');
   btn.dataset.track = 'chats.summarize';
   btn.type = 'button';
-  btn.className = 'summarize-action';
+  btn.className = 'button-surface';
   const out = document.createElement('div');
   out.className = 'msg-summary';
   const summaryText = document.createElement('div');
@@ -425,7 +425,7 @@ function summarizeControl(id, existingSummary) {
   const speak = document.createElement('button');
   speak.dataset.track = 'chats.summary-speak';
   speak.type = 'button';
-  speak.className = 'summary-speech-action';
+  speak.className = 'button-surface';
   speak.textContent = 'Play summary aloud';
   speak.setAttribute('aria-pressed', 'false');
   function speaking(on) {
@@ -492,9 +492,7 @@ function taskExportControl(id, existingExportedAt) {
   const btn = document.createElement('button');
   btn.dataset.track = 'chats.task-export';
   btn.type = 'button';
-  // Distinct class from Summarize's (same visual styling, shared in CSS) so
-  // e2e/UI locators that target one control never pick up the other.
-  btn.className = 'task-export-action';
+  btn.className = 'button-surface';
   let exported = existingExportedAt || null;
   let busy = false;
   function render() {

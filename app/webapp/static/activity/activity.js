@@ -693,38 +693,21 @@ function filteredReason(item) {
   return verdict.priority ? `${reason} · ${verdict.priority} priority` : reason;
 }
 
+// One filtered-out decision (vendored action-row). Source and time lead the
+// context line so the two-line clamp only ever cuts the reason.
 function filteredListItem(item) {
-  const li = document.createElement('li');
-  li.className = 'audit-filtered-row';
-
-  const button = document.createElement('button');
-  button.dataset.track = 'activity.open-filtered-run';
-  button.type = 'button';
-  button.className = 'audit-filtered-main';
-  button.setAttribute('aria-label', `Open run ${item.run_id} for ${item.display_name}`);
-
-  const top = document.createElement('span');
-  top.className = 'audit-filtered-top';
-  const name = document.createElement('strong');
-  name.className = 'audit-filtered-name';
-  name.textContent = item.display_name;
-  const source = document.createElement('span');
-  source.className = 'source-badge';
-  source.textContent = item.source === 'gmail' ? 'Gmail' : 'WhatsApp';
-  const when = document.createElement('span');
-  when.className = 'audit-filtered-when muted small';
-  when.textContent = fmtLocalDateTime(item.created_at);
-  top.append(name, source, when);
-
-  const reason = document.createElement('span');
-  reason.className = 'audit-filtered-reason muted small';
-  reason.textContent = filteredReason(item);
-  button.append(top, reason);
-  button.addEventListener('click', function () {
-    els.filteredSheet.close();
-    openRun({ dbId: item.run_id });
+  const source = item.source === 'gmail' ? 'Gmail' : 'WhatsApp';
+  const { li, main } = actionRow({
+    liClass: 'audit-filtered-row',
+    title: item.display_name,
+    meta: `${source} · ${fmtLocalDateTime(item.created_at)} · ${filteredReason(item)}`,
+    onClick: function () {
+      els.filteredSheet.close();
+      openRun({ dbId: item.run_id });
+    },
   });
-  li.appendChild(button);
+  main.dataset.track = 'activity.open-filtered-run';
+  main.setAttribute('aria-label', `Open run ${item.run_id} for ${item.display_name}`);
   return li;
 }
 

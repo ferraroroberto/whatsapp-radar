@@ -58,6 +58,7 @@ from src.models import StoredMessage
 from src.no_window import NO_WINDOW
 from src.pooled_http import SESSION as POOLED_SESSION
 from src.runs.progress import Progress, emit
+from src.safe_files.safe_paths import PathRefused, path_inside
 
 logger = logging.getLogger(__name__)
 
@@ -290,8 +291,8 @@ def _delete_audio(buffer_dir: Path, media_path: str | None) -> None:
     if not media_path:
         return
     try:
-        (buffer_dir / media_path).unlink(missing_ok=True)
-    except OSError as exc:
+        path_inside(buffer_dir, media_path).unlink(missing_ok=True)
+    except (OSError, PathRefused) as exc:
         logger.warning("⚠️ could not delete audio %s: %s", media_path, exc)
 
 

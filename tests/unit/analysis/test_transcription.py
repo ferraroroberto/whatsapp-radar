@@ -885,3 +885,14 @@ def test_only_pending_and_failed_notes_are_awaiting_a_transcript() -> None:
 
     assert {s for s in TRANSCRIPTION_STATUSES if awaiting_transcript(s)} == {"pending", "failed"}
     assert awaiting_transcript(None) is False
+
+
+def test_only_audio_inside_the_buffer_is_deleted(tmp_path: Path) -> None:
+    buffer = tmp_path / "buffer"
+    (buffer / "chat").mkdir(parents=True)
+    inside, outside = buffer / "chat" / "note.ogg", tmp_path / "keep.ogg"
+    inside.write_bytes(b"x")
+    outside.write_bytes(b"x")
+    tr._delete_audio(buffer, "chat/note.ogg")
+    tr._delete_audio(buffer, "../keep.ogg")
+    assert not inside.exists() and outside.exists()

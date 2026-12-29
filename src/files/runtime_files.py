@@ -47,6 +47,7 @@ def make_dirs(path: PathLike, *, parents: bool = True, exist_ok: bool = True) ->
     """Create the folder ``path``; refuses a path under a code folder."""
     target = checked(path)
     # runtime-write-exempt: caller-named folder; checked() raises under a code folder
+    # security-exempt: the app's own configured folder; checked() above refuses a code folder
     target.mkdir(parents=parents, exist_ok=exist_ok)
     return target
 
@@ -68,6 +69,7 @@ def copy_file(src: PathLike, dst: PathLike) -> Path:
     """Copy ``src`` to ``dst`` keeping its metadata; refuses a destination under a code folder."""
     target = checked(dst)
     # runtime-write-exempt: caller-named destination; checked() raises under a code folder
+    # security-exempt: the app's own configured folder; checked() above refuses a code folder
     shutil.copy2(src, target)
     return target
 

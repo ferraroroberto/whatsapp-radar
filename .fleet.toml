@@ -86,6 +86,54 @@ unit         = ["tests", "--ignore=tests/e2e"]
 e2e          = ["tests/e2e", "--e2e-autoboot"]
 views        = ["/"]
 
+# The gate on another machine (project-scaffolding docs/testing/remote-gate-hosts.md): this repo's gate
+# without PowerShell, whole suites whatever the diff. A `not_run` ratchet runs on the PC after the host's pass.
+# fleet-config sends no gate whose enabled ratchet is in neither list.
+[ci.remote_gate]
+python       = "3.14"
+requirements = ["requirements.txt", "requirements-dev.txt"]
+browsers     = ["chromium", "webkit"]
+timeout_s    = 1500
+commands     = [
+    ["cp", "config/webapp_config.sample.json", "config/webapp_config.json"],
+    ["python", "-m", "compileall", "-q", "app", "src", "tests", "scripts"],
+    ["python", "-m", "ruff", "check", "."],
+    ["python", "-m", "mypy", "--platform", "win32", "src", "app"],
+    ["python", "-m", "fleet_ratchets.static_ratchet"],
+    ["python", "-m", "fleet_ratchets.docs_ratchet"],
+    ["python", "-m", "fleet_ratchets.comment_ratchet"],
+    ["python", "-m", "fleet_ratchets.structure_ratchet"],
+    ["python", "-m", "fleet_ratchets.instruction_ratchet"],
+    ["python", "-m", "fleet_ratchets.doc_refs_ratchet"],
+    ["python", "-m", "fleet_ratchets.dead_code_ratchet"],
+    ["python", "-m", "fleet_ratchets.conventions_ratchet"],
+    ["python", "-m", "fleet_ratchets.runtime_write_ratchet"],
+    ["python", "-m", "fleet_ratchets.usage_track_ratchet"],
+    ["python", "-m", "fleet_ratchets.ux_surface_ratchet"],
+    ["python", "-m", "fleet_ratchets.request_budget_ratchet"],
+    ["python", "-m", "fleet_ratchets.windows_only_ratchet"],
+    ["python", "-m", "fleet_ratchets.probe_fake_ratchet"],
+    ["python", "-m", "fleet_ratchets.glossary_ratchet"],
+    ["python", "-m", "fleet_ratchets.port_host_ratchet"],
+    ["python", "-m", "fleet_ratchets.clean_tree_ratchet"],
+    ["bash", "-c", "python -m fleet_ratchets.runtime_write_ratchet --snapshot $TMPDIR/runtime-write.json"],
+    [
+        "python", "-m", "pytest", "--ignore=tests/e2e", "-m", "not windows_only", "-o", "faulthandler_timeout=120", "-o",
+        "faulthandler_exit_on_timeout=true",
+    ],
+    [
+        "python", "-m", "pytest", "tests/e2e", "--e2e-autoboot", "-m", "not windows_only", "--deselect",
+        "tests/e2e/webapp/test_helper_cwd_isolation.py::test_no_playwright_process_roots_in_this_checkout",
+    ],
+    ["bash", "-c", "WR_E2E_AUTOBOOT=1 python scripts/tools/webkit_budget_check.py"],
+    ["bash", "-c", "python -m fleet_ratchets.runtime_write_ratchet --probe $TMPDIR/runtime-write.json"],
+]
+not_run      = [
+    "fleet_ratchets.personal_data_ratchet: its list of private terms never leaves the PC",
+    "fleet_ratchets.design_lint_ratchet: its linter and the design spec are in fleet-config, which a host does not have",
+    "fleet_ratchets.security_ratchet: its scanners are not on a host by default",
+]
+
 # [static_ratchet] -- the scaffold's baseline-and-ratchet static analysis. The gate
 # (scripts/verify-before-ship.ps1) runs fleet_ratchets.static_ratchet, which fails on a
 # duplicate block (jscpd via npx, Python and JS), an unused import/variable (ruff

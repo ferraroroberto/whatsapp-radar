@@ -73,7 +73,7 @@ def test_build_task_payload_shape() -> None:
     payload = task_os_client.build_task_payload(CONTEXT)
     assert payload["title"] == CONTEXT.text
     assert payload["external_id"] == "wa-1"
-    assert payload["actor"] == "whatsapp-radar"
+    assert payload["actor"] == "whatsapp-radar"  # term-app-exempt: this app's fixed identifier
     assert "description" in payload
 
 

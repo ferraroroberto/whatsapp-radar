@@ -223,6 +223,7 @@ class WebappManager:
         # through _wait_until_ready so a serialized caller sees a bound port.
         # cross_process_lock fails open (Windows mutex glitch / non-Windows), so
         # it never blocks startup. Vendored byte-identical from the scaffold.
+        # term-app-exempt: this app's fixed identifier; probe-fake-exempt: only this comment added
         with cross_process_lock(rf"Global\whatsapp-radar-webapp-start-{self.config.port}"):
             current = self.status()
             if current.running and current.ownership == OWNERSHIP_OURS:

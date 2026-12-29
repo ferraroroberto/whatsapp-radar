@@ -147,7 +147,7 @@ export async function killRun(kind, runId) {
 
 // ----------------------------------------------------------- polling + render
 
-// Connection liveness (home-automation's Internet-tile pattern): a bold status
+// Connection liveness (the home app's Internet-tile pattern): a bold status
 // word — Online / Offline / Connecting / Needs QR — instead of a dot. When the
 // source is down, the card below grows a one-tap relaunch and — if a fresh QR
 // is needed — the pairing image, so the connection can be recovered from a

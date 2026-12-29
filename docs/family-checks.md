@@ -326,17 +326,17 @@ Pre-delete backups land in `data/calendar_backups/<YYYY-MM-DD>/`, inside the alr
 
 ## Live phone location (presence)
 
-When the `presence` block is enabled (`config/default.json` / `WR_PRESENCE_ENABLED`), the traffic check reads the responsible parent's live position from [home-automation](../../home-automation)'s read-only presence API — `GET http://127.0.0.1:8447/api/presence` (loopback bypasses its bearer token), `POST /api/presence/refresh` to force a fresh Find My locate.
+When the `presence` block is enabled (`config/default.json` / `WR_PRESENCE_ENABLED`), the traffic check reads the responsible parent's live position from [home-automation](../../home-automation)'s read-only presence API — `GET http://127.0.0.1:8447/api/presence` (loopback bypasses its bearer token), `POST /api/presence/refresh` to force a fresh Find My locate. <!-- term-app-exempt: the sister repo this app reads from -->
 
-Freshness is derived **client-side from `last_seen`**, never from the API's own `stale` flag, which is hard-coded `false` for iCloud entities. A fix newer than `max_age_min` (5 min) is used as-is; a stale one triggers one bounded refresh + re-read; anything else — feature off, home-automation down, person not tracked, no usable fix — falls back cleanly to calendar inference.
+Freshness is derived **client-side from `last_seen`**, never from the API's own `stale` flag, which is hard-coded `false` for iCloud entities. A fix newer than `max_age_min` (5 min) is used as-is; a stale one triggers one bounded refresh + re-read; anything else — feature off, home-automation down, person not tracked, no usable fix — falls back cleanly to calendar inference. <!-- term-app-exempt: the sister repo this app reads from -->
 
-Presence is **disabled by default**, and the family checks work with no home-automation running at all. Person resolution matches the whatsapp-radar person key against each entity's display name / role; `presence.person_aliases` adds role hits like `dad` / `mom`.
+Presence is **disabled by default**, and the family checks work with no home-automation running at all. Person resolution matches the whatsapp-radar person key against each entity's display name / role; `presence.person_aliases` adds role hits like `dad` / `mom`. <!-- term-app-exempt: the sister repo this app reads from -->
 
 **Privacy:** raw coordinates are used only to build the one outbound Routes request. They are never written to the DB, run traces, or logs — only derived values (freshness age, distance, ETA minutes).
 
 ### Presence over HTTPS
 
-home-automation may serve `:8447` with its Tailscale certificate (HTTPS-only). Two deployment shapes work:
+home-automation may serve `:8447` with its Tailscale certificate (HTTPS-only). Two deployment shapes work: <!-- term-app-exempt: the sister repo this app reads from -->
 
 - `presence.base_url = https://<host>.ts.net:8447` — verifies fully, but requires that host's bearer token, since the loopback auth bypass no longer applies.
 - `https://127.0.0.1:8447` with `presence.verify_tls = false` — the cert's `ts.net` hostname can never match an IP literal, and the relaxation is safe only because the loopback hop never leaves the machine.

@@ -7,9 +7,9 @@
 #
 # One-time setup:
 #   1. cloudflared tunnel login
-#   2. cloudflared tunnel create whatsapp-radar
+#   2. cloudflared tunnel create <tunnel-name>
 #      → prints a UUID and writes credentials to ~/.cloudflared/<UUID>.json
-#   3. cloudflared tunnel route dns whatsapp-radar radar.<your-domain>
+#   3. cloudflared tunnel route dns <tunnel-name> radar.<your-domain>
 #   4. Copy this file to webapp/cloudflared.yml and edit `tunnel:` + `hostname:`
 #   5. scripts\webapp_tunnel_named.bat (or just tray.bat — the tray adopts the same config)
 

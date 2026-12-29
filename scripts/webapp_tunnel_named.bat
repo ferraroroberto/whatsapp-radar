@@ -8,8 +8,8 @@ REM  webapp\cloudflared.yml so the public URL stays the same every launch.
 REM
 REM  One-time setup (run from this directory):
 REM    cloudflared tunnel login
-REM    cloudflared tunnel create whatsapp-radar
-REM    cloudflared tunnel route dns whatsapp-radar radar.your-domain.example
+REM    cloudflared tunnel create <tunnel-name>
+REM    cloudflared tunnel route dns <tunnel-name> radar.your-domain.example
 REM    copy config\cloudflared.sample.yml webapp\cloudflared.yml
 REM    REM ...then edit webapp\cloudflared.yml and fill in your UUID + hostname
 REM

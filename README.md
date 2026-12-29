@@ -23,7 +23,7 @@ This repository is intentionally public-safe. It must not contain real WhatsApp 
 
 ## Architecture
 
-WhatsApp Radar is a standalone local service, integrated with the home-automation fleet:
+WhatsApp Radar is a standalone local service, integrated with the home-automation fleet: <!-- term-app-exempt: the sister repo this app reads from -->
 
 - A WhatsApp linked-device connector (read-only Node/Baileys sidecar + Python reader) owns pairing, chat discovery, message ingestion, and reconnect handling. The vendored `src/google_oauth/` clients own the other Google sources: optional Gmail reading, Calendar reading, and the app's own events.
 - A local SQLite store owns chat/sender metadata, messages, review cursors, analysis results, run traces, and notification history.
@@ -106,7 +106,7 @@ Two deterministic scheduled checks plus one opt-in calendar-write feature, livin
 
 Both checks are independently toggleable — from the **Family** tab (its *Calendar sync* and *Traffic checks* switches), or `WR_FAMILY_ENABLED` / `WR_TRAFFIC_ENABLED`. Everything household-identifying — home address, calendar ids, the responsibility pattern, childcare windows, the Routes API key — lives only in the gitignored `config/local.json`; `config/default.json` is the committed schema. Provisioning (Calendar OAuth + the Routes key) is in [`docs/calendar-bootstrap.md`](docs/calendar-bootstrap.md).
 
-Optionally, the traffic check reads the responsible parent's **live phone position** from [home-automation](../home-automation)'s read-only presence API instead of inferring an origin from the calendar. It is disabled by default and the checks work with no home-automation running. Raw coordinates never reach the DB, run traces, or logs.
+Optionally, the traffic check reads the responsible parent's **live phone position** from [home-automation](../home-automation)'s read-only presence API instead of inferring an origin from the calendar. It is disabled by default and the checks work with no home-automation running. Raw coordinates never reach the DB, run traces, or logs. <!-- term-app-exempt: the sister repo this app reads from -->
 
 **[`docs/family-checks.md`](docs/family-checks.md) is the full reference** — every alert and how it is anchored in time, the priced/unpriced coverage split, all three config tables, travel-block planning and deletion safety, the presence integration, and the step-by-step rollout runbook for turning travel blocks on (and undoing it).
 

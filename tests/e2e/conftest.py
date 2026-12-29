@@ -450,7 +450,7 @@ def _neutral_driver_cwd() -> Iterator[str]:
     Everything Playwright spawns inherits a working directory: the Node driver
     takes pytest's (`playwright/_impl/_transport.py` passes no `cwd`), each
     browser takes the driver's, each helper takes the browser's. A run inside
-    `whatsapp-radar-wt-<N>` therefore roots the whole tree in the worktree it
+    `<repo>-wt-<N>` therefore roots the whole tree in the worktree it
     is expected to delete afterwards, and a helper wedged inside termination
     pins that directory for good. Spawning from `%TEMP%` makes a wedge pin a
     directory nobody wants to delete.

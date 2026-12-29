@@ -1,11 +1,11 @@
-"""Live phone-location lookup via home-automation's presence API.
+"""Live phone-location lookup via the home app's presence API.
 
-Read-only cross-repo dependency: this package asks home-automation "where is the
+Read-only cross-repo dependency: this package asks the home app "where is the
 responsible parent right now" so the family traffic check can route from the
 person's actual phone position instead of guessing the origin from calendar text.
 The one seam is :func:`src.presence.client.get_location`; everything it returns is
 a typed result (a fresh location, or an explicit "unavailable" reason) so callers
-degrade cleanly to the calendar-inference fallback when home-automation is down.
+degrade cleanly to the calendar-inference fallback when the home app is down.
 
 Privacy: raw coordinates never leave in-memory transient use (they feed one
 outbound Routes request and nothing else). Persisted values are derived only —

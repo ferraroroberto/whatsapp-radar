@@ -76,7 +76,7 @@ def test_skip_leave_now_for_train_round_trips(
 
 
 _FULL_WEEK = {
-    "Mon": "roberto", "Tue": "ana", "Wed": "", "Thu": "roberto",
+    "Mon": "leo", "Tue": "ana", "Wed": "", "Thu": "leo",
     "Fri": "ana", "Sat": "", "Sun": "",
 }
 
@@ -91,7 +91,7 @@ def test_responsible_by_weekday_complete_saves(
     # Persisted with canonical lowercase 3-letter keys — matches the existing
     # config/local.json convention so a deep-merge never orphans a mismatched key.
     assert saved["family"]["responsible_by_weekday"] == {
-        "mon": "roberto", "tue": "ana", "wed": "", "thu": "roberto",
+        "mon": "leo", "tue": "ana", "wed": "", "thu": "leo",
         "fri": "ana", "sat": "", "sun": "",
     }
 
@@ -114,7 +114,7 @@ def test_responsible_by_weekday_unknown_key_rejected(
 ) -> None:
     _patched_save(monkeypatch)
     bad = dict(_FULL_WEEK)
-    bad["Someday"] = "roberto"
+    bad["Someday"] = "leo"
     with _client(tmp_path / "x.sqlite3") as client:
         res = client.post("/api/family", json={"responsible_by_weekday": bad})
     assert res.status_code == 400

@@ -42,7 +42,7 @@ def _event(
     summary: str, *, location: str, start: datetime, end: datetime, eid: str
 ) -> CalendarEvent:
     return CalendarEvent(
-        event_id=eid, calendar_id="roberto@x", summary=summary, location=location,
+        event_id=eid, calendar_id="leo@x", summary=summary, location=location,
         description="", start=start, end=end, all_day=False, video_link=None,
         status="confirmed",
     )
@@ -101,7 +101,7 @@ def harness(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     return state
 
 
-def _fresh_location(person: str = "roberto") -> PresenceLocation:
+def _fresh_location(person: str = "leo") -> PresenceLocation:
     return PresenceLocation(
         person=person, latitude=LAT, longitude=LON, at_home=False,
         distance_from_home_km=3.2, age_min=2.0, refreshed=False,
@@ -110,7 +110,7 @@ def _fresh_location(person: str = "roberto") -> PresenceLocation:
 
 def _single_office_leg(state: dict[str, Any]) -> None:
     state["events"] = {
-        "roberto": [
+        "leo": [
             _event("Office", location=WORK,
                    start=NOW + timedelta(minutes=30), end=NOW + timedelta(hours=2), eid="a")
         ]
@@ -138,7 +138,7 @@ def test_fallback_to_calendar_inference_when_unavailable(
     _single_office_leg(harness)
     monkeypatch.setattr(
         traffic_check, "get_location",
-        lambda *a, **kw: PresenceUnavailable("roberto", "transport_error"),
+        lambda *a, **kw: PresenceUnavailable("leo", "transport_error"),
     )
     payload = traffic_check.run_traffic_check(_config(), now=NOW, dry_run=True)
 
@@ -169,7 +169,7 @@ def test_back_to_back_infeasible_is_flagged_and_alerts(
     # running at `now`, so the hop's departure anchor (#270) is in the future and
     # the leg is actually priced.
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Office", location=WORK,
                    start=NOW - timedelta(hours=1), end=NOW + timedelta(minutes=20), eid="a"),
             _event("Lunch", location=LUNCH,
@@ -180,7 +180,7 @@ def test_back_to_back_infeasible_is_flagged_and_alerts(
     # Presence off so the calendar-chained origin (and its gap) is what's judged.
     monkeypatch.setattr(
         traffic_check, "get_location",
-        lambda *a, **kw: PresenceUnavailable("roberto", "disabled"),
+        lambda *a, **kw: PresenceUnavailable("leo", "disabled"),
     )
     payload = traffic_check.run_traffic_check(
         _config(presence_enabled=False), now=NOW, dry_run=False, run_id=17
@@ -203,7 +203,7 @@ def test_feasible_leg_does_not_alert(
     harness: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Office", location=WORK,
                    start=NOW - timedelta(hours=1), end=NOW + timedelta(minutes=20), eid="a"),
             _event("Lunch", location=LUNCH,
@@ -213,7 +213,7 @@ def test_feasible_leg_does_not_alert(
     harness["route"] = RouteResult(normal_s=600, traffic_s=600)  # 10 min drive, 40 min gap
     monkeypatch.setattr(
         traffic_check, "get_location",
-        lambda *a, **kw: PresenceUnavailable("roberto", "disabled"),
+        lambda *a, **kw: PresenceUnavailable("leo", "disabled"),
     )
     payload = traffic_check.run_traffic_check(
         _config(presence_enabled=False), now=NOW, dry_run=False
@@ -233,7 +233,7 @@ def test_failed_delay_alert_is_not_recorded_as_sent(
     harness["send_result"] = (status, "telegram unreachable")
     monkeypatch.setattr(
         traffic_check, "get_location",
-        lambda *a, **kw: PresenceUnavailable("roberto", "disabled"),
+        lambda *a, **kw: PresenceUnavailable("leo", "disabled"),
     )
     payload = traffic_check.run_traffic_check(
         _config(presence_enabled=False), now=NOW, dry_run=False
@@ -270,7 +270,7 @@ def test_live_presence_origin_is_not_feasibility_judged(
 ) -> None:
     # A live fix has no fixed departure moment, so a chained gap must not apply.
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Office", location=WORK,
                    start=NOW - timedelta(hours=1), end=NOW, eid="a"),
             _event("Lunch", location=LUNCH,
@@ -306,11 +306,11 @@ def test_leave_now_alerts_on_live_fix_at_departure_moment(
 def test_leave_now_merges_when_two_people_share_identical_event_text(
     harness: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Both roberto and ana are live-tracked, overdue for the same shared event,
+    # Both leo and ana are live-tracked, overdue for the same shared event,
     # with the same resulting text (#213) — one combined Telegram message, not
     # two redundant ones.
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Movento", location=WORK,
                    start=NOW + timedelta(minutes=30), end=NOW + timedelta(hours=2), eid="a")
         ],
@@ -326,7 +326,7 @@ def test_leave_now_merges_when_two_people_share_identical_event_text(
                         lambda key, **kw: recorded.append(key))
     payload = traffic_check.run_traffic_check(_config(), now=NOW, dry_run=False)
 
-    assert harness["sent"] == ['🚗 Leave now — roberto and ana: “Movento”. '
+    assert harness["sent"] == ['🚗 Leave now — leo and ana: “Movento”. '
                                 'Drive is ~50 min with traffic; it starts at 09:30.']
     assert payload["alerts"] == 1
     entries = [e for e in payload["checked"] if e["leave_now_alerted"]]
@@ -334,7 +334,7 @@ def test_leave_now_merges_when_two_people_share_identical_event_text(
     # Each person's own dedup key is still recorded so a later run doesn't
     # re-fire for either of them individually.
     assert sorted(recorded) == sorted([
-        "ana::movento::leave-now", "roberto::movento::leave-now",
+        "ana::movento::leave-now", "leo::movento::leave-now",
     ])
 
 
@@ -344,7 +344,7 @@ def test_leave_now_not_merged_when_event_start_differs(
     # Same event name and live drive time, but different start times ⇒ the
     # resulting text actually differs ("starts at HH:MM"), so no merge.
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Movento", location=WORK,
                    start=NOW + timedelta(minutes=30), end=NOW + timedelta(hours=2), eid="a")
         ],
@@ -359,7 +359,7 @@ def test_leave_now_not_merged_when_event_start_differs(
 
     assert len(harness["sent"]) == 2 and payload["alerts"] == 2
     assert not any(" and " in t for t in harness["sent"])
-    assert any("roberto" in t for t in harness["sent"])
+    assert any("leo" in t for t in harness["sent"])
     assert any("ana" in t for t in harness["sent"])
 
 
@@ -387,7 +387,7 @@ def test_leave_now_never_on_calendar_inference_origin(
     harness["route"] = RouteResult(normal_s=1200, traffic_s=1200)  # 20 min
     monkeypatch.setattr(
         traffic_check, "get_location",
-        lambda *a, **kw: PresenceUnavailable("roberto", "disabled"),
+        lambda *a, **kw: PresenceUnavailable("leo", "disabled"),
     )
     payload = traffic_check.run_traffic_check(
         _config(presence_enabled=False), now=NOW, dry_run=False
@@ -430,7 +430,7 @@ def test_leave_now_suppressed_when_key_already_recent(
     _single_office_leg(harness)
     harness["route"] = RouteResult(normal_s=3000, traffic_s=3000)  # 50 min ⇒ overdue
     monkeypatch.setattr(traffic_check, "get_location", lambda *a, **kw: _fresh_location())
-    leave_key = rules.leave_now_dedup_key("roberto", "Office")
+    leave_key = rules.leave_now_dedup_key("leo", "Office")
     monkeypatch.setattr(traffic_check.dedup, "recent_keys", lambda *a, **kw: {leave_key})
     payload = traffic_check.run_traffic_check(_config(), now=NOW, dry_run=False)
 
@@ -441,7 +441,7 @@ def test_leave_now_suppressed_when_key_already_recent(
 def _train_office_leg(state: dict[str, Any]) -> None:
     """The daily office run, titled as taken by train (#227)."""
     state["events"] = {
-        "roberto": [
+        "leo": [
             _event("Trabajo desde la oficina (en tren)", location=WORK,
                    start=NOW + timedelta(minutes=30), end=NOW + timedelta(hours=2), eid="a")
         ]
@@ -540,7 +540,7 @@ def _shared_event_for_both(state: dict[str, Any]) -> None:
         end=NOW + timedelta(hours=2),
     )
     state["events"] = {
-        "roberto": [_event("Medical checkup", eid="a", **event)],
+        "leo": [_event("Medical checkup", eid="a", **event)],
         "ana": [_event("Medical checkup", eid="b", **event)],
     }
 
@@ -550,12 +550,12 @@ def test_leave_now_merges_people_with_different_etas(
 ) -> None:
     """Two people, one event, different per-person ETAs -> ONE message.
 
-    Reproduces the reported pair: roberto "~1 min" and ana "~0 min" for the
+    Reproduces the reported pair: leo "~1 min" and ana "~0 min" for the
     same 09:00 appointment produced two messages a minute apart, because the
     #213 merge keyed on the ETA - a per-person value.
     """
     _shared_event_for_both(harness)
-    etas = iter([RouteResult(normal_s=60, traffic_s=60),    # roberto ~1 min
+    etas = iter([RouteResult(normal_s=60, traffic_s=60),    # leo ~1 min
                  RouteResult(normal_s=0, traffic_s=0)])     # ana      ~0 min
 
     def per_person_route(origin: str, destination: str, **kw: Any) -> RouteResult:
@@ -572,7 +572,7 @@ def test_leave_now_merges_people_with_different_etas(
 
     leave_now = [t for t in harness["sent"] if "Leave now" in t]
     assert len(leave_now) == 1, harness["sent"]
-    assert "roberto" in leave_now[0] and "ana" in leave_now[0]
+    assert "leo" in leave_now[0] and "ana" in leave_now[0]
     # The larger ETA wins - the nudge has to be right for whoever is furthest out.
     assert "~1 min" in leave_now[0]
     assert payload["alerts"] == 1
@@ -589,7 +589,7 @@ def test_tight_schedule_skipped_for_train_titled_commute(
     """
     start = NOW + timedelta(minutes=30)
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Reunion cliente", location=LUNCH, eid="a",
                    start=NOW - timedelta(hours=1), end=start),
             _event("Trabajo en la oficina (en tren)", location=WORK, eid="b",
@@ -613,7 +613,7 @@ def test_tight_schedule_still_fires_for_a_normal_drive(
     """The exemption must be scoped to train-titled events only."""
     start = NOW + timedelta(minutes=30)
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Reunion cliente", location=LUNCH, eid="a",
                    start=NOW - timedelta(hours=1), end=start),
             _event("Trabajo en la oficina", location=WORK, eid="b",
@@ -706,7 +706,7 @@ def _record_wire(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 def _no_live_fix(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         traffic_check, "get_location",
-        lambda *a, **kw: PresenceUnavailable("roberto", "disabled"),
+        lambda *a, **kw: PresenceUnavailable("leo", "disabled"),
     )
 
 
@@ -735,7 +735,7 @@ def test_chained_leg_is_priced_as_a_departure_at_the_preceding_event_end(
 ) -> None:
     office_end = NOW + timedelta(minutes=20)
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Office", location=WORK,
                    start=NOW - timedelta(hours=1), end=office_end, eid="a"),
             _event("Lunch", location=LUNCH,
@@ -793,7 +793,7 @@ def test_a_leg_whose_own_event_has_started_is_its_own_state_and_costs_no_call(
     """
     harness["events"] = {
         # Starting this very instant: there is no departure left to price.
-        "roberto": [
+        "leo": [
             _event("Office", location=WORK, start=NOW, end=NOW + timedelta(hours=2), eid="a")
         ]
     }
@@ -826,7 +826,7 @@ def test_late_departure_still_prices_the_hop_and_still_warns(
     request can never carry a past timestamp.
     """
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Office", location=WORK,
                    start=NOW - timedelta(hours=4), end=NOW - timedelta(minutes=10), eid="a"),
             _event("Lunch", location=LUNCH,
@@ -860,7 +860,7 @@ def test_delay_alert_names_the_moment_it_was_priced_for(
     """"Now ~40 min" about a drive two hours out is the same lie in words."""
     start = NOW + timedelta(minutes=90)
     harness["events"] = {
-        "roberto": [
+        "leo": [
             _event("Office", location=WORK, start=start, end=start + timedelta(hours=2), eid="a")
         ]
     }

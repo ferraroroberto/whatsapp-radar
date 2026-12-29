@@ -56,5 +56,6 @@ def test_baseline_skips_out_of_order_backlog(ingested_conn: sqlite3.Connection) 
 def test_baseline_no_messages_is_noop(conn: sqlite3.Connection) -> None:
     from src.models import ChatRecord
 
+    # personal-email-exempt: an invented chat address, not an email
     chat_id = store.upsert_chat(conn, ChatRecord("empty@g.us", "Empty Group"))
     assert store.baseline_cursor(conn, chat_id) is False

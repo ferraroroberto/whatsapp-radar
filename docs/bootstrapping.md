@@ -4,7 +4,7 @@
 
 The short numbered path is [`start-here.md`](start-here.md). This is the complete cold-start runbook: take a fresh clone (or a brand-new machine) and bring the whole system online — a new WhatsApp linked device, a new Telegram bot, the admin PWA with phone access, and the App Launcher wiring. Follow it top to bottom and you end with a running radar delivering actionable digests to Telegram.
 
-> **Privacy first.** Everything you pair, ingest, and store stays on this machine: git-ignored paths (`auth/`, `data/`, `config/webapp_config.json`) plus the message database itself, which resolves outside the checkout to the fleet runtime-data root (`C:\sqlite\whatsapp-radar\` by default — see [quick-reference.md](quick-reference.md#where-state-lives)), and so is invisible to `git status` entirely. Never commit credentials, session state, chat names, phone numbers, or message exports. Run `git status --ignored` before any commit. The full rules live in [`CLAUDE.md`](../CLAUDE.md).
+> **Privacy first.** Everything you pair, ingest, and store stays on this machine: git-ignored paths (`auth/`, `data/`, `config/webapp_config.json`) plus the message database itself, which resolves outside the checkout to the fleet runtime-data root (`C:\sqlite\<app slug>\` by default — see [quick-reference.md](quick-reference.md#where-state-lives)), and so is invisible to `git status` entirely. Never commit credentials, session state, chat names, phone numbers, or message exports. Run `git status --ignored` before any commit. The full rules live in [`CLAUDE.md`](../CLAUDE.md).
 
 For day-to-day operation once this is done, see [`manual.md`](manual.md). For the connector's design and unofficial-library risk, see [`linked-device.md`](linked-device.md).
 
@@ -150,8 +150,8 @@ This path is **dormant until you wire it** — the tray stays Tailscale-only unt
 
 ```powershell
 cloudflared tunnel login
-cloudflared tunnel create whatsapp-radar          # prints a UUID, writes ~/.cloudflared/<UUID>.json
-cloudflared tunnel route dns whatsapp-radar radar.<your-domain>
+cloudflared tunnel create <tunnel-name>          # prints a UUID, writes ~/.cloudflared/<UUID>.json
+cloudflared tunnel route dns <tunnel-name> radar.<your-domain>
 copy config\cloudflared.sample.yml webapp\cloudflared.yml
 # then edit webapp\cloudflared.yml: fill in `tunnel:` (the UUID) and `hostname:`
 ```
@@ -164,7 +164,7 @@ WhatsApp Radar runs as part of the home stack through [App Launcher](../../app-l
 
 ### Jobs tab — scheduled digest, calendar sync, traffic check
 
-All three jobs are named with a `family-radar-` prefix — two of the three are family checks, not WhatsApp, so a `whatsapp-radar-*` name would be misleading. App Launcher's executor points every job at this repo's `scripts\launcher.py`, so it resolves this repo's own `.venv`, runs with `cwd` + `PYTHONPATH` set to the repo root, and invokes `…\whatsapp-radar\.venv\Scripts\python.exe scripts\launcher.py <command>` — no PYTHONPATH juggling needed.
+All three jobs are named with a `family-radar-` prefix — two of the three are family checks, not WhatsApp, so a `whatsapp-radar-*` name would be misleading. App Launcher's executor points every job at this repo's `scripts\launcher.py`, so it resolves this repo's own `.venv`, runs with `cwd` + `PYTHONPATH` set to the repo root, and invokes `…\whatsapp-radar\.venv\Scripts\python.exe scripts\launcher.py <command>` — no PYTHONPATH juggling needed. <!-- term-app-exempt: this app's fixed identifier -->
 
 From the Jobs tab's **+**, add:
 
@@ -180,8 +180,8 @@ A live `scan` self-heals the sidecar when the device is still paired and **abort
 
 From an **Apps-tab scan** for the bats, add two rows, both named *WhatsApp Radar*:
 
-- `whatsapp-radar-webapp` (`kind: webapp` → `scripts\webapp.bat`) — serves the PWA on `:8455`.
-- `whatsapp-radar-webapp-tunnel-named` (`kind: tunnel` → `scripts\webapp_tunnel_named.bat`) — the same PWA behind its persistent named Cloudflare URL (needs Step 6 wired first).
+- `whatsapp-radar-webapp` (`kind: webapp` → `scripts\webapp.bat`) — serves the PWA on `:8455`. <!-- term-app-exempt: this app's fixed identifier -->
+- `whatsapp-radar-webapp-tunnel-named` (`kind: tunnel` → `scripts\webapp_tunnel_named.bat`) — the same PWA behind its persistent named Cloudflare URL (needs Step 6 wired first). <!-- term-app-exempt: this app's fixed identifier -->
 
 Tapping either from the phone spawns the matching bat. For daily use prefer this repo's own `tray.bat` (adopt-or-spawn behind a tray icon); the Apps-tab rows are for launching from the phone when the tray isn't already up.
 

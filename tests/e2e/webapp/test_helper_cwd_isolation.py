@@ -3,7 +3,7 @@
 Windows refuses to delete a directory that is a live process's current working
 directory. Everything Playwright spawns inherits one — the Node driver from
 pytest, each browser from the driver, each helper from the browser — so a suite
-run from `whatsapp-radar-wt-<N>` used to leave that whole tree rooted in the
+run from `<repo>-wt-<N>` used to leave that whole tree rooted in the
 worktree. A `WebKitNetworkProcess` helper wedged inside termination then pinned
 the emptied worktree directory permanently.
 

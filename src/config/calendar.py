@@ -25,7 +25,7 @@ class CalendarAccount:
     """One household calendar and the person it belongs to."""
 
     calendar_id: str  # the calendar id (an email address)
-    person: str  # canonical person key, e.g. "roberto" / "ana"
+    person: str  # canonical person key, e.g. "leo" / "ana"
     label: str = ""  # optional display label
 
 

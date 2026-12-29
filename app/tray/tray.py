@@ -59,6 +59,7 @@ def _build_icon() -> object:
     """Lazy import Pillow so plain CLI use doesn't drag it in."""
     from PIL import Image
 
+    # term-app-exempt: this app's fixed identifier
     tray_ico = PROJECT_ROOT / "assets" / "tray" / "whatsapp-radar.ico"
     if tray_ico.exists():
         return Image.open(tray_ico)
@@ -312,9 +313,10 @@ def run_tray() -> int:
     # pre-check can let two near-simultaneous launches through, so the guarantee
     # must live in the process. Held for the tray's lifetime; the OS frees the
     # named mutex on exit. `instance` is intentionally kept referenced below.
+    # term-app-exempt: this app's fixed identifier
     instance = SingleInstance(r"Global\whatsapp-radar-tray")
     if not instance.acquired:
-        logger.info("ℹ️  Another whatsapp-radar tray is already running; exiting.")
+        logger.info("ℹ️  Another tray of this app is already running; exiting.")
         return 0
 
     wcfg = load_webapp_config()
@@ -390,6 +392,7 @@ def run_tray() -> int:
         MenuItem("🚪 Quit", quit_app),
     )
 
+    # term-app-exempt: this app's fixed identifier
     icon = pystray.Icon("whatsapp-radar", icon=_build_icon(), title="Family Radar", menu=menu)
     icon.run()
     if starter_error["exc"] is not None:

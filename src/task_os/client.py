@@ -24,7 +24,7 @@ from src.models import TaskExportContext
 
 # The `actor` task-os stores as a task's `created_by` — distinct from any human
 # team member so an exported task is clearly attributable to this integration.
-ACTOR = "whatsapp-radar"
+ACTOR = "whatsapp-radar"  # term-app-exempt: this app's fixed identifier
 
 # A task list row has limited width; keep the title to one line and fall back to
 # the full text in the description.

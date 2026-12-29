@@ -1,4 +1,4 @@
-"""Live phone-location lookup via home-automation's presence API."""
+"""Live phone-location lookup via the home app's presence API."""
 
 from __future__ import annotations
 
@@ -11,19 +11,19 @@ from src.config._shared import _as_bool
 
 @dataclass(frozen=True)
 class PresenceConfig:
-    """Live phone-location lookup via home-automation's presence API.
+    """Live phone-location lookup via the home app's presence API.
 
     Read-only cross-repo dependency: ``GET {base_url}/api/presence`` returns each
     tracked device's ``last_seen``/``latitude``/``longitude``/``at_home``, and
     ``POST {base_url}/api/presence/refresh`` forces a fresh Find My locate.
     Loopback callers bypass its bearer token. Disabled by default so the suite
-    stays fully offline and the family checks keep working with no home-automation
+    stays fully offline and the family checks keep working with no home app
     running (the calendar-inference chain is the documented fallback).
 
     Freshness is always derived client-side from ``last_seen`` — the API's own
     ``stale`` flag is hard-coded ``false`` for iCloud entities
-    and must never be trusted. ``person_aliases`` maps a whatsapp-radar person key
-    (e.g. ``"roberto"``) to extra names/roles the presence API might carry for the
+    and must never be trusted. ``person_aliases`` maps this app's person key
+    (e.g. ``"leo"``) to extra names/roles the presence API might carry for the
     same person (e.g. ``["dad"]``); the person key itself already matches the
     entity's display name, so aliases are only needed for role-based resolution.
     """
@@ -31,7 +31,7 @@ class PresenceConfig:
     enabled: bool = False
     base_url: str = "http://127.0.0.1:8447"
     # TLS certificate verification for an https base_url. Keep True except for
-    # the loopback deployment: home-automation serves :8447 with its Tailscale
+    # the loopback deployment: the home app serves :8447 with its Tailscale
     # certificate, whose ts.net hostname can never match ``127.0.0.1`` — and the
     # hostname-verified path (https://<host>.ts.net:8447) forfeits the loopback
     # auth bypass (401 without a bearer token). False is safe only because the

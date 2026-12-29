@@ -1,4 +1,4 @@
-%% docs/architecture.mmd — whatsapp-radar's own internal structure.
+%% docs/architecture.mmd — this repo's own internal structure.
 %% Hand-authored, not generated (unlike fleet-config's mechanically-aggregated
 %% fleet-wide `/system-map`) — this repo's own internal shape is semantic and
 %% can't be crawled the same way. Update this diagram in the same PR as any
@@ -147,7 +147,7 @@ flowchart TB
     PCLIENT["client.py — get_location: resolve person,\nderive freshness from last_seen (never trust 'stale'),\nrefresh when stale; typed result, coords never persisted"]
   end
   FTRAFFIC -->|live origin, fallback to calendar inference| PCLIENT
-  PCLIENT -->|GET /api/presence + POST /refresh| HOMEAUTO["home-automation presence API\n127.0.0.1:8447 (loopback bypasses bearer)"]
+  PCLIENT -->|GET /api/presence + POST /refresh| HOMEAUTO["home app presence API\n127.0.0.1:8447 (loopback bypasses bearer)"]
 
   subgraph taskos["src/task_os/ — Inbox export (#307, write-only)"]
     TOSCLIENT["client.py — export_message: POST one message\nas a task-os task; local task_exported_at is what\nprotects a retry (task-os#98 external_id not wired yet)"]

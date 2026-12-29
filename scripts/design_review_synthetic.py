@@ -1,6 +1,6 @@
 """Throwaway webapp for the design-review walk's synthetic run.
 
-``/design-review whatsapp-radar --synthetic`` (and ``measure --e2e``) runs this
+``/design-review <this app> --synthetic`` (and ``measure --e2e``) runs this
 (``[design.review.synthetic]`` in ``.fleet.toml``) with the repo's venv python,
 from the repo root. It boots the same disposable webapp the e2e autoboot does
 (``tests.e2e.conftest.disposable_env``): a free loopback port, a temp directory

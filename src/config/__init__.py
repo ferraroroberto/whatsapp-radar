@@ -164,6 +164,7 @@ def load_config(root: Path | None = None) -> Config:
     db_path = (
         os.environ.get("WR_DB_PATH")
         or merged.get("db_path")
+        # term-app-exempt: this app's fixed identifier
         or str(runtime_db_path("whatsapp-radar", "whatsapp-radar.sqlite3"))
     )
     connector = os.environ.get("WR_CONNECTOR", merged.get("connector", "fixture"))

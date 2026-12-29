@@ -202,6 +202,7 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
         return JSONResponse(
             status_code=401,
             content={"detail": "missing or invalid bearer token"},
+            # term-app-exempt: this app's fixed identifier
             headers={"WWW-Authenticate": 'Bearer realm="whatsapp-radar"'},
         )
 

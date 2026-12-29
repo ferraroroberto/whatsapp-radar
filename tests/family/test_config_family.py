@@ -39,14 +39,14 @@ def test_family_config_parsing(tmp_path, _clean_env):
     )
     (cfg_dir / "local.json").write_text(
         json.dumps({
-            "calendar": {"accounts": [{"calendar_id": "a@x", "person": "Roberto", "label": "R"}]},
+            "calendar": {"accounts": [{"calendar_id": "a@x", "person": "Leo", "label": "R"}]},
             "traffic": {"enabled": True, "api_key": "k", "significant_delay_min": 20,
                         "quiet_start_hour": 21, "quiet_end_hour": 6, "cadence_min": 45,
                         "skip_leave_now_for_train": False, "train_keywords": ["Tren", " "]},
             "family": {
                 "enabled": True,
                 "home_address": "Home 1",
-                "responsible_by_weekday": {"mon": "roberto", "fri": "ana"},
+                "responsible_by_weekday": {"mon": "leo", "fri": "ana"},
                 "childcare_windows": [
                     {"label": "swim", "weekdays": ["mon", "wed"], "time": "16:45"},
                     {
@@ -78,13 +78,13 @@ def test_family_config_parsing(tmp_path, _clean_env):
     assert cfg.family.enabled
     assert cfg.family.home_address == "Home 1"
     # weekday names are normalized to 0=Mon indices
-    assert cfg.family.responsible_by_weekday == {0: "roberto", 4: "ana"}
+    assert cfg.family.responsible_by_weekday == {0: "leo", 4: "ana"}
     assert cfg.family.childcare_windows[0].weekdays == (0, 2)
     assert cfg.family.childcare_windows[0].end_time == ""  # point-in-time deadline, back-compat
     assert cfg.family.childcare_windows[1].end_time == "17:00"  # a genuine range (#167)
 
     assert cfg.calendar.accounts[0].calendar_id == "a@x"
-    assert cfg.calendar.accounts[0].person == "roberto"  # lowercased
+    assert cfg.calendar.accounts[0].person == "leo"  # lowercased
 
     # Routine-prep calendar reminders (#218)
     assert cfg.family.reminder_calendar_id == "family@example.test"
@@ -108,7 +108,7 @@ def test_family_defaults_disabled(tmp_path, _clean_env):
     assert cfg.calendar.accounts == ()
     # Write-scope token (#217) defaults to a sibling path of the read-only token.
     assert cfg.calendar.write_token_path.as_posix().endswith("auth/calendar/write_token.json")
-    # Presence (#169) defaults: disabled, loopback home-automation, 5-min freshness.
+    # Presence (#169) defaults: disabled, loopback the home app, 5-min freshness.
     assert cfg.presence.enabled is False
     assert cfg.presence.base_url == "http://127.0.0.1:8447"
     assert cfg.presence.max_age_min == 5
@@ -142,7 +142,7 @@ def test_presence_config_parsing(tmp_path, _clean_env):
                 "base_url": "http://127.0.0.1:9999",
                 "max_age_min": 3,
                 "timeout_s": 4,
-                "person_aliases": {"Roberto": ["dad"], "ana": "mom"},
+                "person_aliases": {"Leo": ["dad"], "ana": "mom"},
             }
         }),
         encoding="utf-8",
@@ -153,7 +153,7 @@ def test_presence_config_parsing(tmp_path, _clean_env):
     assert cfg.presence.max_age_min == 3
     assert cfg.presence.timeout_s == 4.0
     # Person keys lowercased; a scalar alias is normalized to a tuple.
-    assert cfg.presence.person_aliases == {"roberto": ("dad",), "ana": ("mom",)}
+    assert cfg.presence.person_aliases == {"leo": ("dad",), "ana": ("mom",)}
 
 
 # ---------------------------------------------------------------- issue #252

@@ -1,13 +1,13 @@
 r"""Generate PWA/tray/Stream-Deck icons from the shared fleet icon-brand generator.
 
 Thin caller onto ``project-scaffolding``'s ``brand_gen.render_set()`` — the
-master art is whatsapp-radar's vendored Lucide ``radar.svg``, not a bespoke
+master art is this app's vendored Lucide ``radar.svg``, not a bespoke
 Pillow-drawn silhouette, so the icon is part of a coherent family across the
 fleet, in the fleet's monochrome white-on-`#0A0A0A` look.
 
 Writes into ``app/webapp/static/``: ``icon-512.png``, ``icon-512-maskable.png``,
 ``icon-180.png``, ``icon-192.png``, ``favicon.ico``. Into ``assets/tray/``:
-``whatsapp-radar.ico``. Into ``assets/stream-deck/``: ``whatsapp-radar-144.png``.
+``<slug>.ico``. Into ``assets/stream-deck/``: ``<slug>-144.png``.
 
 Set ``PROJECT_SCAFFOLDING_DIR`` to point at a non-default checkout of
 ``project-scaffolding``; otherwise the fleet resolver locates it.
@@ -38,7 +38,7 @@ def _scaffolding_dir() -> Path:
     if resolved.path is not None:
         return resolved.path
     # machine-path-exempt: fallback for a machine the resolver cannot answer on yet
-    # no-drive-path-exempt: same fallback, owner-run dev script
+    # no-drive-path-exempt: same fallback, owner-run dev script; user-path-exempt: the same
     return Path(r"E:\automation\project-scaffolding")
 
 
@@ -56,7 +56,7 @@ def main() -> None:
         out_dir=STATIC_DIR,
         tray_out_dir=PROJECT_ROOT / "assets" / "tray",
         stream_deck_out_dir=PROJECT_ROOT / "assets" / "stream-deck",
-        project_slug="whatsapp-radar",
+        project_slug="whatsapp-radar",  # term-app-exempt: this app's fixed identifier
     )
     print(f"wrote icons to {STATIC_DIR}")
 

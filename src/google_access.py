@@ -30,7 +30,7 @@ from src.google_oauth.token_store import UseRecorder
 from src.google_oauth.transport import ServiceBuilder, build_service
 
 #: Stamped as ``fleet_app`` on every event this app creates.
-APP_NAME = "whatsapp-radar"
+APP_NAME = "whatsapp-radar"  # term-app-exempt: this app's fixed identifier
 
 GMAIL_GRANT = "gmail"
 CALENDAR_GRANT = "calendar"

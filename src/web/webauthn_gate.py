@@ -52,8 +52,8 @@ logger = logging.getLogger(__name__)
 DEFAULT_DEVICES_PATH = PROJECT_ROOT / "config" / "webauthn_devices.json"
 
 # Fixed user handle — this app has exactly one logical user.
-_USER_ID = b"whatsapp-radar-user"
-_USER_NAME = "whatsapp-radar"
+_USER_ID = b"whatsapp-radar-user"  # term-app-exempt: this app's fixed identifier
+_USER_NAME = "whatsapp-radar"  # term-app-exempt: this app's fixed identifier
 
 _CHALLENGE_TTL = 300.0           # 5 min to complete a ceremony
 _ENROLL_WINDOW_DEFAULT = 300.0   # tray "enroll device" window length

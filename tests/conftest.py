@@ -42,7 +42,7 @@ def _session_temp_dir(prefix: str) -> Path:
     return path
 
 
-_PASSWORD_DIR = _session_temp_dir("whatsapp-radar-password-")
+_PASSWORD_DIR = _session_temp_dir("radar-password-")
 os.environ["APP_PASSWORD_FILE"] = str(_PASSWORD_DIR / "app_password.json")
 # Same reason for the usage log (#386): `create_app()` mounts it at import, and it must
 # not land in the real fleet runtime-data directory.
@@ -57,7 +57,7 @@ def isolated_db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     Autouse and repo-wide for the same reason as ``isolated_runs_dir`` below:
     ``create_app()`` calls ``load_config()`` at startup, so any test building the
     app without pinning a path resolved the developer's actual store. That was
-    quietly true before — it is what left a stray ``src/data/whatsapp-radar.sqlite3``
+    quietly true before — it is what left a stray ``src/data/<app>.sqlite3``
     in the checkout — and pointing the default at the shared fleet runtime-data
     root would put those writes beside every other app's live data.
 

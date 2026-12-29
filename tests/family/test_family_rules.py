@@ -26,7 +26,7 @@ def _event(
     end: datetime | None = None,
     all_day: bool = False,
     eid: str = "e1",
-    calendar_id: str = "roberto@x",
+    calendar_id: str = "leo@x",
 ) -> CalendarEvent:
     start = start or datetime(2026, 7, 20, 9, 0, tzinfo=UTC)
     end = end or (start + timedelta(hours=1))
@@ -139,7 +139,7 @@ def test_upcoming_commutes_filters():
     virtual = _event("Call", video_link="meet", eid="c",
                      start=datetime(2026, 7, 20, 10, 0, tzinfo=UTC))
     legs = rules.upcoming_commutes(
-        {"roberto": [commute, allday, virtual]},
+        {"leo": [commute, allday, virtual]},
         home_address=HOME, now=now, lookahead=timedelta(hours=6), origin_lookback_min=60,
     )
     assert [leg.event.event_id for leg in legs] == ["a"]
@@ -156,7 +156,7 @@ def test_upcoming_commutes_records_chained_origin_end():
                    start=datetime(2026, 7, 20, 9, 10, tzinfo=UTC),
                    end=datetime(2026, 7, 20, 10, 0, tzinfo=UTC))
     legs = rules.upcoming_commutes(
-        {"roberto": [office, lunch]},
+        {"leo": [office, lunch]},
         home_address=HOME, now=now, lookahead=timedelta(hours=6), origin_lookback_min=60,
     )
     lunch_leg = next(leg for leg in legs if leg.event.event_id == "b")
@@ -169,17 +169,17 @@ def test_upcoming_commutes_records_chained_origin_end():
 
 
 def test_dedup_key_stable():
-    assert rules.dedup_key("roberto", "  Office  RUN ") == rules.dedup_key("roberto", "office run")
+    assert rules.dedup_key("leo", "  Office  RUN ") == rules.dedup_key("leo", "office run")
 
 
 def test_leave_now_dedup_key_distinct_from_delay_key():
     """(#185) a leave-now key must not dedup against the plain delay key."""
-    delay = rules.dedup_key("roberto", "Office")
-    leave = rules.leave_now_dedup_key("roberto", "Office")
+    delay = rules.dedup_key("leo", "Office")
+    leave = rules.leave_now_dedup_key("leo", "Office")
     assert leave != delay
     assert leave.startswith(delay)  # shares the canonical schema, distinct suffix
     # Same normalization as dedup_key.
-    assert rules.leave_now_dedup_key("roberto", "  Office ") == leave
+    assert rules.leave_now_dedup_key("leo", "  Office ") == leave
 
 
 def test_in_quiet_hours_wraps_midnight():
@@ -197,7 +197,7 @@ def _family() -> FamilyConfig:
         enabled=True,
         home_address=HOME,
         kids_home_time="17:30",
-        responsible_by_weekday={0: "roberto", 1: "ana", 2: "ana", 3: "roberto", 4: "ana"},
+        responsible_by_weekday={0: "leo", 1: "ana", 2: "ana", 3: "leo", 4: "ana"},
         childcare_windows=(
             ChildcareWindow(label="swimming", weekdays=(0, 2, 4), time="16:45"),
         ),
@@ -205,24 +205,24 @@ def _family() -> FamilyConfig:
 
 
 def test_find_conflicts_flags_responsible_parent_away():
-    # Monday 2026-07-20; Roberto is on duty. Roberto away over the 16:45 swim.
+    # Monday 2026-07-20; Leo is on duty. Leo away over the 16:45 swim.
     day = datetime(2026, 7, 20).date()
-    roberto_away = _event("Meeting", location=WORK, calendar_id="roberto@x",
+    leo_away = _event("Meeting", location=WORK, calendar_id="leo@x",
                           start=datetime(2026, 7, 20, 16, 0, tzinfo=UTC),
                           end=datetime(2026, 7, 20, 18, 0, tzinfo=UTC))
     conflicts = rules.find_conflicts(
-        {"roberto": [roberto_away], "ana": []}, _family(), day=day, tz=UTC
+        {"leo": [leo_away], "ana": []}, _family(), day=day, tz=UTC
     )
     assert any(c.kind == "coverage_gap" and "swimming" in c.detail for c in conflicts)
 
 
 def test_find_conflicts_quiet_when_responsible_home():
     day = datetime(2026, 7, 20).date()  # Monday
-    home_ev = _event("Reunión (en casa)", calendar_id="roberto@x",
+    home_ev = _event("Reunión (en casa)", calendar_id="leo@x",
                      start=datetime(2026, 7, 20, 16, 0, tzinfo=UTC),
                      end=datetime(2026, 7, 20, 18, 0, tzinfo=UTC))
     conflicts = rules.find_conflicts(
-        {"roberto": [home_ev], "ana": []}, _family(), day=day, tz=UTC
+        {"leo": [home_ev], "ana": []}, _family(), day=day, tz=UTC
     )
     assert conflicts == []
 
@@ -233,7 +233,7 @@ def _family_ranged() -> FamilyConfig:
         enabled=True,
         home_address=HOME,
         kids_home_time="17:30",
-        responsible_by_weekday={5: "roberto"},  # Saturday
+        responsible_by_weekday={5: "leo"},  # Saturday
         childcare_windows=(
             ChildcareWindow(label="camp", weekdays=(5,), time="09:00", end_time="12:00"),
         ),
@@ -245,22 +245,22 @@ def test_find_conflicts_range_window_flags_away_overlapping_end():
     # window, never the 09:00 start instant — proves the check is range-aware,
     # not just a single-moment containment test.
     day = datetime(2026, 7, 25).date()
-    away = _event("Errand", location=WORK, calendar_id="roberto@x",
+    away = _event("Errand", location=WORK, calendar_id="leo@x",
                   start=datetime(2026, 7, 25, 11, 30, tzinfo=UTC),
                   end=datetime(2026, 7, 25, 13, 0, tzinfo=UTC))
     conflicts = rules.find_conflicts(
-        {"roberto": [away]}, _family_ranged(), day=day, tz=UTC
+        {"leo": [away]}, _family_ranged(), day=day, tz=UTC
     )
     assert any(c.kind == "coverage_gap" and "camp" in c.detail for c in conflicts)
 
 
 def test_find_conflicts_range_window_ignores_commitment_after_window():
     day = datetime(2026, 7, 25).date()
-    away = _event("Errand", location=WORK, calendar_id="roberto@x",
+    away = _event("Errand", location=WORK, calendar_id="leo@x",
                   start=datetime(2026, 7, 25, 12, 30, tzinfo=UTC),
                   end=datetime(2026, 7, 25, 14, 0, tzinfo=UTC))
     conflicts = rules.find_conflicts(
-        {"roberto": [away]}, _family_ranged(), day=day, tz=UTC
+        {"leo": [away]}, _family_ranged(), day=day, tz=UTC
     )
     assert conflicts == []
 
@@ -268,7 +268,7 @@ def test_find_conflicts_range_window_ignores_commitment_after_window():
 def test_find_missing_locations():
     missing = _event("Mystery appointment")  # no location, no video
     known = _event("Office", location=WORK)
-    out = rules.find_missing_locations({"roberto": [missing, known]}, home_address=HOME)
+    out = rules.find_missing_locations({"leo": [missing, known]}, home_address=HOME)
     assert [e.summary for _, e in out] == ["Mystery appointment"]
     # All-day events are never asked about — no time to be somewhere at.
     allday = _event("Holiday", all_day=True)
@@ -312,13 +312,13 @@ def test_find_overlaps_table_of_non_conflicts():
         )
     x = _event("A", location=WORK, start=t0, end=t0 + one_hour, eid="a")
     y = _event("B", location=OTHER, start=t0, end=t0 + one_hour, eid="b")
-    assert rules.find_overlaps({"ana": [x], "roberto": [y]}, home_address=HOME) == []
+    assert rules.find_overlaps({"ana": [x], "leo": [y]}, home_address=HOME) == []
 
 
 def test_event_decisions_trace_every_event():
     t0 = datetime(2026, 7, 20, 9, 0, tzinfo=UTC)
     events = {
-        "roberto": [
+        "leo": [
             _event("Office", location=WORK, start=t0, eid="a"),
             _event("Mystery", start=t0 + timedelta(hours=2), eid="b"),
             _event("Holiday", all_day=True, start=t0, eid="c"),
@@ -344,7 +344,7 @@ def test_day_windows_table():
         enabled=True,
         home_address="Carrer Example 30",
         kids_home_time="17:30",
-        responsible_by_weekday={0: "roberto"},
+        responsible_by_weekday={0: "leo"},
         childcare_windows=(
             ChildcareWindow(label="school run", weekdays=(0,), time="08:30"),
             ChildcareWindow(label="afternoon", weekdays=(0,), time="15:00", end_time="18:00"),

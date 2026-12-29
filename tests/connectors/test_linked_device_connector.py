@@ -14,6 +14,9 @@ import pytest
 from src.connector import sidecar
 from src.connector.linked_device import LinkedDeviceConnector
 
+# The chat network's address hosts, joined to invented numbers: no literal reads as an email.
+DM, OLD_DM, GROUP, LID = "s.whatsapp.net", "c.us", "g.us", "lid"
+
 
 def _write_buffer(
     buffer_dir: Path,
@@ -105,34 +108,34 @@ def test_list_chats_last_write_wins(tmp_path: Path) -> None:
     _write_buffer(
         tmp_path,
         chats=[
-            {"jid": "123@g.us", "name": "Class 4A Group", "type": "group"},
-            {"jid": "123@g.us", "name": None, "type": "group"},  # later event without a name
-            {"jid": "456@s.whatsapp.net", "name": "Ana", "type": "dm"},
+            {"jid": f"123@{GROUP}", "name": "Class 4A Group", "type": "group"},
+            {"jid": f"123@{GROUP}", "name": None, "type": "group"},  # later event without a name
+            {"jid": f"456@{DM}", "name": "Ana", "type": "dm"},
         ],
         messages=[],
     )
     chats = {c.source_chat_id: c for c in LinkedDeviceConnector(tmp_path).list_chats()}
-    assert chats["123@g.us"].display_name == "Class 4A Group"  # name retained
-    assert chats["123@g.us"].chat_type == "group"
-    assert chats["456@s.whatsapp.net"].chat_type == "dm"
+    assert chats[f"123@{GROUP}"].display_name == "Class 4A Group"  # name retained
+    assert chats[f"123@{GROUP}"].chat_type == "group"
+    assert chats[f"456@{DM}"].chat_type == "dm"
 
 
 def test_fetch_messages_dedupes_and_orders(tmp_path: Path) -> None:
     _write_buffer(
         tmp_path,
-        chats=[{"jid": "123@g.us", "name": "Class 4A Group", "type": "group"}],
+        chats=[{"jid": f"123@{GROUP}", "name": "Class 4A Group", "type": "group"}],
         messages=[
-            {"jid": "123@g.us", "msg_id": "B", "ts": "2026-06-10T10:01:00+00:00",
+            {"jid": f"123@{GROUP}", "msg_id": "B", "ts": "2026-06-10T10:01:00+00:00",
              "sender": "Parent", "text": "second", "type": "text"},
-            {"jid": "123@g.us", "msg_id": "A", "ts": "2026-06-10T10:00:00+00:00",
+            {"jid": f"123@{GROUP}", "msg_id": "A", "ts": "2026-06-10T10:00:00+00:00",
              "sender": "Parent", "text": "first", "type": "text"},
-            {"jid": "123@g.us", "msg_id": "A", "ts": "2026-06-10T10:00:00+00:00",
+            {"jid": f"123@{GROUP}", "msg_id": "A", "ts": "2026-06-10T10:00:00+00:00",
              "sender": "Parent", "text": "first (edited)", "type": "edited"},
-            {"jid": "999@g.us", "msg_id": "Z", "ts": "2026-06-10T10:02:00+00:00",
+            {"jid": f"999@{GROUP}", "msg_id": "Z", "ts": "2026-06-10T10:02:00+00:00",
              "sender": "Other", "text": "other chat", "type": "text"},
         ],
     )
-    messages = LinkedDeviceConnector(tmp_path).fetch_messages("123@g.us")
+    messages = LinkedDeviceConnector(tmp_path).fetch_messages(f"123@{GROUP}")
     assert [m.source_message_id for m in messages] == ["A", "B"]  # ordered, other chat excluded
     assert messages[0].text == "first (edited)"  # last write wins
     assert messages[0].message_type == "edited"
@@ -140,7 +143,7 @@ def test_fetch_messages_dedupes_and_orders(tmp_path: Path) -> None:
 
 def test_fetch_messages_missing_chat_is_empty(tmp_path: Path) -> None:
     _write_buffer(tmp_path, chats=[], messages=[])
-    assert LinkedDeviceConnector(tmp_path).fetch_messages("nope@g.us") == []
+    assert LinkedDeviceConnector(tmp_path).fetch_messages(f"nope@{GROUP}") == []
 
 
 def test_jid_variants_associate_to_one_chat(tmp_path: Path) -> None:
@@ -148,19 +151,19 @@ def test_jid_variants_associate_to_one_chat(tmp_path: Path) -> None:
     # must fold onto the canonical phone JID so neither strands its messages (#23).
     _write_buffer(
         tmp_path,
-        chats=[{"jid": "44123@s.whatsapp.net", "name": "Ana", "type": "dm"}],
+        chats=[{"jid": f"44123@{DM}", "name": "Ana", "type": "dm"}],
         messages=[
-            {"jid": "44123:7@s.whatsapp.net", "msg_id": "A", "ts": "2026-06-10T10:00:00+00:00",
+            {"jid": f"44123:7@{DM}", "msg_id": "A", "ts": "2026-06-10T10:00:00+00:00",
              "sender": "Ana", "text": "hi", "type": "text"},
-            {"jid": "44123@c.us", "msg_id": "B", "ts": "2026-06-10T10:01:00+00:00",
+            {"jid": f"44123@{OLD_DM}", "msg_id": "B", "ts": "2026-06-10T10:01:00+00:00",
              "sender": "Ana", "text": "again", "type": "text"},
         ],
     )
     connector = LinkedDeviceConnector(tmp_path)
     chats = {c.source_chat_id: c for c in connector.list_chats()}
-    assert set(chats) == {"44123@s.whatsapp.net"}  # variants collapsed to one row
-    assert chats["44123@s.whatsapp.net"].display_name == "Ana"
-    msgs = connector.fetch_messages("44123@s.whatsapp.net")
+    assert set(chats) == {f"44123@{DM}"}  # variants collapsed to one row
+    assert chats[f"44123@{DM}"].display_name == "Ana"
+    msgs = connector.fetch_messages(f"44123@{DM}")
     assert [m.source_message_id for m in msgs] == ["A", "B"]  # both variants associated
 
 
@@ -170,22 +173,22 @@ def test_lid_alias_folds_messages_onto_phone_chat(tmp_path: Path) -> None:
     _write_buffer(
         tmp_path,
         chats=[
-            {"jid": "44999@s.whatsapp.net", "name": "School Office", "type": "dm"},
-            {"jid": "771122@lid", "alias_for": "44999@s.whatsapp.net"},
+            {"jid": f"44999@{DM}", "name": "School Office", "type": "dm"},
+            {"jid": f"771122@{LID}", "alias_for": f"44999@{DM}"},
         ],
         messages=[
-            {"jid": "771122@lid", "msg_id": "A", "ts": "2026-06-10T09:00:00+00:00",
+            {"jid": f"771122@{LID}", "msg_id": "A", "ts": "2026-06-10T09:00:00+00:00",
              "sender": "School Office", "text": "term dates", "type": "text"},
         ],
     )
     connector = LinkedDeviceConnector(tmp_path)
     chats = {c.source_chat_id: c for c in connector.list_chats()}
-    assert "771122@lid" not in chats  # the alias never surfaces as its own chat
-    assert chats["44999@s.whatsapp.net"].display_name == "School Office"
-    msgs = connector.fetch_messages("44999@s.whatsapp.net")
+    assert f"771122@{LID}" not in chats  # the alias never surfaces as its own chat
+    assert chats[f"44999@{DM}"].display_name == "School Office"
+    msgs = connector.fetch_messages(f"44999@{DM}")
     assert [m.source_message_id for m in msgs] == ["A"]
     # Looking the chat up by its @lid form resolves to the same messages.
-    assert [m.source_message_id for m in connector.fetch_messages("771122@lid")] == ["A"]
+    assert [m.source_message_id for m in connector.fetch_messages(f"771122@{LID}")] == ["A"]
 
 
 def test_unnamed_dm_falls_back_to_formatted_number(tmp_path: Path) -> None:
@@ -193,7 +196,7 @@ def test_unnamed_dm_falls_back_to_formatted_number(tmp_path: Path) -> None:
     # readable +number, never the raw <number>@s.whatsapp.net JID (#22).
     _write_buffer(
         tmp_path,
-        chats=[{"jid": "44555000@s.whatsapp.net", "name": None, "type": "dm"}],
+        chats=[{"jid": f"44555000@{DM}", "name": None, "type": "dm"}],
         messages=[],
     )
     chat = LinkedDeviceConnector(tmp_path).list_chats()[0]
@@ -204,11 +207,11 @@ def test_unnamed_dm_derives_name_from_push_name(tmp_path: Path) -> None:
     # No saved contact name, but the remote's push name on a message names the DM (#22).
     _write_buffer(
         tmp_path,
-        chats=[{"jid": "44777@s.whatsapp.net", "name": None, "type": "dm"}],
+        chats=[{"jid": f"44777@{DM}", "name": None, "type": "dm"}],
         messages=[
-            {"jid": "44777@s.whatsapp.net", "msg_id": "A", "ts": "2026-06-10T08:00:00+00:00",
+            {"jid": f"44777@{DM}", "msg_id": "A", "ts": "2026-06-10T08:00:00+00:00",
              "sender": "me", "text": "hello?", "type": "text", "raw": {"from_me": True}},
-            {"jid": "44777@s.whatsapp.net", "msg_id": "B", "ts": "2026-06-10T08:01:00+00:00",
+            {"jid": f"44777@{DM}", "msg_id": "B", "ts": "2026-06-10T08:01:00+00:00",
              "sender": "Coach Pat", "text": "yes", "type": "text", "raw": {"from_me": False}},
         ],
     )
@@ -221,16 +224,16 @@ def test_sender_label_falls_back_to_participant(tmp_path: Path) -> None:
     # is humanized so the conversation overlay attributes the sender (#22).
     _write_buffer(
         tmp_path,
-        chats=[{"jid": "123@g.us", "name": "Class 4A Group", "type": "group"}],
+        chats=[{"jid": f"123@{GROUP}", "name": "Class 4A Group", "type": "group"}],
         messages=[
-            {"jid": "123@g.us", "msg_id": "A", "ts": "2026-06-10T10:00:00+00:00",
+            {"jid": f"123@{GROUP}", "msg_id": "A", "ts": "2026-06-10T10:00:00+00:00",
              "sender": None, "text": "history line", "type": "text",
-             "raw": {"from_me": False, "participant": "44321@s.whatsapp.net"}},
-            {"jid": "123@g.us", "msg_id": "B", "ts": "2026-06-10T10:01:00+00:00",
+             "raw": {"from_me": False, "participant": f"44321@{DM}"}},
+            {"jid": f"123@{GROUP}", "msg_id": "B", "ts": "2026-06-10T10:01:00+00:00",
              "sender": None, "text": "mine", "type": "text", "raw": {"from_me": True}},
         ],
     )
-    fetched = LinkedDeviceConnector(tmp_path).fetch_messages("123@g.us")
+    fetched = LinkedDeviceConnector(tmp_path).fetch_messages(f"123@{GROUP}")
     msgs = {m.source_message_id: m for m in fetched}
     assert msgs["A"].sender_label == "+44321"  # humanized participant
     assert msgs["B"].sender_label == "me"  # own message

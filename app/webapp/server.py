@@ -217,6 +217,7 @@ def _mount_restart(app: FastAPI) -> None:
     """
     restart = restart_router(
         targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
+        # term-app-exempt: this app's fixed identifier
         status_dir=runtime_data_dir("whatsapp-radar") / "restart",
         guard=require_authenticated,
         startup_target="app",
@@ -274,6 +275,7 @@ def create_app() -> FastAPI:
     app.state.linked_device_dir = _cfg.linked_device_dir
     # The usage log writes this file and Settings > Data structure reads its structure.
     app.state.usage_db_path = runtime_db_path(
+        # term-app-exempt: this app's fixed identifier
         "whatsapp-radar", "usage.sqlite3", env_var="WR_USAGE_DB_PATH", create=True
     )
 
@@ -303,7 +305,7 @@ def create_app() -> FastAPI:
 
     # The fleet's standard liveness and build identity routes (vendored).
     app.include_router(health_router(
-        service="whatsapp-radar",
+        service="whatsapp-radar",  # term-app-exempt: this app's fixed identifier
         identity=_BUILD_IDENTITY,
         extra={"asset_hash": asset_hash_for(asset_hashes, "styles/styles.css") or ""},
     ))

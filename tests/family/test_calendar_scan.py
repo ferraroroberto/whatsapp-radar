@@ -72,7 +72,7 @@ def _config() -> Config:
             enabled=True,
             home_address=HOME,
             kids_home_time="17:30",
-            responsible_by_weekday={i: "roberto" for i in range(7)},
+            responsible_by_weekday={i: "leo" for i in range(7)},
             unknown_scan_days=7,
             assessment_days=2,
         ),
@@ -92,7 +92,7 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     monkeypatch.setattr(calendar_scan, "send_alert", fake_send)
     monkeypatch.setattr(
-        calendar_scan, "fetch_events_by_person", lambda *a, **kw: {"roberto": [], "ana": []}
+        calendar_scan, "fetch_events_by_person", lambda *a, **kw: {"leo": [], "ana": []}
     )
     return outbox
 
@@ -138,7 +138,7 @@ def test_findings_sent_with_missing_location_ask(
     mystery = _event(
         "Mystery appointment", start=DAY_NOW.replace(hour=11, minute=0), eid="b"
     )
-    _with_events(monkeypatch, {"roberto": [away, mystery], "ana": []})
+    _with_events(monkeypatch, {"leo": [away, mystery], "ana": []})
     payload = calendar_scan.run_calendar_scan(_config(), now=DAY_NOW, dry_run=False)
     assert payload["summary"]["status"] == "sent"
     text = sent[0]
@@ -168,7 +168,7 @@ def test_hard_alert_bypasses_quiet_hours(
         "Recital", location="Carrer de la Marina 16, Barcelona",
         start=t0 + timedelta(minutes=30), eid="b",
     )
-    _with_events(monkeypatch, {"ana": [overlap_a, overlap_b], "roberto": []})
+    _with_events(monkeypatch, {"ana": [overlap_a, overlap_b], "leo": []})
     payload = calendar_scan.run_calendar_scan(_config(), now=NIGHT_NOW, dry_run=False)
     assert any(c["kind"] == "impossible_overlap" for c in payload["conflicts"])
     assert payload["summary"]["status"] == "sent"  # bypassed quiet hours
@@ -193,7 +193,7 @@ def test_all_day_event_does_not_crash_the_daily_scan(
     }
     holiday = normalize_event(holiday_raw, calendar_id="parent@example.com")
     assert holiday.all_day is True
-    _with_events(monkeypatch, {"roberto": [holiday], "ana": []})
+    _with_events(monkeypatch, {"leo": [holiday], "ana": []})
     payload = calendar_scan.run_calendar_scan(_config(), now=DAY_NOW, dry_run=False)
     assert payload["summary"]["status"] == "sent"
 
@@ -218,7 +218,7 @@ def test_disabled_stays_silent(sent: list[str]) -> None:
 def test_summary_text_is_deterministic(monkeypatch: pytest.MonkeyPatch) -> None:
     missing = [
         {"person": "ana", "event": "Hairdresser", "start": "2026-07-21T15:30:00+00:00"},
-        {"person": "roberto", "event": "Revision", "start": "2026-07-20T17:00:00+00:00"},
+        {"person": "leo", "event": "Revision", "start": "2026-07-20T17:00:00+00:00"},
     ]
     text_one = calendar_scan.build_summary_text(
         scan_days=7, assessment_days=2, conflicts=[], missing=missing
@@ -252,7 +252,7 @@ def _fix(at_home: bool = False) -> object:
     from src.presence import PresenceLocation
 
     return PresenceLocation(
-        person="roberto", latitude=PLACEHOLDER_LATLNG[0], longitude=PLACEHOLDER_LATLNG[1],
+        person="leo", latitude=PLACEHOLDER_LATLNG[0], longitude=PLACEHOLDER_LATLNG[1],
         at_home=at_home, distance_from_home_km=42.0, age_min=2.0, refreshed=False,
     )
 
@@ -318,13 +318,13 @@ def test_live_presence_unavailable_falls_back_silently(
     monkeypatch.setattr(
         calendar_scan,
         "get_location",
-        lambda *a, **kw: PresenceUnavailable("roberto", "transport_error"),
+        lambda *a, **kw: PresenceUnavailable("leo", "transport_error"),
     )
     payload = calendar_scan.run_calendar_scan(_live_config(), now=LIVE_NOW, dry_run=False)
     assert payload["conflicts"] == []
     assert payload["live_coverage"] == [
         {
-            "person": "roberto", "location_source": "calendar_inference",
+            "person": "leo", "location_source": "calendar_inference",
             "presence_status": "transport_error", "assessed": False,
             "windows": ["kids home"],
         }
@@ -358,7 +358,7 @@ def _two_locationless_events(monkeypatch: pytest.MonkeyPatch) -> None:
             _event("Digestive tests", start=DAY_NOW + timedelta(days=2, hours=1), eid="a"),
             _event("Manicure", start=DAY_NOW + timedelta(days=2, hours=10), eid="b"),
         ],
-        "roberto": [],
+        "leo": [],
     })
 
 
@@ -412,7 +412,7 @@ def test_switching_the_ask_off_leaves_conflicts_alone(
 ) -> None:
     """Coverage gaps are hard alerts and must survive the toggle in both states."""
     _with_events(monkeypatch, {
-        "roberto": [
+        "leo": [
             # On duty every weekday, but away across the 17:30 kids-home moment.
             _event("Client meeting", location=WORK, eid="c",
                    start=DAY_NOW.replace(hour=16), end=DAY_NOW.replace(hour=19)),
@@ -454,7 +454,7 @@ def test_the_travel_block_plan_reuses_the_scan_fetch(
     A second fetch would be a second read seam to keep #263's feedback-loop
     guard on, and it would bill another Calendar round trip per run.
     """
-    events = {"roberto": [_event("Checkup", location=WORK, start=DAY_NOW, eid="a")], "ana": []}
+    events = {"leo": [_event("Checkup", location=WORK, start=DAY_NOW, eid="a")], "ana": []}
     fetches = 0
 
     def counting_fetch(*args: object, **kwargs: object) -> dict[str, list[CalendarEvent]]:
@@ -496,7 +496,7 @@ def test_the_fetch_window_starts_at_local_midnight_for_any_zone(
 
     def spy(_cal: Any, *, time_min: datetime, time_max: datetime) -> dict[str, list[Any]]:
         seen["min"], seen["max"] = time_min, time_max
-        return {"roberto": [], "ana": []}
+        return {"leo": [], "ana": []}
 
     monkeypatch.setattr(calendar_scan, "fetch_events_by_person", spy)
     tz = timezone(timedelta(hours=offset_hours))
@@ -524,7 +524,7 @@ def test_the_scan_window_and_the_travel_block_horizon_still_start_together(
 
     def spy(_cal: Any, *, time_min: datetime, time_max: datetime) -> dict[str, list[Any]]:
         seen["min"] = time_min
-        return {"roberto": [], "ana": []}
+        return {"leo": [], "ana": []}
 
     monkeypatch.setattr(calendar_scan, "fetch_events_by_person", spy)
     config = _config()
@@ -542,7 +542,7 @@ def test_a_configured_zone_catches_the_coverage_gap_a_dst_change_would_hide(
 
     Scan fires Saturday 2026-10-24 evening (CEST, +2); the assessment window
     reaches into Sunday 2026-10-25, the day Europe/Madrid falls back to CET
-    (+1). Roberto (responsible that Sunday) has an away commitment 17:00-18:00
+    (+1). Leo (responsible that Sunday) has an away commitment 17:00-18:00
     *local* bracketing the 17:30 pickup deadline — a real coverage gap.
 
     With ``family.timezone`` configured this is correctly flagged. Frozen at
@@ -558,7 +558,7 @@ def test_a_configured_zone_catches_the_coverage_gap_a_dst_change_would_hide(
         start=datetime(2026, 10, 25, 17, 0, tzinfo=madrid),
         end=datetime(2026, 10, 25, 18, 0, tzinfo=madrid),
     )
-    _with_events(monkeypatch, {"roberto": [away], "ana": []})
+    _with_events(monkeypatch, {"leo": [away], "ana": []})
 
     config = _config()
     config = dataclasses.replace(
@@ -569,7 +569,7 @@ def test_a_configured_zone_catches_the_coverage_gap_a_dst_change_would_hide(
             childcare_windows=(
                 ChildcareWindow(label="Sunday pickup", weekdays=(6,), time="17:30"),
             ),
-            responsible_by_weekday={6: "roberto"},
+            responsible_by_weekday={6: "leo"},
             assessment_days=2,
         ),
     )

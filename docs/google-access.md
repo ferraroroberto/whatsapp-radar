@@ -34,7 +34,7 @@ Without the `calendar-write` token the travel-block sweep records `no_write_toke
 
 ## Events the app creates, and deletes
 
-Every event the app creates carries the fleet marker (`fleet_event=1`, `fleet_app=whatsapp-radar`). A travel block also carries this app's own `wr_travel_block=1`, which is what the sweep lists and checks.
+Every event the app creates carries the fleet marker (`fleet_event=1`, `fleet_app=whatsapp-radar`). A travel block also carries this app's own `wr_travel_block=1`, which is what the sweep lists and checks. <!-- term-app-exempt: this app's fixed identifier -->
 
 Delete reaches only travel blocks, through `src/family/travel_blocks_write.py`: this app's marker is checked on the listed resource, then the shared client refuses an event without the fleet marker, reads Google's copy, saves it whole under `data/calendar_backups/<day>/`, and only then deletes. A block that carries `wr_travel_block=1` and no fleet marker (written before the shared client) is given the fleet marker immediately before its delete, after Google's current copy passes this app's marker check. That patch is the one calendar write made outside the shared client; it happens only on a live sweep, never in a dry run.
 

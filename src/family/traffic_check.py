@@ -41,7 +41,7 @@ ended ten minutes ago has not left yet, so their honest anchor is ``now``, and
 the tight-schedule warning they are about to need still fires.
 
 Origin resolution: the responsible person's *live phone position* when
-home-automation reports a fresh fix, else the calendar-inference chain (home, or
+the home app reports a fresh fix, else the calendar-inference chain (home, or
 a preceding back-to-back commute's destination) — recorded per leg as
 ``location_source`` so the Audit trace shows which was used for every decision.
 Privacy: raw coordinates are used only to build the outbound Routes request and

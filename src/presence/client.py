@@ -1,8 +1,8 @@
 """Presence client — the responsible parent's live phone location.
 
-One public seam, :func:`get_location`, over home-automation's read-only presence
+One public seam, :func:`get_location`, over the home app's read-only presence
 API (``GET /api/presence`` cached snapshot + ``POST /api/presence/refresh`` forced
-locate; loopback bypasses its bearer token). It resolves a whatsapp-radar person
+locate; loopback bypasses its bearer token). It resolves this app's person
 key to a tracked entity, derives the fix's freshness *from ``last_seen``* — never
 from the API's own ``stale`` field, which is hard-coded ``false`` for iCloud
 entities — and:
@@ -98,8 +98,8 @@ def _match_entities(
 ) -> list[dict[str, Any]]:
     """Every entity for ``person`` by role / display name / raw name.
 
-    The whatsapp-radar person key (e.g. ``"roberto"``) already folds to the
-    entity's ``display_name`` (``"Roberto"``); ``aliases`` add role-based hits
+    This app's person key (e.g. ``"leo"``) already folds to the
+    entity's ``display_name`` (``"Leo"``); ``aliases`` add role-based hits
     (``"dad"``) or any other spelling the presence source uses. All matches are
     returned because one person appears as several entities in the live payload
     (per-device rows across two accounts plus derived role/"shortcut" people
@@ -225,7 +225,7 @@ def get_location(
     Three outcomes the caller must handle: a fresh :class:`PresenceLocation`
     (possibly after a forced refresh), or a :class:`PresenceUnavailable` telling
     it to fall back. Never raises for an expected failure — a down or slow
-    home-automation degrades to ``transport_error``.
+    the home app degrades to ``transport_error``.
     """
     if not config.enabled:
         return PresenceUnavailable(person, "disabled")

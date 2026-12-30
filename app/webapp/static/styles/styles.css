@@ -16,7 +16,7 @@
   --bg: #ffffff;            /* canvas (page background) */
   --card: #ffffff;          /* elevated card surface */
   --card-off: #f6f8fa;      /* canvas-subtle (inset / off-card surfaces) */
-  --card-2: #f6f8fa;        /* menu surface one step above the card (vendored row-menu) */
+  --card-2: var(--card-off);        /* menu surface one step above the card (vendored row-menu) */
   --ink: #1f2328;           /* fg (primary text) */
   --muted: #656d76;         /* fg-muted (secondary text) */
   --line: #d1d9e0;          /* border (default hairline) */
@@ -41,7 +41,7 @@
   /* derived surface roles (mapped onto the neutral tokens above) */
   --input-bg: var(--card-off);
   --control-border: #818b98; /* input/select boundary + switch off-track (WCAG 1.4.11) */
-  --toggle-knob: #ffffff;
+  --toggle-knob: var(--accent-fg);
   --close-bg: transparent; /* glyph-only controls draw nothing at rest */
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   /* chip / segmented-track fill; text on it is fg. Mixed from --muted, so the
@@ -49,12 +49,12 @@
   --neutral-soft: color-mix(in srgb, var(--muted) 16%, transparent);
   --accent-border-soft: color-mix(in srgb, var(--accent) 24%, transparent);
   --accent-border-strong: color-mix(in srgb, var(--accent) 28%, transparent);
-  --deficit-soft: color-mix(in srgb, var(--deficit) 12%, transparent);
-  --deficit-border-soft: color-mix(in srgb, var(--deficit) 30%, transparent);
+  --deficit-soft: color-mix(in srgb, var(--deficit) 16%, transparent);
+  --deficit-border-soft: color-mix(in srgb, var(--deficit) 28%, transparent);
   /* theme-invariant surfaces: a scrim dims content; the QR matte frames a
      black-on-white pairing code — neither is a themed surface. */
-  --scrim: rgba(0, 0, 0, 0.5);
-  --qr-matte: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.5); /* palette-role-exempt: a scrim dims whatever page lies under it, the same in both themes */
+  --qr-matte: #ffffff; /* palette-role-exempt: the quiet zone a phone camera needs around a black-on-white code */
   /* radii (rounded scale) */
   --radius-sm: 8px;         /* rounded.sm — read by the vendored icon-button */
   --radius-md: 12px;
@@ -110,7 +110,7 @@
   --bg: #0d1117;            /* canvas (GitHub dark canvas) */
   --card: #161b22;          /* elevated card surface */
   --card-off: #010409;      /* canvas-subtle (true black inset) */
-  --card-2: #21262d;        /* menu surface one step above the card (vendored row-menu) */
+  --card-2: var(--line-muted);        /* menu surface one step above the card (vendored row-menu) */
   --ink: #e6edf3;           /* fg */
   --muted: #7d8590;         /* fg-muted */
   --line: #30363d;          /* border */
@@ -138,7 +138,7 @@
   --tabbar-bg: rgba(42, 45, 52, 0.55);
   --tabbar-border: rgba(255, 255, 255, 0.14);
   --tabbar-pill: rgba(255, 255, 255, 0.14);
-  --tabbar-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.6);
+  --tabbar-shadow: 0 10px 30px -6px rgba(1, 4, 9, 0.6);
 }
 
 /* P3 wide-gamut twins — saturated tokens render the richer oklch() value on a

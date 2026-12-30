@@ -182,13 +182,11 @@
 .activity-list[data-state="error"] { min-height: 50vh; }
 .activity-loading { margin: var(--space-sm) 2px; }
 .run-group { margin: 0 0 var(--gap); }
-/* design.md `overline`: 12px, 600, 0.06em, caps — list group headers only. */
+/* design.md `overline`: 14px, 600, sentence case; list group headers only. */
 .overline {
   margin: 0 2px var(--space-xs);
-  font-size: var(--font-caption);
+  font-size: var(--font-body-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .run-group .card.action-list { margin: 0; }

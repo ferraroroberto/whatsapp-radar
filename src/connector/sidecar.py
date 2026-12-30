@@ -364,7 +364,7 @@ def supervise_once(
         )
         return {"action": ACTION_RELAUNCHED, "state": info.state, "detail": info.detail}
     except SidecarLaunchError as exc:
-        # security-exempt: only the tray supervisor reads this detail, into its own log; no response carries it
+        # security-exempt: only the tray supervisor reads this detail; no response carries it
         return {
             "action": ACTION_LAUNCH_FAILED,
             "state": info.state,

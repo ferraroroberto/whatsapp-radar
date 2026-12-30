@@ -1,14 +1,11 @@
 {
   "version": 1,
-  "band": {"files": 3, "functions": 8, "dirs": 2},
+  "band": {"files": 3, "functions": 8},
   "root_extras": [],
   "shape_contract": {
     "root_files": [],
     "redundant": [],
-    "folder_types": {
-      "src/analysis/prompts": 4,
-      "src/sidecar": 2
-    }
+    "folder_types": {}
   },
   "entries": []
 }

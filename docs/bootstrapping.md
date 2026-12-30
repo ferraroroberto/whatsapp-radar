@@ -61,7 +61,7 @@ You should see a deterministic digest. If this works, the core is sound and ever
 The Node sidecar speaks the WhatsApp Web protocol (Baileys) and writes everything it sees to a local buffer; the Python core only reads that buffer.
 
 ```powershell
-cd src\sidecar
+cd assets\sidecar
 npm install
 npm start        # or: node index.js
 ```
@@ -204,6 +204,6 @@ Build confirmation: `GET /api/version` returns `{git_sha, built_at, asset_hash}`
 | Bearer token / login password | On suspected compromise only | `scripts\gen_token.py` / `python -m src.password set` |
 | Telegram bot token | On leak only | Re-issue via BotFather, update `config\webapp_config.json` (or `WR_TELEGRAM_*`) |
 | Sidecar re-pair | Only after a phone-side logout | Delete `auth/`, re-run the sidecar, scan the QR (or re-pair from Settings → Sources → WhatsApp) |
-| Baileys (sidecar) updates | Occasionally — it tracks an unofficial protocol | `cd src/sidecar && npm update`; the buffer contract isolates churn to `src/sidecar/index.js` |
+| Baileys (sidecar) updates | Occasionally — it tracks an unofficial protocol | `cd assets/sidecar && npm update`; the buffer contract isolates churn to `assets/sidecar/index.js` |
 
 See [`manual.md`](manual.md) for routine operation and troubleshooting, and [`linked-device.md`](linked-device.md) for the connector design and unofficial-library risk.

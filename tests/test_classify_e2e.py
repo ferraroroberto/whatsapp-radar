@@ -176,7 +176,7 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("src/db/store.py") == "skip"
     assert tier("src/google_oauth/calendar_client.py") == "skip"
     assert tier("src/google_access.py") == "skip"
-    assert tier("src/sidecar/index.js") == "skip"
+    assert tier("assets/sidecar/index.js") == "skip"
     assert tier("scripts/verify-before-ship.ps1") == "skip"
     assert tier("config/default.json") == "skip"
     assert tier("docs/google-access.md") == "skip"

@@ -111,7 +111,7 @@ def run_gmail_survey(
         )
         write_survey_assets(proposal)
         progress(
-            "Updated src/analysis/prompts/gmail_classification_taxonomy.md "
+            "Updated assets/prompts/gmail_classification_taxonomy.md "
             "and gmail_keyword_roots.txt"
         )
         return scope

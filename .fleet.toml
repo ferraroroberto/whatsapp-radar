@@ -7,8 +7,6 @@ icon        = "💬"
 description = "Cut attention load from busy chats."
 tag         = ["uses", "hub"]
 shape       = "webapp-tray"
-# Two typed-folder exceptions stay in the structure baseline, with their reasons in
-# docs/layout.md: src/analysis/prompts (run-time prompt assets) and src/sidecar (a Node package).
 port        = ":8455"
 # term-app-exempt: the sister repo this app reads from
 depends_on  = ["home-automation", "local-llm-hub", "project-scaffolding", "task-os"]
@@ -221,10 +219,10 @@ baseline = ".ratchets/doc-refs.json"
 # App Launcher's gitignored runtime registries, named in the docs as that repo's files,
 # and the loopback ports of the sibling services the docs call (hub, home app, task-os).
 allow_refs = ["config/apps.json", "config/jobs.json", ":8000", ":8447", ":8448"]
-# The sidecar lives in src/sidecar/; a shell command naming the old root folder passes the
+# The sidecar lives in assets/sidecar/; a shell command naming the old root folder passes the
 # path check (it is no link), so the retired-term list is what catches it.
 retired = [
-    { term = "cd sidecar", why = "the sidecar lives in src/sidecar/; use `cd src/sidecar`" },
+    { term = "cd sidecar", why = "the sidecar lives in assets/sidecar/; use `cd assets/sidecar`" },
     { term = "cascade", why = "the classifier is `stub` or `hub`; the Stage-1 keyword prefilter is its own step, and `cascade` survives only as a config-load alias in src/config" },
 ]
 
@@ -484,11 +482,6 @@ tier       = "none"
 prefix     = "src/"
 extensions = ["py"]
 
-# The read-only WhatsApp connector -- backend only, no rendered surface.
-[[e2e.rule]]
-tier   = "none"
-prefix = "src/sidecar/"
-
 [[e2e.rule]]
 tier   = "none"
 prefix = "scripts/"
@@ -626,7 +619,7 @@ type   = "LOAD_PHASE"
 
 [[state_machines]]
 name   = "voice-status-sidecar"
-module = "src/sidecar/voice-status.js"
+module = "assets/sidecar/voice-status.js"
 type   = "VOICE_STATUS"
 
 # [glossary_ratchet] -- fleet_ratchets.glossary_ratchet fails when a tracked file gains a word the

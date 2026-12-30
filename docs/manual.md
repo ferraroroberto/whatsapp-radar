@@ -68,7 +68,7 @@ To derive Gmail rules from the configured whitelist without copying personal mai
 .\scripts\wr.bat gmail-survey --days 30 --max-messages 50
 ```
 
-The command resolves only configured senders/labels, retrieves metadata to print aggregate count/date scope before analysis, then sends one bounded sample to local-llm-hub. Structured output containing configured/sample identifiers, addresses, domains, or URLs is rejected before either asset is replaced. Review `git diff -- src/analysis/prompts` after every survey and never commit personal additions.
+The command resolves only configured senders/labels, retrieves metadata to print aggregate count/date scope before analysis, then sends one bounded sample to local-llm-hub. Structured output containing configured/sample identifiers, addresses, domains, or URLs is rejected before either asset is replaced. Review `git diff -- assets/prompts` after every survey and never commit personal additions.
 
 Use a model that answers with JSON directly (the default `claude_sonnet` does). A reasoning model whose `<think>` trace overruns the output budget (`WR_HUB_MAX_TOKENS`, default 8192) truncates before the JSON — recorded as a distinct `llm_truncated` audit state, not a generic `contract_error`. The delta sent in one prompt is capped at `WR_HUB_MAX_PROMPT_CHARS` (default 24000, oldest messages dropped) so a whole-history scan can't blow the model's context window.
 
@@ -83,7 +83,7 @@ Use a model that answers with JSON directly (the default `claude_sonnet` does). 
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `status` shows *sidecar not started* | Node sidecar isn't running | Start it (`cd src/sidecar && npm start`) or use Reconnect in Settings → Sources → WhatsApp |
+| `status` shows *sidecar not started* | Node sidecar isn't running | Start it (`cd assets/sidecar && npm start`) or use Reconnect in Settings → Sources → WhatsApp |
 | `status` shows *not paired* | QR not scanned yet | Scan the QR (sidecar terminal, or Settings → Sources → WhatsApp) |
 | `status` shows *stale* | Sidecar process stopped/crashed | Restart `npm start`, or let a live `scan` self-heal it |
 | `ingest` finds 0 chats | History not synced yet | Wait a moment after pairing, re-run `ingest` |

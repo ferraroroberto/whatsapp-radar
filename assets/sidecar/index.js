@@ -48,7 +48,7 @@ import qrcode from "qrcode-terminal";
 import QRCode from "qrcode";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-// This file lives at src/sidecar/, two levels below the repo root that holds auth/ and data/.
+// This file lives at assets/sidecar/, two levels below the repo root that holds auth/ and data/.
 const repoRoot = resolve(__dirname, "..", "..");
 
 // Paths are overridable by env so App Launcher / tests can redirect them.

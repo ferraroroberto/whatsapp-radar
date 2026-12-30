@@ -14,7 +14,7 @@ WhatsApp ─▶ Node sidecar ─▶ data/linked_device/ ─▶ scan job ─▶ S
 | --- | --- | --- |
 | Tray (`scripts\launcher.py tray`) | `tray.bat` | owns the web app, keeps the sidecar alive, runs the Cloudflare tunnel when one is configured |
 | Web app (`app.webapp.serve`) | the tray, which adopts one already listening; `scripts\webapp.bat` runs it alone | serves the phone PWA and its API; Run now starts CLI runs |
-| Messaging sidecar (`node index.js` in `src/sidecar/`) | the tray's supervisor, a live scan or resync that finds it stopped, Reconnect in Settings, or `npm start` | holds the WhatsApp linked-device session and writes chats and messages to a local buffer |
+| Messaging sidecar (`node index.js` in `assets/sidecar/`) | the tray's supervisor, a live scan or resync that finds it stopped, Reconnect in Settings, or `npm start` | holds the WhatsApp linked-device session and writes chats and messages to a local buffer |
 | Scan job (`scripts\launcher.py scan`) | App Launcher Jobs, Run now, or by hand | sync → keyword prefilter → classifier → digest → delivery, then advances each chat's cursor |
 | Family checks (`calendar-scan`, `traffic-check`) | their own App Launcher jobs, the Family tab, or by hand | deterministic calendar and traffic alerts; no language model |
 
@@ -57,7 +57,7 @@ The restart is `.\tray.bat --restart`: it stops this app's tray, frees port 8455
 | Static files under `app/webapp/static/` | the tray, which restamps the asset hash and rebuilds the module bundle |
 | `.env` | the tray; a running process keeps the values it first read |
 | `config/local.json`, from the app or by hand | nothing for a CLI run or a family rule; the tray after changing the connector, database path or buffer path |
-| `src/sidecar/index.js` or its packages | the sidecar: stop its `node` process (id in `data/linked_device/sidecar.pid` when the app started it); the tray's supervisor starts a new one |
+| `assets/sidecar/index.js` or its packages | the sidecar: stop its `node` process (id in `data/linked_device/sidecar.pid` when the app started it); the tray's supervisor starts a new one |
 | TLS certificate or bearer token | the tray |
 | Login password | nothing |
 

@@ -16,7 +16,7 @@ from src.db.transcription_status import TRANSCRIPTION_STATUSES
 
 REPO = Path(__file__).resolve().parents[2]
 STATUSES_JS = REPO / "app" / "webapp" / "static" / "shared" / "statuses.js"
-VOICE_JS = REPO / "src" / "sidecar" / "voice-status.js"
+VOICE_JS = REPO / "assets" / "sidecar" / "voice-status.js"
 INDEX_HTML = REPO / "app" / "webapp" / "static" / "index.html"
 
 _FROZEN = re.compile(r"export const (\w+) = Object\.freeze\(\{(.*?)\}\);", re.DOTALL)

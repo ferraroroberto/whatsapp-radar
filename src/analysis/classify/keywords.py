@@ -1,7 +1,7 @@
 """Cheap source-aware Stage-1 keyword prefilter.
 
 Matches accent-stripped, lowercased message text against an inspectable list of
-actionable ROOTS (``prompts/keyword_roots.txt``) covering Spanish, English, and
+actionable ROOTS (``assets/prompts/keyword_roots.txt``) covering Spanish, English, and
 Catalan. This is a high-recall gate: its only job is to decide whether a message
 delta is worth an LLM call, so it errs toward matching.
 """
@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from src.analysis.prompts import prompt_path
 from src.models import StoredMessage
 
 _ROOTS_FILES = {
@@ -28,7 +29,7 @@ def roots_file_path(source: str = "whatsapp") -> Path:
         filename = _ROOTS_FILES[source]
     except KeyError as exc:
         raise ValueError(f"unsupported classification source: {source!r}") from exc
-    return Path(__file__).resolve().parents[1] / "prompts" / filename
+    return prompt_path(filename)
 
 
 @dataclass(frozen=True)

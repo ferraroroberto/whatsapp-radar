@@ -205,7 +205,7 @@ class StubClassifier:
 
 
 # The system prompt is kept in an inspectable Markdown file
-# (analysis/prompts/classification_system.md) so it can be reviewed and tuned
+# (assets/prompts/classification_system.md) so it can be reviewed and tuned
 # without code changes. It is loaded verbatim at import time.
 _SYSTEM_PROMPT = load_prompt("classification_system")
 

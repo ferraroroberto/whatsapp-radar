@@ -55,13 +55,13 @@ def _classification_assets() -> dict[str, Any]:
     return {
         "shared_system_prompt": {
             "label": "Shared Stage 2 system prompt",
-            "file": "src/analysis/prompts/classification_system.md",
+            "file": "assets/prompts/classification_system.md",
             "content": load_prompt("classification_system"),
         },
         "whatsapp": {
             "stage1_rules": {
                 "label": "WhatsApp Stage 1 keyword roots",
-                "file": "src/analysis/prompts/keyword_roots.txt",
+                "file": "assets/prompts/keyword_roots.txt",
                 "content": keywords.roots_file_path("whatsapp").read_text(encoding="utf-8"),
             },
             "stage2_note": (
@@ -72,12 +72,12 @@ def _classification_assets() -> dict[str, Any]:
         "gmail": {
             "stage1_rules": {
                 "label": "Gmail Stage 1 bucket and keyword rules",
-                "file": "src/analysis/prompts/gmail_keyword_roots.txt",
+                "file": "assets/prompts/gmail_keyword_roots.txt",
                 "content": keywords.roots_file_path("gmail").read_text(encoding="utf-8"),
             },
             "taxonomy": {
                 "label": "Gmail survey taxonomy (reference; not sent to Stage 2)",
-                "file": "src/analysis/prompts/gmail_classification_taxonomy.md",
+                "file": "assets/prompts/gmail_classification_taxonomy.md",
                 "content": load_prompt("gmail_classification_taxonomy"),
             },
             "stage2_note": (

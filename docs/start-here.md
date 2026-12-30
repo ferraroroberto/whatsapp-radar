@@ -51,10 +51,10 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }; notepad .env
 ## 5. Install the WhatsApp sidecar
 
 ```powershell
-npm install --prefix src\sidecar
+npm install --prefix assets\sidecar
 ```
 
-- **Check:** the command exits without an error and `Test-Path src\sidecar\node_modules\@whiskeysockets\baileys` prints `True`.
+- **Check:** the command exits without an error and `Test-Path assets\sidecar\node_modules\@whiskeysockets\baileys` prints `True`.
 - **If it fails:** check `node --version` (18 or newer) and the network, then run it again.
 
 ## 6. Link the account (human)
@@ -62,7 +62,7 @@ npm install --prefix src\sidecar
 This pairs a read-only linked device by QR code. The unofficial-library risk is described in [linked-device.md](linked-device.md); read it first. Use only an account whose owner agrees.
 
 ```powershell
-npm start --prefix src\sidecar
+npm start --prefix assets\sidecar
 ```
 
 On the phone: **WhatsApp → Settings → Linked devices → Link a device**, then scan the QR from the terminal. Leave this terminal running until step 8.

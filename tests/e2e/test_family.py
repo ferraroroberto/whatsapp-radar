@@ -539,7 +539,8 @@ def _a_refused_number_stays_under_its_row_and_saves_nothing(page: Page, base_url
     sheet.locator(".settings-row-input").first.fill("99")
     page.locator("#familySheetDone").click()
 
-    expect(sheet.locator(".row-control-error").first).to_have_text("Enter a whole number from 0 to 23")
+    error = sheet.locator(".row-control-error").first
+    expect(error).to_have_text("Enter a whole number from 0 to 23")
     expect(sheet).to_be_visible()
     assert posted == []
 
@@ -614,7 +615,7 @@ def _childcare_windows_flat_and_fit_390px(
         start_box = time_inputs.nth(0).bounding_box()
         end_box = time_inputs.nth(1).bounding_box()
         assert start_box is not None and end_box is not None
-        assert end_box["y"] >= start_box["y"] + start_box["height"] - 1, "Start and End are separate rows"
+        assert end_box["y"] >= start_box["y"] + start_box["height"] - 1, "one row each"
         assert end_box["x"] + end_box["width"] <= 390 + 0.5, (
             f"End input overflows the 390px viewport: {end_box}"
         )

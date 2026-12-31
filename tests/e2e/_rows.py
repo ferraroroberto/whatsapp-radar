@@ -20,11 +20,15 @@ _OFFENDERS = """(rootSel) => {
         if (height < 43.5) out.push(name + ' row ' + height + 'px tall');
         field.focus();
         const cs = getComputedStyle(field);
-        if (parseFloat(cs.borderTopWidth) || parseFloat(cs.borderBottomWidth)) out.push(name + ' border');
+        if (parseFloat(cs.borderTopWidth) || parseFloat(cs.borderBottomWidth)) {
+            out.push(name + ' border');
+        }
         if (cs.backgroundColor !== clear) out.push(name + ' fill ' + cs.backgroundColor);
         if (cs.boxShadow !== 'none') out.push(name + ' shadow');
-        if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth)) out.push(name + ' focus ring');
-        if (getComputedStyle(row).backgroundColor === clear) out.push(name + ' focus does not fill the row');
+        const ringed = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth);
+        if (ringed) out.push(name + ' focus ring');
+        const filled = getComputedStyle(row).backgroundColor !== clear;
+        if (!filled) out.push(name + ' focus does not fill the row');
         field.blur();
     }
     return out;

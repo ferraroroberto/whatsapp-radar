@@ -25,7 +25,9 @@ _MEASURE = """(field) => {
     const ringed = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth);
     if (ringed) out.push(name + ' focus ring');
     const filled = getComputedStyle(row).backgroundColor !== clear;
-    if (!filled) out.push(name + ' focus does not fill the row');
+    const a = document.activeElement;
+    if (!filled) out.push(name + ' focus does not fill the row; type=' + field.type + ' on=' + a.tagName
+        + '.' + a.className + ' fv=' + field.matches(':focus-visible'));
     return out;
 }"""
 

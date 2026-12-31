@@ -55,6 +55,7 @@
   <link rel="stylesheet" href="/static/_vendored/controls/action-row/action-row.css">
   <link rel="stylesheet" href="/static/_vendored/controls/row-menu/row-menu.css">
   <link rel="stylesheet" href="/static/_vendored/surfaces/settings-group/settings-group.css">
+  <link rel="stylesheet" href="/static/_vendored/controls/row-control/row-control.css">
   <link rel="stylesheet" href="/static/_vendored/access/security-settings/security-settings.css">
   <link rel="stylesheet" href="/static/_vendored/access/google-connection/google-connection.css">
   <link rel="stylesheet" href="/static/styles/styles.css">
@@ -257,26 +258,12 @@
         <div class="card action-list">
           <ul class="action-rows">
             <li class="action-row inset-row">
-              <div class="action-row-main inset-static">
-                <svg class="icon inset-row-glyph" aria-hidden="true"><use href="#i-house"></use></svg>
-                <span class="action-row-text"><span class="action-row-title">Home</span>
-                  <span class="action-row-meta" data-value="home">&nbsp;</span></span>
-              </div>
-            </li>
-            <li class="action-row inset-row">
               <button type="button" class="action-row-main" data-sheet="calendars" data-track="family:calendars" aria-haspopup="dialog">
                 <svg class="icon inset-row-glyph" aria-hidden="true"><use href="#i-calendar-days"></use></svg>
                 <span class="action-row-text"><span class="action-row-title">Calendars</span>
                   <span class="action-row-meta" data-value="calendars">&nbsp;</span></span>
                 <svg class="icon inset-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
               </button>
-            </li>
-            <li class="action-row inset-row">
-              <div class="action-row-main inset-static">
-                <svg class="icon inset-row-glyph" aria-hidden="true"><use href="#i-history"></use></svg>
-                <span class="action-row-text"><span class="action-row-title">Scan window</span>
-                  <span class="action-row-meta" data-value="scan">&nbsp;</span></span>
-              </div>
             </li>
           </ul>
         </div>
@@ -425,6 +412,28 @@
           </ul>
         </div>
       </section>
+
+      <section class="run-group inset-group" aria-labelledby="familyInfoTitle" data-row-surface="read">
+        <h3 id="familyInfoTitle" class="overline">Info</h3>
+        <div class="card action-list">
+          <ul class="action-rows">
+            <li class="action-row inset-row">
+              <div class="action-row-main inset-static">
+                <svg class="icon inset-row-glyph" aria-hidden="true"><use href="#i-house"></use></svg>
+                <span class="action-row-text"><span class="action-row-title">Home</span>
+                  <span class="action-row-meta" data-value="home">&nbsp;</span></span>
+              </div>
+            </li>
+            <li class="action-row inset-row">
+              <div class="action-row-main inset-static">
+                <svg class="icon inset-row-glyph" aria-hidden="true"><use href="#i-history"></use></svg>
+                <span class="action-row-text"><span class="action-row-title">Scan window</span>
+                  <span class="action-row-meta" data-value="scan">&nbsp;</span></span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
     </section>
 
     <div id="toast" data-surface="chrome.toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -449,7 +458,7 @@
          value (filled by config.js / execution.js / webauthn.js) and opens a
          sheet — #settingsSheet, or #sourceSheet for a source — that commits
          on Done; Text size applies inline. -->
-    <div class="settings-page-body">
+    <div class="settings-page-body" data-row-surface="settings">
       <h3 class="settings-group-label" id="settingsDisplayTitle">Display</h3>
       <section id="textSizeCard" class="card settings-group" aria-labelledby="settingsDisplayTitle">
         <div class="settings-row">
@@ -545,13 +554,18 @@
       </section>
 
       <h3 class="settings-group-label" id="settingsMaintenanceTitle">Maintenance</h3>
-      <section class="card settings-group" aria-labelledby="settingsMaintenanceTitle">
-        <button type="button" id="execReprocess" class="settings-row" data-settings-sheet="rebuild" data-track="settings:rebuild" aria-haspopup="dialog">
+      <section id="maintenanceCard" class="card settings-group" aria-labelledby="settingsMaintenanceTitle">
+        <!-- The vendored auto-update row: hidden until the server answers; the binder owns the switch. -->
+        <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
-          <span class="settings-row-label">Rebuild message cache</span>
-          <span class="settings-row-value"></span>
-          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-        </button>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Update automatically</span>
+            <span class="settings-row-hint" aria-live="polite" data-auto-update-hint>Pulls when the app starts</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Update automatically" data-auto-update-toggle data-track="settings.auto-update">
+            <span class="knob"></span><span class="toggle-label">OFF</span>
+          </button>
+        </label>
       </section>
 
       <!-- The vendored data-structure builds one row per database and its sheet. -->
@@ -573,6 +587,16 @@
           <span class="settings-row-value" data-value="passkeys"></span>
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
+      </section>
+
+
+      <h3 class="settings-group-label" id="settingsInfoTitle">Info</h3>
+      <section class="card settings-group" aria-labelledby="settingsInfoTitle" data-row-surface="read">
+        <div class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-history"></use></svg>
+          <span class="settings-row-label">Build</span>
+          <span class="settings-row-value" data-value="build"></span>
+        </div>
         <div class="settings-row" id="remoteAccessRow">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-link"></use></svg>
           <span class="settings-row-text">
@@ -583,24 +607,14 @@
         </div>
       </section>
 
-      <h3 class="settings-group-label" id="settingsInstallTitle">This install</h3>
-      <section class="card settings-group" aria-labelledby="settingsInstallTitle">
-        <div class="settings-row">
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-history"></use></svg>
-          <span class="settings-row-label">Build</span>
-          <span class="settings-row-value" data-value="build"></span>
-        </div>
-        <!-- The vendored auto-update row: hidden until the server answers; the binder owns the switch. -->
-        <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
+      <!-- The destructive action stands alone below the Info group. -->
+      <section class="card settings-group" aria-label="Rebuild">
+        <button type="button" id="execReprocess" class="settings-row" data-settings-sheet="rebuild" data-track="settings:rebuild" aria-haspopup="dialog">
           <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Update automatically</span>
-            <span class="settings-row-hint" aria-live="polite" data-auto-update-hint>Pulls when the app starts</span>
-          </span>
-          <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Update automatically" data-auto-update-toggle data-track="settings.auto-update">
-            <span class="knob"></span><span class="toggle-label">OFF</span>
-          </button>
-        </label>
+          <span class="settings-row-label">Rebuild message cache</span>
+          <span class="settings-row-value"></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
       </section>
     </div>
   </dialog>
@@ -752,8 +766,17 @@
           <button data-track="run-now.window-new" id="execWinNew" type="button" class="segmented-item" aria-pressed="true" data-window="new">New only</button>
           <button data-track="run-now.window-days" id="execWinDays" type="button" class="segmented-item" aria-pressed="false" data-window="days">Last N days</button>
         </div>
-        <input id="execDays" type="number" class="input-native exec-days" min="1" max="3650"
-               value="7" inputmode="numeric" aria-label="Days to replay" hidden>
+        <div id="execDaysGroup" class="row-control-group" data-row-surface="edit" hidden>
+          <label class="settings-row row-control">
+            <span class="settings-row-label">Days to replay</span>
+            <span class="settings-row-number">
+              <input id="execDays" class="settings-row-input" type="text" inputmode="numeric" pattern="[0-9]*"
+                     data-min="1" data-max="3650" value="7" aria-describedby="execDaysError">
+              <span class="settings-row-unit">days</span>
+            </span>
+            <span class="row-control-error" id="execDaysError" role="alert" hidden></span>
+          </label>
+        </div>
       </div>
       <button id="execRunScan" type="button" data-track="run.start" class="button-tint btn-block">Run</button>
       <p id="execBusy" class="muted small" hidden></p>

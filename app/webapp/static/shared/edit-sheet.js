@@ -17,6 +17,8 @@
 import { toast } from './api.js';
 import { setMeta } from './format.js';
 import { setSwitch, switchEl } from '../_vendored/controls/switch/switch.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
+import { bindNumberRow, readNumberRow } from '../_vendored/controls/row-control/number-row.js';
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -63,8 +65,19 @@ export function sheetHost(shell, commit, saved) {
     if (!shell.dialog.open) shell.dialog.showModal();
   }
 
+  // Leaving a number row is what hands its value to the draft, and a refused
+  // one keeps the sheet open with the reason under its row.
+  function numbersAccepted() {
+    let accepted = true;
+    for (const input of shell.body.querySelectorAll('.settings-row-input')) {
+      input.blur();
+      if (readNumberRow(input) === undefined) accepted = false;
+    }
+    return accepted;
+  }
+
   async function done() {
-    if (!open) return;
+    if (!open || !numbersAccepted()) return;
     const current = open;
     const spec = current.spec;
     const payload = spec.payload ? spec.payload(current.draft) : null;
@@ -107,8 +120,8 @@ export function sheetHost(shell, commit, saved) {
 }
 
 // ------------------------------------------------------- sheet controls
-// Shared by every sheet: label left, control right (the modal's .row
-// contract), switches as the vendored .toggle, inputs at --control-h.
+// Shared by every sheet: borderless rows (the vendored row-control) in a
+// hairline group, switches as the vendored .toggle.
 
 export { el };
 
@@ -123,9 +136,33 @@ export function setRowValue(scope, key, text, tone, tail) {
   }
 }
 
+// A run of editable rows.
+export function rowGroup(...rows) {
+  const group = el('div', 'row-control-group');
+  group.dataset.rowSurface = 'edit';
+  group.append(...rows);
+  return group;
+}
+
+// The read-only facts of a sheet, under their own label; a sheet draws it last.
+export function infoGroup(...rows) {
+  const out = document.createDocumentFragment();
+  const group = el('div', 'row-control-group');
+  group.dataset.rowSurface = 'read';
+  group.append(...rows);
+  out.append(el('p', 'field-label', 'Info'), group);
+  return out;
+}
+
+function labelledRow(tag, cls, labelText) {
+  const row = el(tag, cls);
+  row.append(el('span', 'settings-row-label', labelText));
+  return row;
+}
+
 export function switchRow(labelText, on, onToggle) {
-  const row = el('div', 'row');
-  row.append(el('span', undefined, labelText), switchControl(labelText, on, onToggle));
+  const row = labelledRow('label', 'settings-row', labelText);
+  row.append(switchControl(labelText, on, onToggle));
   return row;
 }
 
@@ -142,22 +179,54 @@ export function switchControl(labelText, on, onToggle) {
   });
 }
 
+// A picker or text row around `control`: a buildSelect / textInput, or an
+// input the caller classed `row-control-input`.
 export function fieldRow(labelText, control) {
-  const row = el('label', 'row');
-  row.append(el('span', undefined, labelText), control);
+  const row = labelledRow('label', 'settings-row row-control', labelText);
+  row.append(control);
+  if (control.tagName === 'SELECT') {
+    // Static sprite markup only — never user content.
+    row.insertAdjacentHTML('beforeend', icon('chevron-down'));
+    row.lastElementChild.classList.add('settings-row-chevron');
+  }
+  return row;
+}
+
+let numberRows = 0;
+
+// A whole number typed with a keypad, checked when the field is left.
+export function numberRow(labelText, value, min, max, onChange, unit) {
+  const row = labelledRow('label', 'settings-row row-control', labelText);
+  const field = el('span', 'settings-row-number');
+  const input = el('input', 'settings-row-input');
+  input.type = 'text';
+  input.inputMode = 'numeric';
+  input.pattern = '[0-9]*';
+  input.dataset.min = String(min);
+  input.dataset.max = String(max);
+  const error = el('span', 'row-control-error');
+  error.id = 'sheetNumberError' + (++numberRows);
+  error.setAttribute('role', 'alert');
+  error.hidden = true;
+  input.setAttribute('aria-describedby', error.id);
+  input.value = String(value);
+  field.append(input);
+  if (unit) field.append(el('span', 'settings-row-unit', unit));
+  row.append(field, error);
+  bindNumberRow(input, onChange);
   return row;
 }
 
 export function valueRow(labelText, value) {
-  const row = el('div', 'row');
-  row.append(el('span', undefined, labelText), el('span', 'sheet-value', value));
+  const row = labelledRow('div', 'settings-row row-info', labelText);
+  row.append(el('span', 'settings-row-value', value));
   return row;
 }
 
 export function buildSelect(options, current, labelText, onChange) {
   const sel = document.createElement('select');
   sel.dataset.track = 'sheet.select';
-  sel.className = 'select-native';
+  sel.className = 'settings-row-select';
   sel.setAttribute('aria-label', labelText);
   let matched = false;
   for (const opt of options) {
@@ -181,7 +250,7 @@ export function buildSelect(options, current, labelText, onChange) {
 export function textInput(value, placeholder, maxLength, onChange) {
   const input = document.createElement('input');
   input.type = 'text';
-  input.className = 'input-native';
+  input.className = 'row-control-input';
   input.value = value;
   if (placeholder) input.placeholder = placeholder;
   if (maxLength) input.maxLength = maxLength;

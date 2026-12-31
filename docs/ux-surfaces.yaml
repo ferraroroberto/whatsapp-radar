@@ -425,7 +425,7 @@ surfaces:
     holds:
       - four step switches, Sync messages, Process messages and email, Send alerts, and an independent Calendar sync
       - a Dry run switch
-      - when Dry run is on, a window switch, New only or Last N days, and a number field for the days
+      - when Dry run is on, a window switch, New only or Last N days, and a Days to replay row for the number
       - a Run button and a busy line
     does:
       - Run starts the chosen steps as one run, closes this sheet and opens the new run's sheet to follow it
@@ -670,11 +670,12 @@ surfaces:
       - the Family tab
     holds:
       - the header with a status line, the theme toggle and the gear
-      - Household, with Home, Calendars and Scan window
+      - Household, with Calendars
       - Schedule, with Who's on duty, Kids home by, Childcare windows and Quiet hours
       - Calendar scan, with Calendar sync and Ask for missing locations, each with its own switch
       - Traffic checks, with the enable switch, Check every, Significant delay, Skip train commutes, Check now and Check now (dry run)
       - Travel blocks
+      - Info, last, with Home and Scan window
     does:
       - a row that edits something opens its sheet and shows its current value on the row
       - the three switches apply as they change
@@ -947,10 +948,11 @@ surfaces:
       - Google, with one row per grant, Gmail, Calendar and Calendar events
       - How messages are judged, with Classifier, the two Keyword rules rows, Gmail survey taxonomy and Instructions to the model
       - Alerts, with Delivery, Task-OS and Model hub
-      - Maintenance, with Rebuild message cache
+      - Maintenance, with Update automatically
       - Data structure, with Messages and Usage log
       - Security, with Password and Passkeys
-      - This install, with Update automatically and Build
+      - Info, with Build and Phone access
+      - Rebuild message cache, alone below Info
     does:
       - a row shows its current value and opens its sheet
       - Text size applies at once

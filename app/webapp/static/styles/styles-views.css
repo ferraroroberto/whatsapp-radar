@@ -191,10 +191,6 @@
 .run-chips { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .run-fold-chevron { color: var(--muted); font-size: var(--font-body); padding: 0 var(--space-xs); }
 .run-fold [aria-expanded="true"] ~ .run-chips .run-fold-chevron { transform: rotate(90deg); }
-/* The open run's row on a wide screen: tinted, its context line in accent-text
-   (fg-muted on the tint is 4.17:1, design.md settings group). */
-.run-row.is-open { background: var(--accent-soft); }
-.run-row.is-open .action-row-meta { color: var(--accent-text); }
 .activity-skipped { margin: 0 2px var(--gap); }
 #activityMore { margin: 0 0 var(--gap); }
 

@@ -541,3 +541,6 @@
 #settingsMaintenanceTitle:has(+ #maintenanceCard > #autoUpdateRow[hidden]) { display: none; }
 /* The Rebuild card has no group label, so it takes the gap one would. */
 .settings-page-body > .card[aria-label="Rebuild"] { margin-top: var(--space-lg); }
+/* macOS WebKit never matches :focus-visible on a time input, even from the
+   keyboard, so the vendored row fill misses it. */
+.settings-row.row-control:has(> input[type="time"]:focus) { background: var(--card-2); }

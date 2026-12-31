@@ -28,7 +28,10 @@ _OFFENDERS = """(rootSel) => {
         const ringed = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth);
         if (ringed) out.push(name + ' focus ring');
         const filled = getComputedStyle(row).backgroundColor !== clear;
-        if (!filled) out.push(name + ' focus does not fill the row');
+        if (!filled) out.push([name, 'focus does not fill the row', 'type=' + field.type,
+            'active=' + (document.activeElement === field), 'fv=' + field.matches(':focus-visible'),
+            'f=' + field.matches(':focus'), 'fw=' + row.matches(':focus-within'),
+            'has=' + row.matches(':has(:focus-visible)')].join(' '));
         field.blur();
     }
     return out;

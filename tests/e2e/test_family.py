@@ -34,6 +34,7 @@ import pytest
 from playwright.sync_api import Browser, Page, Playwright, Route, expect
 
 from tests.e2e._audit_runs import reset_page
+from tests.e2e._rows import assert_borderless_rows
 from tests.e2e._surface import surface
 
 pytestmark = [pytest.mark.smoke, pytest.mark.live_safe]
@@ -514,6 +515,7 @@ def _a_rejected_value_keeps_the_sheet_open_naming_the_field(page: Page, base_url
 
     page.locator('#paneFamily [data-sheet="kids"]').click()
     sheet = page.locator("#familySheet")
+    assert_borderless_rows(page, "#familySheet")
     sheet.locator("input[type=time]").fill("06:15")
     page.locator("#familySheetDone").click()
 
@@ -527,6 +529,21 @@ def _a_rejected_value_keeps_the_sheet_open_naming_the_field(page: Page, base_url
     surface(page, "family.sheet-error")
 
 
+def _a_refused_number_stays_under_its_row_and_saves_nothing(page: Page, base_url: str) -> None:
+    posted: list[dict[str, Any]] = []
+    _family_with_posts(page, base_url, posted)
+
+    page.locator('#paneFamily [data-sheet="quiet"]').click()
+    sheet = page.locator("#familySheet")
+    assert_borderless_rows(page, "#familySheet")
+    sheet.locator(".settings-row-input").first.fill("99")
+    page.locator("#familySheetDone").click()
+
+    expect(sheet.locator(".row-control-error").first).to_have_text("Enter a whole number from 0 to 23")
+    expect(sheet).to_be_visible()
+    assert posted == []
+
+
 def _open_family_with_two_new_windows(page, base_url: str, scaled: Callable[[float], int]) -> None:
     page.goto(base_url)
     page.wait_for_selector("#tabFamily", state="attached")
@@ -537,7 +554,7 @@ def _open_family_with_two_new_windows(page, base_url: str, scaled: Callable[[flo
     page.wait_for_selector("#familySheet", state="visible")
     page.wait_for_timeout(scaled(200))
 
-    add_btn = page.locator("#familySheet .button-ghost", has_text="Add childcare window")
+    add_btn = page.locator("#familySheet .row-control-add", has_text="Add childcare window")
     add_btn.click()
     add_btn.click()
     page.wait_for_timeout(scaled(200))
@@ -549,7 +566,7 @@ def _childcare_windows_flat_and_fit_390px(
     base_url: str,
     scaled: Callable[[float], int],
 ) -> None:
-    """Childcare windows render as flat list rows that fit an iPhone, WebKit only.
+    """Childcare windows render as borderless rows that fit an iPhone, WebKit only.
 
     A window once rendered as a bordered sub-card nested inside the Rules card, and
     its Start/End time row overflowed past the right edge at 390px on a real iPhone.
@@ -569,18 +586,8 @@ def _childcare_windows_flat_and_fit_390px(
         count = windows.count()
         assert count >= 2, "expected at least the two freshly-added windows"
 
-        # 1. Flatten: no nested-card border on the row itself; a hairline
-        # divider (border-top) separates every window after the first.
-        first_border = page.evaluate(
-            "(el) => getComputedStyle(el).borderTopStyle", windows.nth(0).element_handle()
-        )
-        assert first_border == "none", f"first window should have no border, got {first_border!r}"
-        second_divider = page.evaluate(
-            "(el) => getComputedStyle(el).borderTopStyle", windows.nth(1).element_handle()
-        )
-        assert second_divider == "solid", (
-            f"second window should have a hairline top divider, got {second_divider!r}"
-        )
+        # 1. Every field is a borderless row.
+        assert_borderless_rows(page, "#familySheet")
 
         # 2. Zero horizontal overflow anywhere in the Family pane or its sheet at 390px.
         overflowing = page.evaluate(
@@ -601,17 +608,13 @@ def _childcare_windows_flat_and_fit_390px(
         assert overflowing == [], f"horizontal overflow at 390px: {overflowing}"
         assert page.evaluate("document.documentElement.scrollWidth") == 390
 
-        # 3. Start/End render as a real two-column grid (not stacked) and
-        # both stay within the viewport.
-        times = windows.nth(0).locator(".family-window-times")
-        time_inputs = times.locator("input[type=time]")
+        # 3. Start and End are a row each, both inside the viewport.
+        time_inputs = windows.nth(0).locator("input[type=time]")
         assert time_inputs.count() == 2
         start_box = time_inputs.nth(0).bounding_box()
         end_box = time_inputs.nth(1).bounding_box()
         assert start_box is not None and end_box is not None
-        assert end_box["x"] > start_box["x"] + start_box["width"] - 1, (
-            "Start/End should sit side by side in a two-column grid"
-        )
+        assert end_box["y"] >= start_box["y"] + start_box["height"] - 1, "Start and End are separate rows"
         assert end_box["x"] + end_box["width"] <= 390 + 0.5, (
             f"End input overflows the 390px viewport: {end_box}"
         )
@@ -625,7 +628,7 @@ def _childcare_windows_flat_and_fit_390px(
         )
         page.wait_for_timeout(scaled(200))
         add_box = page.locator(
-            "#familySheet .button-ghost", has_text="Add childcare window"
+            "#familySheet .row-control-add", has_text="Add childcare window"
         ).bounding_box()
         foot_box = page.locator("#familySheetFoot").bounding_box()
         assert add_box is not None and foot_box is not None
@@ -650,5 +653,7 @@ def test_rule_sheets_commit_on_done_name_a_rejected_field_and_fit_an_iphone(
     _week_sheet_commits_on_done_and_close_discards(page, base_url)
     reset_page(page)
     _a_rejected_value_keeps_the_sheet_open_naming_the_field(page, base_url)
+    reset_page(page)
+    _a_refused_number_stays_under_its_row_and_saves_nothing(page, base_url)
     if browser_name == "webkit":
         _childcare_windows_flat_and_fit_390px(playwright, browser, base_url, scaled)

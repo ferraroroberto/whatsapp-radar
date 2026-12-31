@@ -1,6 +1,6 @@
 /* Settings: the home-head gear's dialog on every pane, never a
  * tab, laid out as inset groups like Family: Display, Sources, How messages
- * are judged, Alerts, Maintenance, This install. Each row shows its current
+ * are judged, Alerts, Maintenance, Info, then Rebuild. Each row shows its current
  * value and opens a sheet (edit-sheet.js) holding the real control at 44px.
  *
  * A sheet commits on Done with a partial POST /api/config holding only its own
@@ -21,7 +21,8 @@ import { bindTextSize } from '../_vendored/shell/text-size/text-size.js';
 import { initGoogleConnection } from '../_vendored/access/google-connection/google-connection.js';
 import { initSettingsDataStructure } from './data-structure.js';
 import {
-  buildSelect, el, fieldRow, setRowValue, sheetHost, switchRow, textInput, valueRow,
+  buildSelect, el, fieldRow, infoGroup, rowGroup, setRowValue, sheetHost, switchRow, textInput,
+  valueRow,
 } from '../shared/edit-sheet.js';
 import {
   onWebauthnChange, passkeyShape, passkeySummary, renderPasskeys, updatePasskeyStatus,
@@ -113,7 +114,7 @@ function passwordInput(placeholder, onChange) {
   const input = document.createElement('input');
   // password-input-vendored-exempt: masks the Telegram bot token in Settings, not this app's own sign-in
   input.type = 'password';
-  input.className = 'input-native';
+  input.className = 'row-control-input';
   input.autocomplete = 'off';
   input.placeholder = placeholder;
   input.addEventListener('input', function () { onChange(input.value); });
@@ -153,11 +154,12 @@ function sourceSpec(source) {
     },
     render: function (body, d) {
       if (!editable) return;
-      body.append(switchRow('Enabled', d.on, function (v) { d.on = v; }));
+      const rows = [switchRow('Enabled', d.on, function (v) { d.on = v; })];
       if (source === 'whatsapp') {
-        body.append(fieldRow('Connector', buildSelect(options(((state.config || {}).options || {}).connector),
+        rows.push(fieldRow('Connector', buildSelect(options(((state.config || {}).options || {}).connector),
           d.connector, 'WhatsApp connector', function (v) { d.connector = v; })));
       }
+      body.append(rowGroup(...rows));
     },
   };
 }
@@ -208,8 +210,8 @@ const SHEETS = {
     draft: function () { return { v: settings().classifier }; },
     payload: function (d) { return { classifier: d.v }; },
     render: function (body, d) {
-      body.append(fieldRow('Classifier', buildSelect(options(((state.config || {}).options || {}).classifier),
-        d.v, 'Classifier', function (v) { d.v = v; })));
+      body.append(rowGroup(fieldRow('Classifier', buildSelect(
+        options(((state.config || {}).options || {}).classifier), d.v, 'Classifier', function (v) { d.v = v; }))));
     },
   },
   'rules-whatsapp': textSheet('Keyword rules · WhatsApp',
@@ -240,14 +242,14 @@ const SHEETS = {
     },
     render: function (body, d) {
       const tok = ((state.config || {}).telegram || {}).token || {};
-      body.append(fieldRow('Notifier', buildSelect(options(((state.config || {}).options || {}).notifier),
-        d.notifier, 'Notifier', function (v) { d.notifier = v; })));
+      const notifier = fieldRow('Notifier', buildSelect(options(((state.config || {}).options || {}).notifier),
+        d.notifier, 'Notifier', function (v) { d.notifier = v; }));
       const chat = textInput(d.chat, '', 0, function (v) { d.chat = v; });
       chat.inputMode = 'numeric';
-      body.append(fieldRow('Telegram chat ID', chat));
-      body.append(valueRow('Bot token', tok.configured ? 'set ' + (tok.hint || '') : 'not set'));
-      body.append(fieldRow('New bot token', passwordInput(
-        tok.configured ? 'leave blank to keep' : 'not set', function (v) { d.token = v; })));
+      const token = passwordInput(
+        tok.configured ? 'leave blank to keep' : 'not set', function (v) { d.token = v; });
+      body.append(rowGroup(notifier, fieldRow('Telegram chat ID', chat), fieldRow('New bot token', token)));
+      body.append(infoGroup(valueRow('Bot token', tok.configured ? 'set ' + (tok.hint || '') : 'not set')));
     },
   },
   'task-os': {
@@ -258,9 +260,9 @@ const SHEETS = {
     draft: function () { return { on: Boolean(taskOs().auto_export) }; },
     payload: function (d) { return { task_os_auto_export: d.on }; },
     render: function (body, d) {
-      body.append(switchRow('Send automatically', d.on, function (v) { d.on = v; }));
-      body.append(valueRow('Export', taskOsReady(taskOs())
-        ? 'ready' : 'not configured: set task_os.enabled and WR_TASK_OS_TOKEN'));
+      body.append(rowGroup(switchRow('Send automatically', d.on, function (v) { d.on = v; })));
+      body.append(infoGroup(valueRow('Export', taskOsReady(taskOs())
+        ? 'ready' : 'not configured: set task_os.enabled and WR_TASK_OS_TOKEN')));
     },
   },
   hub: {
@@ -275,8 +277,8 @@ const SHEETS = {
     render: function (body, d) {
       const base = textInput(d.base, '', 0, function (v) { d.base = v; });
       base.inputMode = 'url';
-      body.append(fieldRow('Base URL', base));
-      body.append(fieldRow('Model', textInput(d.model, '', 0, function (v) { d.model = v; })));
+      body.append(rowGroup(fieldRow('Base URL', base),
+        fieldRow('Model', textInput(d.model, '', 0, function (v) { d.model = v; }))));
     },
   },
   rebuild: {
@@ -286,11 +288,13 @@ const SHEETS = {
     rule: 'Close cancels; nothing is rebuilt.',
     help: 'Reconstructs the local store from the connector buffer, for when the reader logic changed.',
     render: function (body) {
-      body.append(valueRow('Preserved', 'monitored, ignored and alias choices'));
-      body.append(valueRow('Backed up first', 'the database'));
-      body.append(valueRow('Resets', 'run and analysis history'));
       body.append(el('p', 'sheet-help', 'Sync messages, under Run now in Activity, is the incremental pull, '
         + 'safe to run often; this is the full rebuild.'));
+      body.append(infoGroup(
+        valueRow('Preserved', 'monitored, ignored and alias choices'),
+        valueRow('Backed up first', 'the database'),
+        valueRow('Resets', 'run and analysis history'),
+      ));
     },
     action: function () { rebuildCache(); },
   },

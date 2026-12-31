@@ -28,7 +28,7 @@ text-size = { src = "app/webapp/static/_vendored/shell/text-size", sha = "f6ffc0
 toast = { src = "app/webapp/static/_vendored/surfaces/toast", sha = "b3bdc293d8213b48cd8d551fc7ef9a3bbb760e27", dest = "app/webapp/static/_vendored/surfaces/toast" }
 build-watch = { src = "app/webapp/static/_vendored/shell/build-watch", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app/webapp/static/_vendored/shell/build-watch" }
 button = { src = "app/webapp/static/_vendored/controls/button", sha = "a541ddea0308d3055bb3eee417932f890218bd5f", dest = "app/webapp/static/_vendored/controls/button" }
-modal = { src = "app/webapp/static/_vendored/surfaces/modal", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app/webapp/static/_vendored/surfaces/modal" }
+modal = { src = "app/webapp/static/_vendored/surfaces/modal", sha = "899dc0b11bb27b2a3ffe0c3ef193cb3841372e1c", dest = "app/webapp/static/_vendored/surfaces/modal" }
 sign-in = { src = "app/webapp/static/_vendored/access/sign-in", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app/webapp/static/_vendored/access/sign-in" }
 icon-button = { src = "app/webapp/static/_vendored/controls/icon-button", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app/webapp/static/_vendored/controls/icon-button" }
 disclosure = { src = "app/webapp/static/_vendored/surfaces/disclosure", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app/webapp/static/_vendored/surfaces/disclosure" }
@@ -37,14 +37,15 @@ action-row = { src = "app/webapp/static/_vendored/controls/action-row", sha = "4
 row-menu = { src = "app/webapp/static/_vendored/controls/row-menu", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app/webapp/static/_vendored/controls/row-menu" }
 empty-state = { src = "app/webapp/static/_vendored/surfaces/empty-state", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app/webapp/static/_vendored/surfaces/empty-state" }
 card = { src = "app/webapp/static/_vendored/surfaces/card", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app/webapp/static/_vendored/surfaces/card" }
-settings-group = { src = "app/webapp/static/_vendored/surfaces/settings-group", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app/webapp/static/_vendored/surfaces/settings-group" }
+row-control = { src = "app/webapp/static/_vendored/controls/row-control", sha = "899dc0b11bb27b2a3ffe0c3ef193cb3841372e1c", dest = "app/webapp/static/_vendored/controls/row-control" }
+settings-group = { src = "app/webapp/static/_vendored/surfaces/settings-group", sha = "899dc0b11bb27b2a3ffe0c3ef193cb3841372e1c", dest = "app/webapp/static/_vendored/surfaces/settings-group" }
 icons = { src = "app/webapp/static/_vendored/shell/icons", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app/webapp/static/_vendored/shell/icons" }
-page-foot = { src = "app/webapp/static/_vendored/shell/page-foot", sha = "787b06d2f76f03fad7849815cba83bfaf839a75b", dest = "app/webapp/static/_vendored/shell/page-foot" }
+page-foot = { src = "app/webapp/static/_vendored/shell/page-foot", sha = "899dc0b11bb27b2a3ffe0c3ef193cb3841372e1c", dest = "app/webapp/static/_vendored/shell/page-foot" }
 auto-update = { src = "app/webapp/static/_vendored/shell/auto-update", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app/webapp/static/_vendored/shell/auto-update" }
 usage-log = { src = "app/webapp/static/_vendored/data/usage-log", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app/webapp/static/_vendored/data/usage-log" }
 box_lock_gate = { src = "scripts/box_lock_gate.ps1", sha = "de5b351ecbc58f0908bc1cbdcdf76fd41f36005d", dest = "scripts/box_lock_gate.ps1" }
 paced_browser = { src = "tests/e2e/_paced_browser.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "tests/e2e/_paced_browser.py" }
-security-settings = { src = "app/webapp/static/_vendored/access/security-settings", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app/webapp/static/_vendored/access/security-settings" }
+security-settings = { src = "app/webapp/static/_vendored/access/security-settings", sha = "899dc0b11bb27b2a3ffe0c3ef193cb3841372e1c", dest = "app/webapp/static/_vendored/access/security-settings" }
 webapp_serve = { src = "app/webapp/serve.py", sha = "0b042f2c679a234c62b96f005e62dae5d3075a73", dest = "app/webapp/serve.py" }
 single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app/tray/single_instance.py" }
 poll = { src = "app/webapp/static/_vendored/data/poll", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app/webapp/static/_vendored/data/poll" }
@@ -392,6 +393,12 @@ probes  = ["app/webapp/manager.py", "src/runs/process_liveness.py"]
 # /design-review's e2e capture (tests/e2e/_surface.py) flips light/dark in place on an open
 # surface; this app stamps html[data-theme] at load from wa-radar.theme (else the OS
 # scheme), so the hook has to set that key too or its dark shots stay light.
+[[design.accepted]]
+check  = "token-values"
+detail = "1 design token(s) off the spec (design.md Colors): --muted (dark) is var(--row-muted-hover), colors.fg-muted is #7d8590"
+reason = "row-scoped override in the vendored row-control, not the theme token"
+record = "https://github.com/ferraroroberto/project-scaffolding/issues/1540"
+
 [design.review]
 theme_storage_key = "wa-radar.theme"
 
@@ -646,7 +653,7 @@ exclude  = ["LICENSE"]
 
 [design_lint_ratchet]
 enabled = true
-switch_on = ["palette-role", "shadow-layer", "decorative-gradient", "tint-mix", "radius-role", "accent-stripe", "padded-counter", "overline-caps", "js-color-literal"]
+switch_on = ["palette-role", "shadow-layer", "decorative-gradient", "tint-mix", "radius-role", "accent-stripe", "padded-counter", "overline-caps", "js-color-literal", "row-box"]
 
 # [port_host_ratchet] -- fleet_ratchets.port_host_ratchet fails when a tracked script or code file
 # gains a port or host literal outside the config resolvers, beyond .ratchets/port-host.json.

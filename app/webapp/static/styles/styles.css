@@ -57,6 +57,7 @@
   --qr-matte: #ffffff; /* palette-role-exempt: the quiet zone a phone camera needs around a black-on-white code */
   /* radii (rounded scale) */
   --radius-sm: 8px;         /* rounded.sm — read by the vendored icon-button */
+  --icon-btn-gap: 16px;     /* between two row icon buttons, read by the vendored row-control */
   --radius-md: 12px;
   --radius: 16px;           /* rounded.lg — cards */
   --radius-pill: 9999px;
@@ -288,11 +289,9 @@ hr { border: none; border-top: 1px solid var(--line-muted); margin: 14px 0; }
 
 /* ============================================================ inputs */
 /* Heights/colors come from the vendored select-native.css `control` rules
-   (.input-native/.select-native, vendored select-native.css); the app only stretches them for stacked
-   fields and search fields. */
+   (.input-native/.select-native, vendored select-native.css); the app only stretches them for
+   search fields. */
 .input-native, .select-native { width: 100%; }
-.stacked { display: flex; flex-direction: column; gap: var(--space-xs); margin: 10px 0; }
-.stacked > span { font-size: var(--font-caption); color: var(--muted); font-weight: 600; }
 
 /* ============================================================ cards (app) */
 /* Base .card comes from the vendored card.css; app-side layout only. */

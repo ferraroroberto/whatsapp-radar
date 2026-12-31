@@ -21,7 +21,8 @@ import { renderHeadStatus } from '../_vendored/shell/home-head/home-head.js';
 import { setSwitch } from '../_vendored/controls/switch/switch.js';
 import { icon } from '../_vendored/shell/icons/icons.js';
 import {
-  buildSelect, el, fieldRow, setRowValue, sheetHost, switchRow, textInput, valueRow,
+  buildSelect, el, fieldRow, infoGroup, numberRow, rowGroup, setRowValue, sheetHost, switchRow,
+  textInput, valueRow,
 } from '../shared/edit-sheet.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -215,32 +216,9 @@ function personOptions() {
 function timeInput(value, onChange) {
   const input = document.createElement('input');
   input.type = 'time';
-  input.className = 'input-native';
+  input.className = 'row-control-input';
   input.value = value;
   input.addEventListener('input', function () { onChange(input.value); });
-  return input;
-}
-
-function numberInput(value, min, max, onChange) {
-  const input = document.createElement('input');
-  input.type = 'number';
-  input.className = 'input-native';
-  input.min = String(min);
-  input.max = String(max);
-  input.inputMode = 'numeric';
-  input.value = String(value);
-  const clamp = function () {
-    const v = parseInt(input.value, 10);
-    return Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : null;
-  };
-  input.addEventListener('input', function () {
-    const v = clamp();
-    if (v !== null) onChange(v);
-  });
-  input.addEventListener('change', function () {
-    const v = clamp();
-    if (v !== null) input.value = String(v);
-  });
   return input;
 }
 
@@ -272,21 +250,28 @@ function personPicker(day, current, onPick) {
 }
 
 function renderDuty(body, draft) {
-  for (const day of WEEKDAYS) {
-    const row = el('div', 'row family-day');
-    row.append(el('span', 'family-day-label', day));
-    row.append(personPicker(day, draft[day], function (v) { draft[day] = v; }));
-    body.append(row);
-  }
+  const rows = WEEKDAYS.map(function (day) {
+    const picker = personPicker(day, draft[day], function (v) { draft[day] = v; });
+    let row;
+    if (picker.tagName === 'SELECT') {
+      row = fieldRow(day, picker);
+    } else {
+      row = el('div', 'settings-row');
+      row.append(el('span', 'settings-row-label', day), picker);
+    }
+    row.classList.add('family-day');
+    return row;
+  });
+  body.append(rowGroup(...rows));
 }
 
 // ---------------------------------------------------- childcare windows
 
 function windowRow(w, onRemove) {
-  const card = el('div', 'family-window');
-
-  const head = el('div', 'family-window-head');
-  head.append(textInput(w.label, 'Label (e.g. swim practice)', 0, function (v) { w.label = v; }));
+  const name = textInput(w.label, 'e.g. swim practice', 0, function (v) { w.label = v; });
+  name.setAttribute('aria-label', 'Label');
+  const head = el('div', 'settings-row row-control');
+  head.append(el('span', 'settings-row-label', 'Label'), name);
   const rm = document.createElement('button');
   rm.dataset.track = 'family.window-remove';
   rm.type = 'button';
@@ -296,7 +281,6 @@ function windowRow(w, onRemove) {
   rm.title = 'Remove';
   rm.addEventListener('click', onRemove);
   head.append(rm);
-  card.append(head);
 
   const chips = el('div', 'weekday-chips');
   for (const day of WEEKDAYS) {
@@ -311,18 +295,14 @@ function windowRow(w, onRemove) {
     });
     chips.append(chip);
   }
-  card.append(chips);
 
-  const times = el('div', 'family-window-times');
-  for (const [labelText, key] of [['Start', 'time'], ['End (optional)', 'end_time']]) {
-    const label = el('label', 'stacked');
-    label.append(el('span', undefined, labelText));
-    label.append(timeInput(w[key], function (v) { w[key] = v; }));
-    times.append(label);
-  }
-  card.append(times);
+  const times = [['Start', 'time'], ['End (optional)', 'end_time']].map(function (pair) {
+    return fieldRow(pair[0], timeInput(w[pair[1]], function (v) { w[pair[1]] = v; }));
+  });
 
-  return card;
+  const group = rowGroup(head, chips, ...times);
+  group.classList.add('family-window');
+  return group;
 }
 
 function renderWindows(body, draft) {
@@ -335,13 +315,17 @@ function renderWindows(body, draft) {
   });
   body.append(list);
 
-  const add = el('button', 'button-ghost btn-touch btn-block', '+ Add childcare window');
+  const add = el('button', 'settings-row row-control row-control-add');
   add.type = 'button';
+  // Static sprite markup only — never user content.
+  add.innerHTML = icon('plus');
+  add.firstElementChild.classList.add('settings-row-icon');
+  add.append(el('span', 'settings-row-label', 'Add childcare window'));
   add.addEventListener('click', function () {
     draft.push({ label: '', days: [], time: '', end_time: '' });
     ruleSheet.render();
   });
-  body.append(add);
+  body.append(rowGroup(add));
 }
 
 function windowsPayload(draft) {
@@ -374,13 +358,9 @@ const SHEETS = {
     draft: function () { return {}; },
     payload: function () { return {}; },
     render: function (body) {
-      for (const c of lastData.calendars) {
-        const row = el('div', 'row');
-        row.append(el('span', undefined, c.label || c.person));
-        body.append(row);
-      }
-      if (!lastData.calendars.length) body.append(el('p', 'muted small', 'No household calendars configured yet.'));
-      body.append(valueRow('Calendar token', lastData.token_present ? 'present' : 'missing'));
+      const names = lastData.calendars.map(function (c) { return valueRow(c.label || c.person, ''); });
+      if (!names.length) body.append(el('p', 'muted small', 'No household calendars configured yet.'));
+      body.append(infoGroup(...names, valueRow('Calendar token', lastData.token_present ? 'present' : 'missing')));
       if (!lastData.token_present) body.append(warnNote('No Calendar token — nothing can be checked.'));
     },
   },
@@ -404,7 +384,7 @@ const SHEETS = {
     draft: function () { return { time: lastData.family.kids_home_time || '' }; },
     payload: function (d) { return { kids_home_time: d.time }; },
     render: function (body, d) {
-      body.append(fieldRow('Time', timeInput(d.time, function (v) { d.time = v; })));
+      body.append(rowGroup(fieldRow('Time', timeInput(d.time, function (v) { d.time = v; }))));
     },
   },
   windows: {
@@ -428,8 +408,10 @@ const SHEETS = {
     },
     payload: function (d) { return { quiet_start_hour: d.from, quiet_end_hour: d.until }; },
     render: function (body, d) {
-      body.append(fieldRow('From (hour)', numberInput(d.from, 0, 23, function (v) { d.from = v; })));
-      body.append(fieldRow('Until (hour)', numberInput(d.until, 0, 23, function (v) { d.until = v; })));
+      body.append(rowGroup(
+        numberRow('From (hour)', d.from, 0, 23, function (v) { d.from = v; }),
+        numberRow('Until (hour)', d.until, 0, 23, function (v) { d.until = v; }),
+      ));
     },
   },
   sync: {
@@ -439,7 +421,7 @@ const SHEETS = {
     draft: function () { return { on: !!lastData.family.enabled }; },
     payload: function (d) { return { family_enabled: d.on }; },
     render: function (body, d) {
-      body.append(switchRow('Calendar sync', d.on, function (v) { d.on = v; }));
+      body.append(rowGroup(switchRow('Calendar sync', d.on, function (v) { d.on = v; })));
     },
   },
   ask: {
@@ -451,7 +433,7 @@ const SHEETS = {
     draft: function () { return { on: lastData.family.ask_missing_locations !== false }; },
     payload: function (d) { return { ask_missing_locations: d.on }; },
     render: function (body, d) {
-      body.append(switchRow('Ask for missing locations', d.on, function (v) { d.on = v; }));
+      body.append(rowGroup(switchRow('Ask for missing locations', d.on, function (v) { d.on = v; })));
     },
   },
   traffic: {
@@ -461,7 +443,7 @@ const SHEETS = {
     draft: function () { return { on: !!lastData.traffic.enabled }; },
     payload: function (d) { return { traffic_enabled: d.on }; },
     render: function (body, d) {
-      body.append(switchRow('Traffic checks', d.on, function (v) { d.on = v; }));
+      body.append(rowGroup(switchRow('Traffic checks', d.on, function (v) { d.on = v; })));
       if (!lastData.traffic.api_key_set) {
         body.append(warnNote('No Routes API key configured — traffic checks will error.'));
       }
@@ -478,7 +460,7 @@ const SHEETS = {
     },
     payload: function (d) { return { cadence_min: d.min }; },
     render: function (body, d) {
-      body.append(fieldRow('Minutes', numberInput(d.min, 5, 240, function (v) { d.min = v; })));
+      body.append(rowGroup(numberRow('Minutes', d.min, 5, 240, function (v) { d.min = v; })));
     },
   },
   delay: {
@@ -488,7 +470,7 @@ const SHEETS = {
     draft: function () { return { min: lastData.traffic.significant_delay_min }; },
     payload: function (d) { return { significant_delay_min: d.min }; },
     render: function (body, d) {
-      body.append(fieldRow('Minutes', numberInput(d.min, 0, 240, function (v) { d.min = v; })));
+      body.append(rowGroup(numberRow('Minutes', d.min, 0, 240, function (v) { d.min = v; })));
     },
   },
   train: {
@@ -500,9 +482,9 @@ const SHEETS = {
     draft: function () { return { on: !!lastData.traffic.skip_leave_now_for_train }; },
     payload: function (d) { return { skip_leave_now_for_train: d.on }; },
     render: function (body, d) {
-      body.append(switchRow('Skip train commutes', d.on, function (v) { d.on = v; }));
+      body.append(rowGroup(switchRow('Skip train commutes', d.on, function (v) { d.on = v; })));
       const words = (lastData.traffic.train_keywords || []).join(', ');
-      body.append(valueRow('Matches titles with', words || '—'));
+      body.append(infoGroup(valueRow('Matches titles with', words || '—')));
     },
   },
 };
@@ -637,12 +619,10 @@ function renderTravel(body, draft) {
 
   body.prepend(travelModeBanner(tb));
 
-  body.append(switchRow('Write travel blocks', draft.enabled, function (next) {
-    draft.enabled = next;
-  }));
-  body.append(switchRow('Dry run', draft.dry_run, function (next) {
-    draft.dry_run = next;
-  }));
+  body.append(rowGroup(
+    switchRow('Write travel blocks', draft.enabled, function (next) { draft.enabled = next; }),
+    switchRow('Dry run', draft.dry_run, function (next) { draft.dry_run = next; }),
+  ));
   body.append(el('p', 'opt-hint', 'Leave dry run on until you have read a full plan in '
     + 'Activity and confirmed nothing unexpected is listed for deletion.'));
 
@@ -650,13 +630,13 @@ function renderTravel(body, draft) {
     body.append(warnNote('No Calendar write token — nothing can be written.'));
   }
 
-  body.append(fieldRow('Minimum time at home (min)',
-    numberInput(draft.min_home_dwell_min, 0, 480, function (v) { draft.min_home_dwell_min = v; })));
+  body.append(rowGroup(numberRow('Minimum at home', draft.min_home_dwell_min, 0, 480,
+    function (v) { draft.min_home_dwell_min = v; }, 'min')));
   body.append(el('p', 'opt-hint', 'Below this much free time at home between two events, '
     + 'a direct hop is assumed and no drive-home block is written.'));
 
-  body.append(fieldRow('Block title', textInput(draft.title_template, '',
-    tb.max_title_template || 60, function (v) { draft.title_template = v; })));
+  body.append(rowGroup(fieldRow('Block title', textInput(draft.title_template, '',
+    tb.max_title_template || 60, function (v) { draft.title_template = v; }))));
   body.append(el('p', 'opt-hint', 'Never the destination — a shared calendar view must '
     + 'leak nothing about where anyone is going.'));
 
@@ -665,10 +645,10 @@ function renderTravel(body, draft) {
 
   // Read-only, file-edited: widening the horizon past the days the daily scan
   // actually fetches is clamped, so it is changed next to family.unknown_scan_days.
-  const dl = el('dl', 'family-rules');
-  defRow(dl, 'Horizon', (tb.horizon_days || 0) + ' day(s)');
-  defRow(dl, 'Write token', tb.write_token_present ? 'present' : 'missing');
-  body.append(dl);
+  body.append(infoGroup(
+    valueRow('Horizon', (tb.horizon_days || 0) + ' day(s)'),
+    valueRow('Write token', tb.write_token_present ? 'present' : 'missing'),
+  ));
 }
 
 const TRAVEL = {

@@ -3,7 +3,7 @@
  * The dialog is built here, on first use. */
 
 import { jsonApi, toast } from '../shared/api.js';
-import { fieldRow, sheetHost, textInput } from '../shared/edit-sheet.js';
+import { fieldRow, rowGroup, sheetHost, textInput } from '../shared/edit-sheet.js';
 
 const MARKUP = `
 <dialog data-surface="inbox.rename" data-track-view="rename-sheet" id="renameSheet" class="detail-dialog settings-sheet edit-sheet">
@@ -69,7 +69,7 @@ export function openRenameSheet(chat, onRenamed) {
           document.getElementById('renameSheetDone').click();
         }
       });
-      body.append(fieldRow('Alias', input));
+      body.append(rowGroup(fieldRow('Alias', input)));
     },
     action: function (draft) { return saveAlias(chat, draft.alias, onRenamed); },
   });

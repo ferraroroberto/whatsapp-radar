@@ -21,6 +21,7 @@ from playwright.sync_api import Page, Route, expect
 
 from tests.e2e._audit_runs import reset_page
 from tests.e2e._data_structure import walk_data_structure
+from tests.e2e._rows import assert_borderless_rows
 from tests.e2e._surface import surface
 
 pytestmark = [pytest.mark.smoke, pytest.mark.live_safe]
@@ -52,7 +53,7 @@ def _every_pane_has_theme_toggle_and_settings_gear(
 
 
 _GROUPS = ["Display", "Sources", "Google", "How messages are judged", "Alerts", "Maintenance",
-           "Data structure", "Security", "This install"]
+           "Data structure", "Security", "Info"]
 
 
 def _gear_opens_settings_with_its_groups(
@@ -179,6 +180,7 @@ def _a_settings_sheet_sends_only_its_own_fields_on_done(page: Page, base_url: st
     # Close discards.
     page.locator('#settingsDialog [data-settings-sheet="hub"]').click()
     sheet.locator("input").nth(1).fill("e2e-model")
+    assert_borderless_rows(page, "#settingsSheet")
     surface(page, "settings.hub")
     page.locator("#settingsSheetClose").click()
     expect(sheet).to_be_hidden()
@@ -197,6 +199,7 @@ def _a_settings_sheet_sends_only_its_own_fields_on_done(page: Page, base_url: st
     # The bot token is never prefilled, and a blank one is never sent.
     page.locator('#settingsDialog [data-settings-sheet="delivery"]').click()
     expect(sheet.locator("input[type=password]")).to_have_value("")
+    assert_borderless_rows(page, "#settingsSheet")
     surface(page, "settings.delivery")
     sheet.locator("input:not([type=password])").fill("12345")
     page.locator("#settingsSheetDone").click()

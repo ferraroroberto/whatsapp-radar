@@ -174,6 +174,7 @@ export const els = {
   execWinNew: document.getElementById('execWinNew'),
   execWinDays: document.getElementById('execWinDays'),
   execDays: document.getElementById('execDays'),
+  execDaysGroup: document.getElementById('execDaysGroup'),
   execStageSync: document.getElementById('execStageSync'),
   execStageProcess: document.getElementById('execStageProcess'),
   execStageMessage: document.getElementById('execStageMessage'),

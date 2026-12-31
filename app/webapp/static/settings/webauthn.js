@@ -2,14 +2,14 @@
  *
  * Enrollment is provisioning state only. Route access is gated by the
  * bearer-token middleware; loopback callers bypass that gate entirely on the
- * server side. The devices and enrollment live in Settings' This
- * install -> Passkeys sheet, and the header lines say when the tray's
+ * server side. The devices and enrollment live in Settings' Security
+ * -> Passkeys sheet, and the header lines say when the tray's
  * enrollment window is open. */
 
 import { state } from '../shared/state.js';
 import { jsonApi, toast } from '../shared/api.js';
 import { icon } from '../_vendored/shell/icons/icons.js';
-import { el, fieldRow, textInput } from '../shared/edit-sheet.js';
+import { el, fieldRow, rowGroup, textInput } from '../shared/edit-sheet.js';
 
 // ----------------------------------------------------------- b64url helpers
 function b64urlToBuf(s) {
@@ -144,7 +144,8 @@ export function renderPasskeys(body, rerender) {
   body.append(list);
 
   if (w.enrollment_open) {
-    body.append(fieldRow('Device name', textInput(deviceName, '', 60, function (v) { deviceName = v; })));
+    body.append(rowGroup(fieldRow('Device name',
+      textInput(deviceName, '', 60, function (v) { deviceName = v; }))));
     const enroll = el('button', 'button-tint btn-block', 'Enroll this device');
     enroll.type = 'button';
     enroll.id = 'enrollDeviceBtn';

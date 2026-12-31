@@ -19,6 +19,7 @@ import { setSwitch } from '../_vendored/controls/switch/switch.js';
 import { patchFamily } from '../family/family.js';
 import { setRowValue } from '../shared/edit-sheet.js';
 import { singleFlight } from '../_vendored/data/poll/poll.js';
+import { bindNumberRow, readNumberRow } from '../_vendored/controls/row-control/number-row.js';
 
 // Guards the brief window between firing a run and the server reporting it
 // active, so the poll loop never fires the next chained step twice.
@@ -113,7 +114,11 @@ async function pumpQueue() {
 // The Run-now sheet's Run button. Resolves to the first started run's
 // {kind, run_id} (null when nothing started), so Activity can follow it live.
 export async function runSelection() {
-  const chain = buildChain(selection(), execState().mode);
+  // A days count the row refused stays in the field, so nothing runs on the
+  // number it replaced.
+  const ex = execState();
+  if (ex.mode === 'dry_run' && ex.window === 'days' && readNumberRow(els.execDays) === undefined) return null;
+  const chain = buildChain(selection(), ex.mode);
   if (chain.length === 0) {
     toast('Pick at least one step to run', 'error');
     return null;
@@ -556,7 +561,7 @@ function setWindow(win) {
   ex.window = win;
   els.execWinNew.setAttribute('aria-pressed', String(win === 'new'));
   els.execWinDays.setAttribute('aria-pressed', String(win === 'days'));
-  els.execDays.hidden = win !== 'days';
+  els.execDaysGroup.hidden = win !== 'days';
 }
 
 // ----------------------------------------------------------- wiring
@@ -567,10 +572,7 @@ export function wireExecution() {
   });
   els.execWinNew.addEventListener('click', function () { setWindow('new'); });
   els.execWinDays.addEventListener('click', function () { setWindow('days'); });
-  els.execDays.addEventListener('change', function () {
-    execState().days = Math.max(1, Math.min(3650, Number(els.execDays.value) || 7));
-    els.execDays.value = execState().days;
-  });
+  bindNumberRow(els.execDays, function (n) { execState().days = n; });
 
   els.execReconnectBtn.addEventListener('click', reconnectSidecar);
 

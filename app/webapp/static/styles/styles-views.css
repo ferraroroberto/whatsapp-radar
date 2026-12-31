@@ -24,9 +24,7 @@
 /* ================================================================== execution */
 /* Traffic card's paired Run-now buttons sit side by side. */
 
-.exec-dry-opts { display: flex; gap: var(--space-sm); align-items: center; margin: 0 0 12px; }
-.exec-dry-opts .segmented { flex: 1; }
-.exec-days { width: 84px; }
+.exec-dry-opts { display: flex; flex-direction: column; gap: var(--space-sm); margin: 0 0 12px; }
 
 /* Pipeline steps: flat separator rows — icon + label left, switch right. */
 .exec-stages { border: 0; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; }
@@ -366,11 +364,13 @@
 .inset-row--danger .inset-row-glyph { color: var(--danger-text); }
 .inset-row .action-row-main:disabled { cursor: default; opacity: 0.55; }
 
-/* Sheets: every input, select and segmented track at the 44px floor
-   (TOUCH-01; the vendored controls size from --control-h), one short help
-   line on top, the "Where this lives" line last, the field-naming rejection
-   above the Done footer. */
+/* Sheets: every segmented track at the 44px floor (TOUCH-01; it sizes from
+   --control-h), one short help line on top, the "Where this lives" line last,
+   the field-naming rejection above the Done footer. */
 .edit-sheet { --control-h: var(--row-sm); }
+.detail-card .row-control-group { margin-bottom: var(--space-sm); }
+/* A read-only fact wraps rather than hiding the end of its value. */
+.settings-row.row-info > .settings-row-value { white-space: normal; overflow-wrap: anywhere; }
 .sheet-help { margin: 0 0 var(--space-sm); color: var(--muted); font-size: var(--font-body-sm); }
 .sheet-where {
   margin: var(--space-md) 0 0;
@@ -378,8 +378,6 @@
   font-size: var(--font-caption);
   overflow-wrap: anywhere;
 }
-.sheet-value { color: var(--muted); font-weight: 400; text-align: right; }
-.detail-card .row .sheet-value { color: var(--muted); font-weight: 400; }
 .sheet-error {
   margin: var(--space-md) 0 0;
   color: var(--danger-text);
@@ -404,9 +402,9 @@
   border-top: 1px solid var(--line);
 }
 /* Week sheet: the day, then its picker taking the rest of the row. */
-.family-day .family-day-label { flex: none; width: 3em; }
-.family-day .segmented,
-.detail-card .row.family-day .select-native { flex: 1; min-width: 0; }
+.settings-row.family-day { gap: var(--space-sm); padding-inline: var(--space-sm); }
+.family-day .settings-row-label { flex: none; width: 2.5em; }
+.settings-row.family-day > .segmented { flex: 1; min-width: 0; }
 .family-rules {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -433,27 +431,10 @@
   color: var(--ink);
 }
 .field-label:first-child { margin-top: 0; }
-/* Flat repeating-row list (list-row contract, design.md): each window is
-   section content in the vertical flow, not a nested canvas-subtle card —
-   separated by a top hairline on every row after the first, same language as
-   .family-control-row above. */
+/* One row group per childcare window; its day chips sit between the name row
+   and the two time rows. */
 .family-windows { display: flex; flex-direction: column; }
-.family-window { padding: var(--space-sm) 0; }
-.family-window + .family-window { border-top: 1px solid var(--line-muted); }
-.family-window-head { display: flex; align-items: center; gap: var(--space-xs); }
-.family-window-head .input-native { flex: 1; min-width: 0; }
-/* Start/End: always a constrained two-column grid (never the adaptive
-   .cfg-fields single-column collapse) so the pair stays compact; minmax(0, 1fr)
-   plus min-width:0 on the label wrapper stops a wide native time control from
-   forcing the track past the viewport at 390px. */
-.family-window-times {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: var(--space-xs) 0;
-}
-.family-window-times .stacked { margin: 0; min-width: 0; }
-.weekday-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-xs) 0; }
+.weekday-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--space-xs) var(--space-md); }
 .weekday-chip {
   flex: 1 1 44px;
   min-width: 44px;
@@ -554,3 +535,9 @@
 .tb-actions > button .icon { flex: none; width: var(--icon-inline); height: var(--icon-inline); }
 .tb-run-status { margin: var(--space-xs) 0 0; }
 .tb-run-status.tb-run-status--error { color: var(--deficit); }
+
+/* The Maintenance group holds only the auto-update row, hidden until the server answers. */
+#maintenanceCard:has(> #autoUpdateRow[hidden]),
+#settingsMaintenanceTitle:has(+ #maintenanceCard > #autoUpdateRow[hidden]) { display: none; }
+/* The Rebuild card has no group label, so it takes the gap one would. */
+.settings-page-body > .card[aria-label="Rebuild"] { margin-top: var(--space-lg); }

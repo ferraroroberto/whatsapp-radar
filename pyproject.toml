@@ -3,6 +3,8 @@
 # layout shared across the fleet). Runtime deps live in requirements.txt.
 
 [tool.ruff]
+# Vendored byte for byte from project-scaffolding; lint runs at the source.
+extend-exclude = ["src/build_info.py", "src/google_connection_routes.py", "src/password.py", "src/safe_files/safe_body.py", "src/schema_routes.py", "src/security_routes.py", "src/self_restart.py", "src/self_update.py"]
 src = ["src", "app", "tests"]
 line-length = 100
 target-version = "py311"

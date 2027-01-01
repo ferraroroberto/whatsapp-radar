@@ -46,6 +46,7 @@ from src.files.paths import PROJECT_ROOT
 from src.files.runtime_files import make_dirs, open_for_write, save_text
 from src.no_window import NEW_GROUP_NO_WINDOW
 from src.runs.process_liveness import process_alive
+from src.safe_files.safe_paths import PathRefused, path_inside
 
 logger = logging.getLogger(__name__)
 
@@ -434,16 +435,16 @@ def release_compaction_backup(buffer_dir: Path, read_started: datetime) -> bool:
     ``read_started`` is when that read began. A read that may have seen the file
     before the trim, or a marker that cannot be read, keeps the backup.
     """
-    backup = buffer_dir / _CHATS_BACKUP
-    if not backup.is_file():
-        return False
     try:
+        backup = path_inside(buffer_dir, _CHATS_BACKUP)
+        if not backup.is_file():
+            return False
         marker = json.loads((buffer_dir / _COMPACTION_MARKER).read_text(encoding="utf-8"))
         compacted_at = datetime.fromisoformat(marker["compacted_at"].replace("Z", "+00:00"))
         if read_started <= compacted_at:
             return False
         backup.unlink()
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (OSError, PathRefused, ValueError, KeyError, TypeError, AttributeError) as exc:
         logger.warning("⚠️ chats backup kept: %s", exc)
         return False
     logger.info("✅ chats backup removed after a clean scan")

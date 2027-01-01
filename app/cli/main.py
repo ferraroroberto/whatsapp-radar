@@ -193,6 +193,7 @@ def _cmd_resync(conn: sqlite3.Connection, config: Config) -> int:
             ),
             gmail_retention_days=config.gmail.retention_days,
             progress=_progress,
+            read_timeout_seconds=config.sync_read_timeout,
         )
     except ConnectorOffline as exc:
         _progress(f"✗ resync aborted — all enabled sources offline: {exc}")

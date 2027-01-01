@@ -33,12 +33,17 @@ back to a readable form (``+<number>``) rather than surfacing the raw JID suffix
 from __future__ import annotations
 
 import json
+import logging
+import time
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from src.connector.base import ConnectorStatus
 from src.models import ChatRecord, MessageRecord
+
+logger = logging.getLogger(__name__)
 
 # A status.json older than this is treated as a dead sidecar (heartbeat is 30s).
 _STALE_AFTER_SECONDS = 120
@@ -87,6 +92,8 @@ class LinkedDeviceConnector:
         self._index: dict[str, dict[str, dict[str, Any]]] | None = None
         # Lazily-built {alias_jid: canonical_jid} map from the sidecar's alias rows.
         self._aliases: dict[str, str] | None = None
+        # Per-JID fold of the chat rows, filled by the same pass as the aliases.
+        self._chat_rows: dict[str, dict[str, Any]] = {}
 
     # --- connection status -------------------------------------------------
 
@@ -104,17 +111,19 @@ class LinkedDeviceConnector:
     # --- read surface ------------------------------------------------------
 
     def list_chats(self) -> list[ChatRecord]:
-        latest: dict[str, dict[str, Any]] = {}
-        for row in self._read_ndjson(self._chats_file):
-            if row.get("alias_for"):
-                continue  # alias rows carry no chat metadata — folded in _alias_map
-            jid = self._canonical_jid(row.get("jid"))
+        self._load_chats()
+        # Alias folding needs the whole alias map, so the per-JID rows are merged
+        # only now; the sequence numbers keep "last write wins" across variants.
+        merged: dict[str, dict[str, Any]] = {}
+        for raw_jid, row in self._chat_rows.items():
+            jid = self._canonical_jid(raw_jid)
             if not jid:
                 continue
-            # Keep a previously-seen name if a later event omitted it (last write
-            # wins on a real name, but a later nameless event never clears one).
-            name = row.get("name") or (latest[jid].get("name") if jid in latest else None)
-            latest[jid] = {"name": name, "type": row.get("type")}
+            into = merged.setdefault(jid, dict(row))
+            if row["seq"] > into["seq"]:
+                into["seq"], into["type"] = row["seq"], row["type"]
+            if row["name_seq"] > into["name_seq"]:
+                into["name_seq"], into["name"] = row["name_seq"], row["name"]
         index = self._message_index()
         return [
             ChatRecord(
@@ -122,7 +131,7 @@ class LinkedDeviceConnector:
                 display_name=row.get("name") or self._derive_name(jid, index.get(jid, {})),
                 chat_type=row.get("type") or self._chat_type(jid),
             )
-            for jid, row in latest.items()
+            for jid, row in merged.items()
         ]
 
     def fetch_messages(self, source_chat_id: str) -> list[MessageRecord]:
@@ -167,6 +176,8 @@ class LinkedDeviceConnector:
         JID variant of a chat associate to that chat rather than vanishing.
         """
         if self._index is None:
+            self._load_chats()  # outside the timing below
+            started = time.monotonic()
             index: dict[str, dict[str, dict[str, Any]]] = {}
             for row in self._read_ndjson(self._messages_file):
                 jid = self._canonical_jid(row.get("jid"))
@@ -174,6 +185,10 @@ class LinkedDeviceConnector:
                 if jid and msg_id:
                     index.setdefault(jid, {})[msg_id] = row
             self._index = index
+            logger.info(
+                "📖 buffer: indexed %d message(s) in %.1fs",
+                sum(len(rows) for rows in index.values()), time.monotonic() - started,
+            )
         return self._index
 
     # --- JID canonicalization & name resolution ----------------------------
@@ -202,19 +217,44 @@ class LinkedDeviceConnector:
         return f"{user}@{server}"
 
     def _alias_map(self) -> dict[str, str]:
-        """Parse the sidecar's ``alias_for`` rows into {alias_jid: canonical_jid}."""
-        if self._aliases is None:
-            aliases: dict[str, str] = {}
-            for row in self._read_ndjson(self._chats_file):
-                target = row.get("alias_for")
-                if not target:
-                    continue
-                src = self._normalize_jid(row.get("jid"))
+        """The sidecar's ``alias_for`` rows as {alias_jid: canonical_jid}."""
+        return self._load_chats()
+
+    def _load_chats(self) -> dict[str, str]:
+        """Read chats.ndjson once: fold chat rows per JID and return the alias map.
+
+        The file is append-only and grows far past the chat count, so it is
+        streamed and only one folded row per JID is kept.
+        """
+        if self._aliases is not None:
+            return self._aliases
+        started = time.monotonic()
+        logger.info("📖 buffer: reading the chats file")
+        aliases: dict[str, str] = {}
+        chats: dict[str, dict[str, Any]] = {}
+        seq = 0
+        for seq, row in enumerate(self._read_ndjson(self._chats_file), start=1):
+            norm = self._normalize_jid(row.get("jid"))
+            target = row.get("alias_for")
+            if target:
+                # Alias rows carry no chat metadata.
                 dst = self._normalize_jid(target)
-                if src and dst and src != dst:
-                    aliases[src] = dst
-            self._aliases = aliases
-        return self._aliases
+                if norm and dst and norm != dst:
+                    aliases[norm] = dst
+                continue
+            if not norm:
+                continue
+            chat = chats.setdefault(norm, {"name": None, "name_seq": 0})
+            chat["seq"], chat["type"] = seq, row.get("type")
+            # A later nameless event never clears a previously-seen name.
+            if row.get("name"):
+                chat["name"], chat["name_seq"] = row["name"], seq
+        self._chat_rows, self._aliases = chats, aliases
+        logger.info(
+            "📖 buffer: folded %d chat row(s) into %d chat(s) in %.1fs",
+            seq, len(chats), time.monotonic() - started,
+        )
+        return aliases
 
     def _canonical_jid(self, jid: Any) -> str | None:
         """Normalize then fold through the alias map to one identity key."""
@@ -279,17 +319,21 @@ class LinkedDeviceConnector:
     # --- internals ---------------------------------------------------------
 
     @staticmethod
-    def _read_ndjson(path: Path) -> list[dict[str, Any]]:
+    def _read_ndjson(path: Path) -> Iterator[dict[str, Any]]:
+        """Yield one row per line without holding the file in memory.
+
+        Lines end at a newline only: the sidecar's JSON leaves U+2028 unescaped
+        inside strings.
+        """
         if not path.exists():
-            return []
-        rows: list[dict[str, Any]] = []
-        for line in path.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError:
-                # A torn final line during a concurrent append: skip it.
-                continue
-        return rows
+            return
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    yield json.loads(line)
+                except json.JSONDecodeError:
+                    # A torn final line during a concurrent append: skip it.
+                    continue

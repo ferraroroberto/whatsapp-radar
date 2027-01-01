@@ -12,8 +12,8 @@ import pytest
 
 from app.cli import stack_watchdog
 from src.connector.linked_device import LinkedDeviceConnector
-from src.runs.read_deadline import EXIT_READ_TIMEOUT
 from src.no_window import NO_WINDOW
+from src.runs.read_deadline import EXIT_READ_TIMEOUT
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # Joined to invented ids: no literal reads as an email.

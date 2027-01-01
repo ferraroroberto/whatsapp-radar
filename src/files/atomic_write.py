@@ -16,6 +16,8 @@ import os
 import tempfile
 from pathlib import Path
 
+from src.safe_files.safe_paths import path_inside
+
 
 def atomic_write_text(path: Path, text: str) -> None:
     """Replace ``path`` with ``text`` as UTF-8."""
@@ -34,11 +36,13 @@ def rotate_if_over(path: Path, max_bytes: int) -> bool:
     """Move ``path`` to ``<name>.1`` (replacing it) when it is larger than ``max_bytes``.
 
     Returns whether it moved; a missing file does not. Raises ``OSError`` when the
-    swap is refused, e.g. on Windows while another process holds the file open.
+    swap is refused, e.g. on Windows while another process holds the file open, and
+    ``PathRefused`` when either name is a link leading out of the folder.
     """
-    if not path.is_file() or path.stat().st_size <= max_bytes:
+    source = path_inside(path.parent, path.name)
+    if not source.is_file() or source.stat().st_size <= max_bytes:
         return False
-    os.replace(path, path.with_name(f"{path.name}.1"))
+    os.replace(source, path_inside(path.parent, f"{path.name}.1"))
     return True
 
 

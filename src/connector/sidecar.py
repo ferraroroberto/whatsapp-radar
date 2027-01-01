@@ -280,7 +280,7 @@ def _rotate_log(log_path: Path) -> None:
     try:
         if rotate_if_over(log_path, SIDECAR_LOG_MAX_BYTES):
             logger.info("ℹ️ rotated sidecar.log to sidecar.log.1")
-    except OSError as exc:
+    except (OSError, PathRefused) as exc:
         logger.warning("⚠️ could not rotate sidecar.log, appending to it: %s", exc)
 
 

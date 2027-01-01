@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode, urlparse, urlunparse
 
-from src import password  # type: ignore[attr-defined]
+from src import password
 from src.files.atomic_write import atomic_write_text
 from src.files.paths import PROJECT_ROOT
 from src.files.runtime_files import make_dirs

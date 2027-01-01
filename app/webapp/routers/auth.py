@@ -17,7 +17,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from app.webapp.middleware import is_pc_itself
 from app.webapp.routers._helpers import maybe_json
-from src import password  # type: ignore[attr-defined]
+from src import password
 from src.config import load_config
 from src.files.paths import PROJECT_ROOT
 from src.files.runtime_files import file_handler, make_dirs

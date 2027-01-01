@@ -53,10 +53,19 @@
 /scripts/classify_e2e.py
 /scripts/tools/webkit_budget_check.py
 /scripts/tray_lifecycle.ps1
+/src/build_info.py
+/src/google_connection_routes.py
+/src/password.py
+/src/safe_files/safe_body.py
+/src/schema_routes.py
+/src/security_routes.py
+/src/self_restart.py
+/src/self_update.py
 /tests/e2e/_browser_sweep.py
 /tests/e2e/_e2e_live_guard.py
 /tests/e2e/_geometry.py
 /tests/e2e/_paced_browser.py
 /tests/e2e/_surface.py
 /tests/e2e/budget/_request_budget.py
+/tests/unit/security/README.md
 # END vendored-copies

@@ -446,8 +446,6 @@ hr { border: none; border-top: 1px solid var(--line-muted); margin: 14px 0; }
 .chat-row .chat-watch { --icon-btn-box: var(--row-sm); }
 .chat-row .chat-watch .icon,
 .tripwire-row .action-row-trail .icon { width: var(--icon-title); height: var(--icon-title); }
-.chat-row.is-open { background: var(--accent-soft); }
-.chat-row.is-open .action-row-meta { color: var(--accent-text); }
 .tripwire-row .action-row-main:disabled { cursor: default; }
 .source-badge {
   display: inline-flex;

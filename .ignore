@@ -7,6 +7,7 @@
 /app/webapp/static/_vendored/controls/action-row
 /app/webapp/static/_vendored/controls/button
 /app/webapp/static/_vendored/controls/icon-button
+/app/webapp/static/_vendored/controls/row-control
 /app/webapp/static/_vendored/controls/row-menu
 /app/webapp/static/_vendored/controls/segmented
 /app/webapp/static/_vendored/controls/select-native
@@ -22,6 +23,7 @@
 /app/webapp/static/_vendored/shell/nav
 /app/webapp/static/_vendored/shell/page-foot
 /app/webapp/static/_vendored/shell/text-size
+/app/webapp/static/_vendored/shell/tokens
 /app/webapp/static/_vendored/surfaces/card
 /app/webapp/static/_vendored/surfaces/disclosure
 /app/webapp/static/_vendored/surfaces/empty-state

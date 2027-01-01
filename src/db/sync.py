@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -26,6 +27,7 @@ from src.connector.factory import ConnectorBinding
 from src.connector.preflight import ConnectorOffline, ensure_connected
 from src.db import store
 from src.runs.progress import Progress, emit
+from src.runs.read_deadline import read_deadline
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +85,14 @@ def ingest_chats(
     connection semantics at the call site.
     """
     delta = IngestDelta()
-    for chat in connector.list_chats():
+    started = time.monotonic()
+    logger.info("📖 %s: listing chats", source or "source")
+    chats = connector.list_chats()
+    logger.info(
+        "📖 %s: listed %d chat(s) in %.1fs; storing",
+        source or "source", len(chats), time.monotonic() - started,
+    )
+    for chat in chats:
         if source is not None and chat.source != source:
             chat = replace(chat, source=source)
         existing_id = store.chat_id_for_source(conn, chat.source_chat_id, source=chat.source)
@@ -111,6 +120,7 @@ def ingest_chats(
         else:
             records = connector.fetch_messages(chat.source_chat_id)
         delta.messages_added += store.insert_messages(conn, chat_id, records)
+    logger.info("📖 %s: read finished in %.1fs", source or "source", time.monotonic() - started)
     return delta
 
 
@@ -166,6 +176,7 @@ def sync_sources(
     prepare: PrepareSource | None = None,
     gmail_retention_days: int = 30,
     progress: Progress | None = None,
+    read_timeout_seconds: float = 0.0,
 ) -> MultiSourceSyncOutcome:
     """Ingest every binding independently and record a truthful per-source row.
 
@@ -180,6 +191,9 @@ def sync_sources(
     ``progress`` streams one line per source stage (counts only, never message
     content or sender addresses) so a long ingest is distinguishable from a hang
     in the Run tab's output.log.
+
+    ``read_timeout_seconds`` bounds each source's read (not its ``prepare``) and
+    exits the process on expiry — see :func:`src.runs.read_deadline.read_deadline`.
     """
     outcome = MultiSourceSyncOutcome()
     prepare_source = prepare or (lambda _source, connector: ensure_connected(connector))
@@ -189,11 +203,12 @@ def sync_sources(
         emit(progress, f"• {binding.source}: syncing…")
         try:
             prepare_source(binding.source, binding.connector)
-            result.delta = ingest_chats(
-                conn,
-                binding.connector,
-                source=binding.source,
-            )
+            with read_deadline(read_timeout_seconds, binding.source, progress):
+                result.delta = ingest_chats(
+                    conn,
+                    binding.connector,
+                    source=binding.source,
+                )
         except ConnectorOffline as exc:
             result.error = str(exc)
         finally:
@@ -247,6 +262,7 @@ def resync(
     prepare: PrepareSource | None = None,
     gmail_retention_days: int = 30,
     progress: Progress | None = None,
+    read_timeout_seconds: float = 0.0,
 ) -> ResyncOutcome:
     """Upsert the connector's chats/messages into the store, reporting the delta.
 
@@ -272,6 +288,7 @@ def resync(
         prepare=prepare,
         gmail_retention_days=gmail_retention_days,
         progress=progress,
+        read_timeout_seconds=read_timeout_seconds,
     )
     delta = synced.delta
     if not synced.successful_sources:

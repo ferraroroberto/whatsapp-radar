@@ -143,7 +143,7 @@ Secrets — bearer token, login password, passkey state, **and the Telegram toke
 
 **Logs.** The tray, the webapp and the CLI each write a rotating file under the ignored `webapp/` directory — `tray.log`, `webapp.log`, `cli.log` (1 MB × 3 backups; plus `auth.log` for sign-in events). The tray runs under `pythonw` with no console, so these files are where its warnings and errors land. They carry ids, counts and exception text, never chat names or message bodies, and only this repo's own loggers are written (not third-party HTTP clients). `WR_LOG_DIR` relocates the directory; set it empty to turn file logging off. Every CLI run logs a breadcrumb before each blocking step (run record, DB, the check itself, finalize) and its exit with elapsed time, so a stalled run shows in `cli.log` where it stopped.
 
-**Stalled-run stack dumps.** `scripts\launcher.py` arms `faulthandler` before importing the app (`app/cli/stack_watchdog.py`): a family check still running after 60 s, or any other verb after 15 min, writes every thread's stack to stderr, which App Launcher captures into the Job log, and repeats at the same interval. Frames carry file, line and function names only, never values. The tray is never armed.
+**Stalled-run stack dumps.** `scripts\launcher.py` arms `faulthandler` before importing the app (`app/cli/stack_watchdog.py`): a family check still running after 60 s, or any other verb after 4 min, writes every thread's stack to stderr, which App Launcher captures into the Job log, and repeats at the same interval. Frames carry file, line and function names only, never values. The tray is never armed.
 
 ## Remote access and HTTPS
 

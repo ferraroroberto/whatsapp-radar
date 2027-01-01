@@ -109,6 +109,10 @@ class Config:
     # gate. Linked-device only; the fixture has no streaming buffer.
     sync_settle_seconds: float = 12.0
     sync_settle_timeout: float = 90.0
+    # Limit on reading one source into the store in ``scan`` / ``resync``; past
+    # it the run exits with a named reason. Settle + this stays under the
+    # 5-minute floor of App Launcher's derived Job watchdog. ``0`` disables.
+    sync_read_timeout: float = 180.0
     # Voice-note transcription. Defaulted (disabled) so library/test callers
     # that build a Config without it get the offline-safe no-op behaviour.
     transcription: TranscriptionConfig = field(default_factory=TranscriptionConfig)
@@ -184,6 +188,9 @@ def load_config(root: Path | None = None) -> Config:
     sync_settle_timeout = float(
         os.environ.get("WR_SYNC_SETTLE_TIMEOUT", merged.get("sync_settle_timeout", 90.0))
     )
+    sync_read_timeout = float(
+        os.environ.get("WR_SYNC_READ_TIMEOUT", merged.get("sync_read_timeout", 180.0))
+    )
 
     hub = _hub.parse(hub_raw)
     transcription = _transcription.parse(tr_raw)
@@ -215,6 +222,7 @@ def load_config(root: Path | None = None) -> Config:
         sidecar_autostart=sidecar_autostart,
         sync_settle_seconds=sync_settle_seconds,
         sync_settle_timeout=sync_settle_timeout,
+        sync_read_timeout=sync_read_timeout,
         sources=sources,
         gmail=gmail,
         calendar=calendar,

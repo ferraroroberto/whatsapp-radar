@@ -29,9 +29,10 @@ _VERB_BUDGET_S = {
     "traffic-check": 60.0,
     "calendar-scan": 60.0,
 }
-#: Everything else, sized for a scan: it legitimately runs for minutes against
-#: a 20-minute Job timeout, so it should dump only when it is clearly stuck.
-_DEFAULT_BUDGET_S = 900.0
+#: Everything else, sized for a scan: it legitimately runs for minutes, and App
+#: Launcher's derived Job watchdog kills no earlier than 5 minutes, so the first
+#: dump has to come before that.
+_DEFAULT_BUDGET_S = 240.0
 
 _armed_budget: float | None = None
 

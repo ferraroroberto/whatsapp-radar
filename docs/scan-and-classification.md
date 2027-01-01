@@ -30,6 +30,7 @@ Two mechanisms stop a scan ever reading a down or half-loaded source.
 
 - **Keep-alive.** While the tray is open a supervisor re-checks the sidecar every `WR_SIDECAR_SUPERVISE_SECONDS` (default 90) and relaunches it if the process died — never killing a live one, logging every non-live state change (a launch that fails, e.g. Node missing, is its own `launch_failed` error line in `tray.log`), and toasting you to re-pair on a phone-side logout.
 - **Settled-buffer gate.** Before a live `scan` reads, it waits until the buffer stops growing for `WR_SYNC_SETTLE_SECONDS` (default 12, capped by `WR_SYNC_SETTLE_TIMEOUT`, then reads anyway; `0` disables), so a scan coinciding with a reconnect's async history backfill cannot read early and advance cursors over messages it never saw.
+- **Reading time limit.** In `scan` and `resync`, reading one source into the store is limited to `WR_SYNC_READ_TIMEOUT` seconds (default 180, `0` disables). Past it the run prints `reading timed out after N s (source)` and exits 75, and the next run closes the run row it left open. `reprocess` is not limited, because it wipes the cache before re-reading it. Each sub-step is logged to `cli.log` with counts and durations only.
 
 With keep-alive holding the buffer warm the gate is a near-instant no-op, so **one `scan` whenever you like is enough — no pre-warming syncs**. `resync` skips the gate by design: it is idempotent and never advances a cursor.
 

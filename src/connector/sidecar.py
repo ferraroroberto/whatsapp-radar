@@ -29,6 +29,7 @@ and never terminates anything. Recovery is always *wait/relaunch*, never *kill*.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import subprocess
@@ -36,6 +37,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +46,7 @@ from src.files.paths import PROJECT_ROOT
 from src.files.runtime_files import make_dirs, open_for_write, save_text
 from src.no_window import NEW_GROUP_NO_WINDOW
 from src.runs.process_liveness import process_alive
+from src.safe_files.safe_paths import PathRefused, path_inside
 
 logger = logging.getLogger(__name__)
 
@@ -419,14 +422,44 @@ def run_supervisor(
             break
 
 
+# --- the first-compaction backup ---
+
+# Both written by assets/sidecar/chats-buffer.js.
+_CHATS_BACKUP = "chats.ndjson.before-first-compaction.bak"
+_COMPACTION_MARKER = "chats-compaction.json"
+
+
+def release_compaction_backup(buffer_dir: Path, read_started: datetime) -> bool:
+    """Delete the chats backup once a clean read of the trimmed file has happened.
+
+    ``read_started`` is when that read began. A read that may have seen the file
+    before the trim, or a marker that cannot be read, keeps the backup.
+    """
+    try:
+        backup = path_inside(buffer_dir, _CHATS_BACKUP)
+        if not backup.is_file():
+            return False
+        marker = json.loads((buffer_dir / _COMPACTION_MARKER).read_text(encoding="utf-8"))
+        compacted_at = datetime.fromisoformat(marker["compacted_at"].replace("Z", "+00:00"))
+        if read_started <= compacted_at:
+            return False
+        backup.unlink()
+    except (OSError, PathRefused, ValueError, KeyError, TypeError, AttributeError) as exc:
+        logger.warning("⚠️ chats backup kept: %s", exc)
+        return False
+    logger.info("✅ chats backup removed after a clean scan")
+    return True
+
+
 # --- settled-buffer gate (don't read a buffer that is still filling) ---
 
 
 def _buffer_signature(buffer_dir: Path) -> tuple[int, int]:
-    """Append-only size signature of the NDJSON buffer — a quiescence signal.
+    """Size signature of the NDJSON buffer — a quiescence signal.
 
-    Sizes of ``messages.ndjson`` + ``chats.ndjson`` only ever grow as the sidecar
-    appends, so an unchanged signature means no new writes landed. Sizes are
+    Sizes of ``messages.ndjson`` + ``chats.ndjson`` grow as the sidecar appends
+    (the chats file shrinks only when a starting sidecar compacts it, which also
+    changes the signature), so an unchanged one means no new writes landed. Sizes are
     robust to the sidecar's per-session counters resetting on reconnect (unlike
     the ``status.json`` counts). A missing file reads as 0.
     """

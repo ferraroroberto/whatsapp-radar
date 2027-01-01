@@ -73,6 +73,7 @@ from src.config import Config
 from src.connector.base import ConnectorStatus, MessageConnector
 from src.connector.factory import ConnectorBinding, build_connectors
 from src.connector.preflight import ConnectorOffline, preflight
+from src.connector.sidecar import release_compaction_backup
 from src.db import store
 from src.db.delivery_status import (
     DELIVERY_CLASSIFIER_OFFLINE,
@@ -760,13 +761,16 @@ def scan(
     effect on ``dry_run`` mode, which already never delivers.
     """
     outcome = _open_scan_run(conn, config, mode=mode, days=days, progress=progress)
+    started = datetime.now(UTC)
     try:
-        return _run_scan(
+        outcome = _run_scan(
             conn, config, outcome,
             mode=mode, days=days, connector=connector, connectors=connectors,
             classifier=classifier, calendar_client=calendar_client,
             deliver=deliver, progress=progress,
         )
+        _release_chats_backup(config, outcome, started)
+        return outcome
     except Exception as exc:
         # The row must not stay ``running``: record the failure, then let it
         # propagate so the process still exits non-zero with its traceback.
@@ -860,6 +864,19 @@ def _run_scan(
             )
 
     return _finish_scan(conn, config, outcome, mode=mode, deliver=deliver, progress=progress)
+
+
+def _release_chats_backup(config: Config, outcome: ScanOutcome, started: datetime) -> None:
+    """Drop the first-compaction backup after a live scan that read the buffer cleanly."""
+    whatsapp = outcome.source_funnels.get("whatsapp")
+    if (
+        outcome.mode == "live"
+        and config.connector == "linked_device"
+        and not (outcome.aborted or outcome.errors or outcome.source_errors)
+        and whatsapp is not None
+        and whatsapp.sync_status == sync_status_of(ok=True)
+    ):
+        release_compaction_backup(config.linked_device_dir, started)
 
 
 def scan_outcome_to_dict(outcome: ScanOutcome) -> dict[str, Any]:

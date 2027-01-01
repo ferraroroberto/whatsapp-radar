@@ -156,7 +156,7 @@ flowchart TB
   TOSCLIENT -->|POST /api/tasks, bearer token| TASKOS["task-os Inbox API\n127.0.0.1:8448"]
 
   subgraph sidecarnode["assets/sidecar/index.js — Node/Baileys (external process)"]
-    BAILEYS["read-only WhatsApp linked device\nwrites NDJSON buffer + status.json heartbeat\nunder gitignored data/linked_device/"]
+    BAILEYS["read-only WhatsApp linked device\nwrites NDJSON buffer + status.json heartbeat\nunder gitignored data/linked_device/\nchats-buffer.js skips no-op chat rows, compacts on start"]
   end
   SIDECARPY -->|spawn / heartbeat poll| BAILEYS
   LINKED -->|read buffer| BAILEYS

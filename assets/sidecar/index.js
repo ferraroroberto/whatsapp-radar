@@ -10,7 +10,7 @@
  *
  * Storage layout (all under ignored paths, never committed):
  *   auth/                          linked-device credentials (multi-file auth)
- *   data/linked_device/chats.ndjson      one JSON line per chat upsert; also
+ *   data/linked_device/chats.ndjson      one JSON line per name or type change; also
  *                                        alias rows {jid, alias_for} mapping a
  *                                        contact's @lid form onto its phone JID
  *   data/linked_device/messages.ndjson   one JSON line per message
@@ -32,6 +32,7 @@ import { mkdirSync, appendFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { openChatsBuffer } from "./chats-buffer.js";
 import { VOICE_STATUS } from "./voice-status.js";
 
 import makeWASocket, {
@@ -55,7 +56,6 @@ const repoRoot = resolve(__dirname, "..", "..");
 const authDir = process.env.WR_AUTH_DIR || join(repoRoot, "auth");
 const bufferDir =
   process.env.WR_LINKED_DEVICE_DIR || join(repoRoot, "data", "linked_device");
-const chatsFile = join(bufferDir, "chats.ndjson");
 const messagesFile = join(bufferDir, "messages.ndjson");
 const statusFile = join(bufferDir, "status.json");
 const qrPngFile = join(bufferDir, "qr.png");
@@ -66,6 +66,9 @@ const mediaDir = join(bufferDir, "media");
 
 mkdirSync(bufferDir, { recursive: true });
 mkdirSync(mediaDir, { recursive: true });
+
+// Compacts the chats file before the socket opens, so nothing appends meanwhile.
+const chatsBuffer = openChatsBuffer(bufferDir);
 
 let chatsSeen = 0;
 let messagesSeen = 0;
@@ -99,12 +102,7 @@ setInterval(() => writeStatus(currentConnected, currentPaired), 30_000).unref();
 
 function appendChat(jid, name, type) {
   if (!jid || jid === "status@broadcast") return;
-  const norm = jidNormalizedUser(jid) || jid;
-  appendFileSync(
-    chatsFile,
-    JSON.stringify({ jid: norm, name: name || null, type, ts: new Date().toISOString() }) + "\n",
-    "utf-8",
-  );
+  chatsBuffer.appendChat(jidNormalizedUser(jid) || jid, name, type);
   chatsSeen += 1;
 }
 
@@ -117,11 +115,7 @@ function appendAlias(lidJid, phoneJid) {
   const alias = jidNormalizedUser(lidJid) || lidJid;
   const target = jidNormalizedUser(phoneJid) || phoneJid;
   if (alias === target) return;
-  appendFileSync(
-    chatsFile,
-    JSON.stringify({ jid: alias, alias_for: target, ts: new Date().toISOString() }) + "\n",
-    "utf-8",
-  );
+  chatsBuffer.appendAlias(alias, target);
 }
 
 function chatType(jid) {

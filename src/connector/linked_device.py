@@ -14,8 +14,9 @@ Buffer layout (all under an ignored path, written by the sidecar):
 - ``messages.ndjson`` — one JSON line per message ``{jid, msg_id, ts, sender, text, type, raw}``
 - ``status.json``     — heartbeat ``{paired, connected, last_update, chats, messages}``
 
-Both NDJSON files are append-only; duplicates are expected (history sync + live
-events overlap, edits re-emit). The reader applies last-write-wins per key, and
+Both NDJSON files are appended to while the sidecar runs (the chats file is also
+compacted when it starts); duplicates are expected (history sync + live events
+overlap, edits re-emit). The reader applies last-write-wins per key, and
 storage deduplicates again idempotently downstream.
 
 WhatsApp identifies the same contact under several JID forms — a phone JID
@@ -223,8 +224,8 @@ class LinkedDeviceConnector:
     def _load_chats(self) -> dict[str, str]:
         """Read chats.ndjson once: fold chat rows per JID and return the alias map.
 
-        The file is append-only and grows far past the chat count, so it is
-        streamed and only one folded row per JID is kept.
+        The file can hold many rows per chat, so it is streamed and only one
+        folded row per JID is kept.
         """
         if self._aliases is not None:
             return self._aliases

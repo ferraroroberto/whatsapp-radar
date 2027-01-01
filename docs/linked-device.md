@@ -18,9 +18,11 @@ WhatsApp  ──▶  Node sidecar (Baileys)  ──▶  data/linked_device/*.ndj
 
 ## Buffer contract (the stable boundary)
 
-The sidecar appends NDJSON (one JSON object per line) under the ignored `data/linked_device/` directory. Append-only files are crash-safe and need no cross-language locking; duplicates are expected and resolved by last-write-wins on read, then again by storage dedupe.
+The sidecar appends NDJSON (one JSON object per line) under the ignored `data/linked_device/` directory. Appended lines are crash-safe and need no cross-language locking; duplicates are expected and resolved by last-write-wins on read, then again by storage dedupe.
 
 - `chats.ndjson` — `{ "jid", "name", "type", "ts" }` (`type` is `group` or `dm`), plus *alias* rows `{ "jid", "alias_for", "ts" }` (see JID identity below).
+
+  The chats file holds changes, not events: `chats-buffer.js` skips a row that changes neither the name nor the type of that identity (or repeats an alias pair), and when the sidecar starts it rewrites the file down to each JID's last row, last named row and last alias row, through a temporary file and an atomic rename. The first rewrite keeps the untrimmed file as `chats.ndjson.before-first-compaction.bak`; the next live scan that reads the trimmed buffer and completes with no errors deletes it, and later rewrites make no backup.
 - `messages.ndjson` — `{ "jid", "msg_id", "ts", "sender", "text", "type", "raw" }`.
 - `status.json` — heartbeat `{ "paired", "connected", "last_update", "chats", "messages" }`, rewritten on every event and every 30s. The Python reader treats a `last_update` older than 120s as a dead sidecar.
 

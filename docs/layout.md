@@ -19,7 +19,7 @@ Where code goes. The shape is `webapp-tray`, declared in `.fleet.toml`; the stru
 | Path | Holds |
 |---|---|
 | `assets/prompts/` | Plain-text prompt and keyword assets (`.md`, `.txt`) that the classifier reads at run time and the webapp's Config sheets name by path. Edited in place by design. |
-| `assets/sidecar/` | The read-only Node/Baileys connector: `index.js`, its own `package.json`, and a gitignored `node_modules/` from `npm ci`. A separate process, not Python; `src/connector/sidecar.py` launches it, and it finds `auth/` and `data/linked_device/` two levels up at the repo root. |
+| `assets/sidecar/` | The read-only Node/Baileys connector: `index.js`, `chats-buffer.js` (the chats file's only writer, Baileys-free so the test suite runs it), its own `package.json`, and a gitignored `node_modules/` from `npm ci`. A separate process, not Python; `src/connector/sidecar.py` launches it, and it finds `auth/` and `data/linked_device/` two levels up at the repo root. |
 
 ## `app/`
 

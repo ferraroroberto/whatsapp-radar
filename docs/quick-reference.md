@@ -57,7 +57,7 @@ The restart is `.\tray.bat --restart`: it stops this app's tray, frees port 8455
 | Static files under `app/webapp/static/` | the tray, which restamps the asset hash and rebuilds the module bundle |
 | `.env` | the tray; a running process keeps the values it first read |
 | `config/local.json`, from the app or by hand | nothing for a CLI run or a family rule; the tray after changing the connector, database path or buffer path |
-| `assets/sidecar/index.js` or its packages | the sidecar: stop its `node` process (id in `data/linked_device/sidecar.pid` when the app started it); the tray's supervisor starts a new one |
+| `assets/sidecar/` code or its packages | the sidecar: stop its `node` process (id in `data/linked_device/sidecar.pid` when the app started it); the tray's supervisor starts a new one |
 | TLS certificate or bearer token | the tray |
 | Login password | nothing |
 

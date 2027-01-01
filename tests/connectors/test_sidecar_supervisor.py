@@ -411,3 +411,75 @@ def test_run_supervisor_logs_failures_once_per_transition(
     failures = [r for r in caplog.records if "launch_failed" in r.getMessage()]
     assert len(failures) == 1  # three identical failing ticks → one trace
     assert failures[0].levelno == logging.ERROR
+
+
+# --- sidecar.log rotation --------------------------------------------------
+
+def _launch_writing_log(tmp_path: Path, buffer_dir: Path) -> None:
+    """Launch with a spawner that writes one line to the log it was handed."""
+
+    def _spawner(*_args: Any, **kwargs: Any) -> _FakeProc:
+        kwargs["stdout"].write(b"new\n")
+        return _FakeProc()
+
+    sidecar.launch_sidecar(
+        buffer_dir,
+        sidecar_root=_sidecar_root(tmp_path, with_deps=True),
+        spawner=_spawner,
+    )
+
+
+def test_launch_appends_to_a_log_at_the_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sidecar, "SIDECAR_LOG_MAX_BYTES", 8)
+    buffer_dir = tmp_path / "buf"
+    buffer_dir.mkdir()
+    (buffer_dir / "sidecar.log").write_bytes(b"12345678")
+
+    _launch_writing_log(tmp_path, buffer_dir)
+
+    assert (buffer_dir / "sidecar.log").read_bytes() == b"12345678new\n"
+    assert not (buffer_dir / "sidecar.log.1").exists()
+
+
+@pytest.mark.parametrize("older_copy", [None, b"older copy"])
+def test_launch_rotates_a_log_over_the_limit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    older_copy: bytes | None,
+) -> None:
+    monkeypatch.setattr(sidecar, "SIDECAR_LOG_MAX_BYTES", 8)
+    buffer_dir = tmp_path / "buf"
+    buffer_dir.mkdir()
+    (buffer_dir / "sidecar.log").write_bytes(b"123456789")
+    if older_copy is not None:
+        (buffer_dir / "sidecar.log.1").write_bytes(older_copy)
+
+    with caplog.at_level(logging.INFO, logger=sidecar.logger.name):
+        _launch_writing_log(tmp_path, buffer_dir)
+
+    assert (buffer_dir / "sidecar.log").read_bytes() == b"new\n"
+    assert (buffer_dir / "sidecar.log.1").read_bytes() == b"123456789"
+    assert sorted(p.name for p in buffer_dir.glob("sidecar.log*")) == [
+        "sidecar.log",
+        "sidecar.log.1",
+    ]
+    assert "rotated sidecar.log" in caplog.text
+
+
+def test_launch_still_starts_when_the_log_cannot_be_rotated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(sidecar, "SIDECAR_LOG_MAX_BYTES", 8)
+    buffer_dir = tmp_path / "buf"
+    buffer_dir.mkdir()
+    (buffer_dir / "sidecar.log").write_bytes(b"123456789")
+    # A folder in the way of the copy makes the rename fail on every platform.
+    (buffer_dir / "sidecar.log.1").mkdir()
+
+    _launch_writing_log(tmp_path, buffer_dir)
+
+    assert (buffer_dir / "sidecar.log").read_bytes() == b"123456789new\n"
+    assert "could not rotate sidecar.log" in caplog.text

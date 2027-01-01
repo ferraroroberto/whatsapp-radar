@@ -28,6 +28,8 @@ The sidecar appends NDJSON (one JSON object per line) under the ignored `data/li
 
 The Python reader (`connector/linked_device.py`) maps `jid → ChatRecord.source_chat_id` and `msg_id → MessageRecord.source_message_id`, sorts messages by `(ts, msg_id)`, and exposes only read methods.
 
+- `sidecar.log` — the sidecar process's combined output, appended to by each launch. A launch that finds it over 10 MB (`SIDECAR_LOG_MAX_BYTES` in `src/connector/sidecar.py`) first renames it to `sidecar.log.1`, replacing the previous copy. The size is checked only at launch, so one long run can pass the limit until the next start.
+
 ## JID identity & display names
 
 WhatsApp addresses one contact under several JID forms: a phone JID (`<number>@s.whatsapp.net`), a legacy business form (`@c.us`), a device-scoped form (`<number>:<device>@…`), and an opaque privacy form (`<id>@lid`). Chat-metadata events and the messages they describe can arrive under *different* forms for the same identity. Left unreconciled this strands a chat with a raw-JID name or with **zero associated messages** (the messages keyed under a variant never match the chat row).

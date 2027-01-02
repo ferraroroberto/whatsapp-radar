@@ -461,12 +461,31 @@ def test_launch_rotates_a_log_over_the_limit(
         _launch_writing_log(tmp_path, buffer_dir)
 
     assert (buffer_dir / "sidecar.log").read_bytes() == b"new\n"
-    assert (buffer_dir / "sidecar.log.1").read_bytes() == b"123456789"
+    assert (buffer_dir / "sidecar.log.1").read_bytes() == b"23456789"
     assert sorted(p.name for p in buffer_dir.glob("sidecar.log*")) == [
         "sidecar.log",
         "sidecar.log.1",
     ]
     assert "rotated sidecar.log" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("oversized", "kept"),
+    [(b"old\nabc\ndef\n", b"abc\ndef\n"), (b"0123456789", b"23456789")],
+)
+def test_launch_trims_an_oversized_older_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, oversized: bytes, kept: bytes
+) -> None:
+    """A copy over the cap keeps only its newest lines, with no rotation due."""
+    monkeypatch.setattr(sidecar, "SIDECAR_LOG_MAX_BYTES", 8)
+    buffer_dir = tmp_path / "buf"
+    buffer_dir.mkdir()
+    (buffer_dir / "sidecar.log.1").write_bytes(oversized)
+
+    _launch_writing_log(tmp_path, buffer_dir)
+
+    assert (buffer_dir / "sidecar.log.1").read_bytes() == kept
+    assert (buffer_dir / "sidecar.log").read_bytes() == b"new\n"
 
 
 def test_launch_still_starts_when_the_log_cannot_be_rotated(

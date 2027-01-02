@@ -14,6 +14,7 @@ import {
   existsSync,
   fsyncSync,
   openSync,
+  readFileSync,
   readSync,
   renameSync,
   rmSync,
@@ -33,6 +34,8 @@ const CHUNK_BYTES = 1 << 20;
 // few seconds, so ten one-second tries outlast it.
 const SWAP_ATTEMPTS = 10;
 const SWAP_RETRY_MS = 1000;
+// An unclean read-back keeps the backup this long, long enough to notice and recover.
+const BACKUP_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Call `onLine` for every non-empty line, without loading the file whole. */
 function eachLine(path, onLine) {
@@ -135,36 +138,57 @@ function writeMarker(marker) {
 }
 
 /**
- * Rewrite the chats file down to the rows the reader needs, and return those rows.
+ * Drop the backup of a trim made by an earlier start: at once when the chats file
+ * reads back cleanly, otherwise after a week. An unreadable marker keeps it.
+ */
+function releaseBackup(bufferDir, { clean, log }) {
+  const backup = join(bufferDir, BACKUP_NAME);
+  if (!existsSync(backup)) return;
+  try {
+    const marker = JSON.parse(readFileSync(join(bufferDir, MARKER_NAME), "utf-8"));
+    const age = Date.now() - Date.parse(marker.compacted_at);
+    if (Number.isNaN(age) || (!clean && age < BACKUP_MAX_AGE_MS)) return;
+    rmSync(backup);
+    log.log(`Removed the chats backup (${clean ? "the chats file reads back cleanly" : "over 7 days old"}).`);
+  } catch (e) {
+    log.error("Kept the chats backup:", e?.message || e);
+  }
+}
+
+/**
+ * Rewrite the chats file down to the rows the reader needs. Returns those rows and
+ * whether the file now holds nothing else, unreadable lines included.
  * The original is replaced only by a complete, synced copy; on any failure it stays.
  */
 function compact(bufferDir, { rename, retryMs, log }) {
   const file = join(bufferDir, CHATS_NAME);
   const backup = join(bufferDir, BACKUP_NAME);
   const marker = join(bufferDir, MARKER_NAME);
-  if (!existsSync(file)) return [];
+  if (!existsSync(file)) return { rows: [], clean: false };
   const size = statSync(file).size;
   const { total, kept } = scan(file);
   const rows = kept.map((entry) => entry.row);
   if (total === kept.length) {
     // A backup with no marker: the sidecar stopped between the swap and the marker.
     if (existsSync(backup) && !existsSync(marker)) writeMarker(marker);
-    return rows;
+    return { rows, clean: total > 0 };
   }
   const temp = `${file}.compact.tmp`;
+  let clean = false;
   try {
     if (!existsSync(marker)) backUpOnce(file, backup);
     writeFileSync(temp, kept.map((entry) => entry.line + "\n").join(""), "utf-8");
     flushToDisk(temp);
     if (statSync(file).size !== size) throw new Error("the file grew while it was being read");
     swapIn(temp, file, rename, retryMs);
+    clean = scan(file).total === kept.length;
     if (!existsSync(marker)) writeMarker(marker);
     log.log(`Compacted the chats file: ${total} rows to ${kept.length}.`);
   } catch (e) {
     rmSync(temp, { force: true });
     log.error("Could not compact the chats file, left as it was:", e?.message || e);
   }
-  return rows;
+  return { rows, clean };
 }
 
 /**
@@ -190,7 +214,10 @@ export function openChatsBuffer(bufferDir, { rename = renameSync, retryMs = SWAP
     known.set(key, { type, name: name || known.get(key)?.name || null });
   };
 
-  const rows = compact(bufferDir, { rename, retryMs, log });
+  // Read before compacting: a start never removes the backup it has just made.
+  const trimmedEarlier = existsSync(join(bufferDir, MARKER_NAME));
+  const { rows, clean } = compact(bufferDir, { rename, retryMs, log });
+  if (trimmedEarlier) releaseBackup(bufferDir, { clean, log });
   for (const row of rows) if (row.alias_for) aliases.set(row.jid, row.alias_for);
   for (const row of rows) if (!row.alias_for) remember(row.jid, row.name, row.type);
 

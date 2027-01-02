@@ -22,13 +22,13 @@ The sidecar appends NDJSON (one JSON object per line) under the ignored `data/li
 
 - `chats.ndjson` — `{ "jid", "name", "type", "ts" }` (`type` is `group` or `dm`), plus *alias* rows `{ "jid", "alias_for", "ts" }` (see JID identity below).
 
-  The chats file holds changes, not events: `chats-buffer.js` skips a row that changes neither the name nor the type of that identity (or repeats an alias pair), and when the sidecar starts it rewrites the file down to each JID's last row, last named row and last alias row, through a temporary file and an atomic rename. The first rewrite keeps the untrimmed file as `chats.ndjson.before-first-compaction.bak`; the next live scan that reads the trimmed buffer and completes with no errors deletes it, and later rewrites make no backup.
+  The chats file holds changes, not events: `chats-buffer.js` skips a row that changes neither the name nor the type of that identity (or repeats an alias pair), and when the sidecar starts it rewrites the file down to each JID's last row, last named row and last alias row, through a temporary file and an atomic rename. The first rewrite keeps the untrimmed file as `chats.ndjson.before-first-compaction.bak`; the next live scan that reads the trimmed buffer and completes with no errors deletes it. So does a later sidecar start that finds the file reads back cleanly, or finds the backup's trim more than 7 days old. Each removal is logged, and later rewrites make no backup.
 - `messages.ndjson` — `{ "jid", "msg_id", "ts", "sender", "text", "type", "raw" }`.
 - `status.json` — heartbeat `{ "paired", "connected", "last_update", "chats", "messages" }`, rewritten on every event and every 30s. The Python reader treats a `last_update` older than 120s as a dead sidecar.
 
 The Python reader (`connector/linked_device.py`) maps `jid → ChatRecord.source_chat_id` and `msg_id → MessageRecord.source_message_id`, sorts messages by `(ts, msg_id)`, and exposes only read methods.
 
-- `sidecar.log` — the sidecar process's combined output, appended to by each launch. A launch that finds it over 10 MB (`SIDECAR_LOG_MAX_BYTES` in `src/connector/sidecar.py`) first renames it to `sidecar.log.1`, replacing the previous copy. The size is checked only at launch, so one long run can pass the limit until the next start.
+- `sidecar.log` — the sidecar process's combined output, appended to by each launch. A launch that finds it over 10 MB (`SIDECAR_LOG_MAX_BYTES` in `src/connector/sidecar.py`) first renames it to `sidecar.log.1`, replacing the previous copy. Every launch cuts a `sidecar.log.1` over that size down to its newest lines. The size is checked only at launch, so one long run can pass the limit until the next start.
 
 ## JID identity & display names
 

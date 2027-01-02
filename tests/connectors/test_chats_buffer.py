@@ -37,7 +37,7 @@ needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node
 _DRIVER = """
 const { openChatsBuffer } = await import(process.argv[1]);
 const [dir, ops, swap] = [process.argv[2], JSON.parse(process.argv[3]), process.argv[4]];
-const options = { log: { log() {}, error() {} }, retryMs: 0 };
+const options = { log: { log: console.log, error() {} }, retryMs: 0 };
 if (swap === "fail") options.rename = () => { throw new Error("interrupted"); };
 const buffer = openChatsBuffer(dir, options);
 for (const [kind, ...args] of ops) {
@@ -47,13 +47,13 @@ for (const [kind, ...args] of ops) {
 """
 
 
-def _sidecar(buffer_dir: Path, *ops: list[Any], swap: str = "real") -> None:
+def _sidecar(buffer_dir: Path, *ops: list[Any], swap: str = "real") -> str:
     """Start the writer on ``buffer_dir`` (which compacts) and replay ``ops``."""
-    subprocess.run(
+    return subprocess.run(
         ["node", "--input-type=module", "-e", _DRIVER, MODULE.as_uri(),
          str(buffer_dir), json.dumps(ops), swap],
-        check=True, timeout=60, creationflags=NO_WINDOW,
-    )
+        check=True, timeout=60, creationflags=NO_WINDOW, capture_output=True, encoding="utf-8",
+    ).stdout
 
 
 def _write(buffer_dir: Path, rows: list[dict[str, Any]], tail: str = "") -> bytes:
@@ -159,6 +159,25 @@ def test_an_interrupted_compaction_leaves_the_original(tmp_path: Path) -> None:
     assert (tmp_path / CHATS).read_bytes() == original
     assert not (tmp_path / MARKER).exists()
     assert not list(tmp_path.glob("*.tmp"))
+
+
+@needs_node
+@pytest.mark.parametrize(
+    ("age_days", "tail", "released"),
+    [(0, "", True), (0, '{"jid": "torn', False), (8, '{"jid": "torn', True)],
+)
+def test_a_later_start_releases_the_backup(
+    tmp_path: Path, age_days: int, tail: str, released: bool
+) -> None:
+    """A clean read-back drops it; an unclean one keeps it for a week."""
+    _write(tmp_path, [_chat("a" + GROUP, "Class 4A Group", "group")], tail=tail)
+    _trimmed(tmp_path, datetime.now(UTC) - timedelta(days=age_days, minutes=1))
+
+    # The swap fails, so a torn line stays in the file and the read-back is unclean.
+    said = _sidecar(tmp_path, swap="fail")
+
+    assert (tmp_path / BACKUP).exists() is not released
+    assert ("Removed the chats backup" in said) is released
 
 
 def _trimmed(buffer_dir: Path, at: datetime) -> None:

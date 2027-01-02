@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Any
 
 from src.connector.linked_device import is_heartbeat_fresh, read_status_file
-from src.files.atomic_write import rotate_if_over
+from src.files.atomic_write import keep_tail, rotate_if_over
 from src.files.paths import PROJECT_ROOT
 from src.files.runtime_files import make_dirs, open_for_write, save_text
 from src.no_window import NEW_GROUP_NO_WINDOW
@@ -67,8 +67,8 @@ RELAUNCH_WAIT_SECONDS = 25.0
 # Heartbeat poll cadence while waiting: each poll is a cheap local status.json read.
 RELAUNCH_POLL_SECONDS = 1.0
 
-# Size past which a start moves sidecar.log aside (one old copy is kept): enough
-# recent output to diagnose from, without the log growing across restarts forever.
+# Size past which a start moves sidecar.log aside, and the most the one old copy
+# keeps: enough recent output to diagnose from, without the logs growing forever.
 SIDECAR_LOG_MAX_BYTES = 10 * 1024 * 1024
 
 # A process spawner with Popen's shape; injected in tests so nothing is launched.
@@ -226,7 +226,8 @@ def launch_sidecar(
     (``{"launched": False, "reason": "already running"}``). The child's combined
     output is redirected to ``<buffer_dir>/sidecar.log`` so the QR and any errors
     are inspectable headlessly, and its PID is recorded for liveness checks. A log
-    over :data:`SIDECAR_LOG_MAX_BYTES` is moved to ``sidecar.log.1`` first.
+    over :data:`SIDECAR_LOG_MAX_BYTES` is moved to ``sidecar.log.1`` first, and
+    that copy is cut to its newest lines within the same size.
 
     Raises :class:`SidecarLaunchError` if the sidecar dependencies are not
     installed (``npm install`` was never run) — a clear, actionable failure
@@ -276,12 +277,17 @@ def launch_sidecar(
 
 
 def _rotate_log(log_path: Path) -> None:
-    """Rotate an oversized sidecar log; a refused rotation never blocks the launch."""
+    """Rotate an oversized sidecar log and cap the old copy; neither blocks the launch."""
     try:
         if rotate_if_over(log_path, SIDECAR_LOG_MAX_BYTES):
             logger.info("ℹ️ rotated sidecar.log to sidecar.log.1")
     except (OSError, PathRefused) as exc:
         logger.warning("⚠️ could not rotate sidecar.log, appending to it: %s", exc)
+    try:
+        if keep_tail(log_path.with_name(f"{log_path.name}.1"), SIDECAR_LOG_MAX_BYTES):
+            logger.info("ℹ️ cut sidecar.log.1 down to the size limit")
+    except (OSError, PathRefused) as exc:
+        logger.warning("⚠️ could not cut sidecar.log.1 down: %s", exc)
 
 
 def _default_spawner(*args: Any, **kwargs: Any) -> subprocess.Popen[bytes]:

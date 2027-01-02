@@ -663,7 +663,7 @@ exclude  = ["LICENSE"]
 
 [design_lint_ratchet]
 enabled = true
-switch_on = ["palette-role", "shadow-layer", "decorative-gradient", "tint-mix", "radius-role", "accent-stripe", "padded-counter", "overline-caps", "js-color-literal", "row-box"]
+switch_on = ["palette-role", "shadow-layer", "decorative-gradient", "tint-mix", "radius-role", "accent-stripe", "padded-counter", "overline-caps", "js-color-literal", "row-box", "button-padding"]
 
 # [port_host_ratchet] -- fleet_ratchets.port_host_ratchet fails when a tracked script or code file
 # gains a port or host literal outside the config resolvers, beyond .ratchets/port-host.json.
